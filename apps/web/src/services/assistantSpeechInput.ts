@@ -29,10 +29,10 @@ const localOptions: LocalOptions = { langs: [language], processLocally: true };
 export type LocalRecognitionStatus = 'available' | 'downloadable' | 'unavailable' | 'no-local-api' | 'blocked' | 'check-failed'
   | 'native-permission' | 'native-denied' | 'native-unavailable';
 
-type NativeAction = 'status' | 'prepare' | 'start' | 'stop' | 'abort';
-type NativeReply = { state?: unknown; transcript?: unknown; error?: unknown };
+type NativeAction = 'status' | 'prepare' | 'start' | 'stop' | 'abort' | 'nano-status' | 'nano-prepare' | 'nano-wake' | 'nano-question';
+type NativeReply = { state?: unknown; transcript?: unknown; error?: unknown; wake?: unknown; nano?: unknown };
 interface NativeChannel {
-  postMessage(request: { action: NativeAction; id?: string }): Promise<unknown>;
+  postMessage(request: { action: NativeAction; id?: string; timeoutMs?: number }): Promise<unknown>;
 }
 
 function nativeSpeechChannel() {
@@ -41,9 +41,56 @@ function nativeSpeechChannel() {
   return typeof channel?.postMessage === 'function' ? channel : undefined;
 }
 
-async function nativeMessage(channel: NativeChannel, action: NativeAction, id?: string): Promise<NativeReply> {
-  const reply = await channel.postMessage(id ? { action, id } : { action });
+async function nativeMessage(channel: NativeChannel, action: NativeAction, id?: string, timeoutMs?: number): Promise<NativeReply> {
+  const reply = await channel.postMessage({ action, ...(id && { id }), ...(timeoutMs && { timeoutMs }) });
   return reply && typeof reply === 'object' ? reply : {};
+}
+
+export const hasNativeNano = () => window.isSecureContext && !!nativeSpeechChannel();
+export type NanoCapability = 'available' | 'native-denied' | 'native-unavailable' | 'update-required' | 'check-failed';
+export async function prepareNano(): Promise<NanoCapability> {
+  const channel = hasNativeNano() && nativeSpeechChannel();
+  if (!channel) return 'update-required';
+  let status: NativeReply;
+  try { status = await nativeMessage(channel, 'nano-status'); }
+  catch { return 'update-required'; }
+  if (status.nano !== true) return 'update-required';
+  try {
+    if (status.state === 'native-permission') status = await nativeMessage(channel, 'nano-prepare');
+    if (status.state === 'available' || status.state === 'native-denied' || status.state === 'native-unavailable') return status.state;
+  } catch { /* Keep the mic closed if permission cannot be verified. */ }
+  return 'check-failed';
+}
+
+export type NanoInput = 'wake' | 'silent' | 'busy' | 'interrupted' | 'unavailable' | { question: string };
+export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput> {
+  const channel = nativeSpeechChannel();
+  if (!channel || !window.isSecureContext) return Promise.resolve('unavailable');
+  if (signal.aborted) return Promise.resolve('interrupted');
+  const id = crypto.randomUUID();
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = (value: NanoInput) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      signal.removeEventListener('abort', abort);
+      resolve(value);
+    };
+    const stop = () => { void nativeMessage(channel, 'abort', id).catch(() => {}); };
+    const abort = () => { stop(); finish('interrupted'); };
+    const watchdog = setTimeout(() => { stop(); finish('unavailable'); }, (milliseconds ?? 38_000) + 2_000);
+    signal.addEventListener('abort', abort, { once: true });
+    void nativeMessage(channel, mode === 'wake' ? 'nano-wake' : 'nano-question', id, milliseconds).then(reply => {
+      if (mode === 'wake' && reply.wake === true) { finish('wake'); return; }
+      if (mode === 'question' && typeof reply.transcript === 'string' && reply.transcript.trim() && reply.transcript.length <= 120) {
+        finish({ question: reply.transcript.trim() }); return;
+      }
+      if (reply.error === 'no-speech') finish('silent');
+      else if (reply.error === 'aborted' || reply.error === 'interrupted') finish('interrupted');
+      else finish('unavailable');
+    }, () => finish('unavailable'));
+  });
 }
 
 async function nativeStatus(channel: NativeChannel, action: 'status' | 'prepare'): Promise<LocalRecognitionStatus> {

@@ -1,11 +1,11 @@
 import type { NavRoute } from './journeyNavigation';
 import { navigationMeasure } from './navigationProgress';
-export type VoiceKind = 'navigation' | 'terrain' | 'sign-urgent' | 'sign' | 'test' | 'radar-hazard' | 'radar-emergency' | 'assistant' | 'assistant-summary' | 'camera' | 'camera-tone';
+export type VoiceKind = 'navigation' | 'terrain' | 'sign-urgent' | 'sign' | 'test' | 'radar-hazard' | 'radar-emergency' | 'assistant' | 'assistant-summary' | 'camera' | 'camera-tone' | 'nano';
 export type VoiceDiscardReason = 'CANCELLED' | 'CLOSED' | 'REPLACED' | 'PREEMPTED' | 'EXPIRED' | 'INVALID' | 'EXTERNAL_AUDIO';
 export interface VoiceArbiterEvent { key: string; kind: VoiceKind; phase: 'ACCEPTED' | 'STARTED' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED' | 'REJECTED' | 'ERROR'; reason?: string }
 export interface VoiceJob { key: string; kind: VoiceKind; text: string; expires: number; valid: () => boolean; onStart?:()=>void; onComplete?:()=>void; onError?:()=>void; onDiscard?:(reason:VoiceDiscardReason)=>void; guardLifecycle?:boolean }
 export interface SpeechPort { available(kind?: VoiceKind): boolean; play(text: string, kind: VoiceKind, signal: AbortSignal, onStart?:()=>void): Promise<void> }
-const voiceOrder:VoiceKind[]=['radar-emergency','terrain','sign-urgent','sign','radar-hazard','navigation','camera-tone','camera','test','assistant','assistant-summary'];
+const voiceOrder:VoiceKind[]=['radar-emergency','terrain','sign-urgent','sign','radar-hazard','navigation','camera-tone','camera','test','assistant','assistant-summary','nano'];
 /** One audio lane; warnings preempt directions, only the latest valid direction resumes. */
 export class JourneyVoiceArbiter {
   private active: { job: VoiceJob; controller: AbortController } | null = null;

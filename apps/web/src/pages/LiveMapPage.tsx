@@ -29,6 +29,7 @@ import { RoadCameraPanel } from '@/components/journey/RoadCameraPanel';
 import { roadSpeed } from '@/services/roadCamera';
 import { JourneyVoiceControl } from '@/components/journey/JourneyVoiceControl';
 import { DrivingAssistantPanel } from '@/components/journey/DrivingAssistantPanel';
+import { nanoLabel, useNano } from '@/services/useNano';
 import { drivingContext, respondToDriver, type DrivingIntent, type LoadedJourneyVehicle } from '@/services/drivingAssistant';
 import { getJourneyVehiclePhoto } from '@/services/vehiclesService';
 import { useJourneySafety, useTerrainDemo } from '@/services/useJourneySafety';
@@ -165,6 +166,9 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
     }));
   }
 
+  const nano = useNano(user?.id && tripId && !compact && !journeyLocked ? user.id + ':' + tripId : null,
+    assistantScope, voice, askAssistant, () => welcomePending.current || !!audio.current?.isPlaying());
+
   if (!compact && preparing && (!trip || journeyLocked) && (lookup === 'ready' || journeyLocked)) {
     return <div data-testid="journey-preflight-scroll" className="absolute inset-0 overflow-y-auto overscroll-contain pt-[calc(max(12px,env(safe-area-inset-top))+3rem)] pb-[max(12px,env(safe-area-inset-bottom))]">
       <JourneyPreflight setup={setup} onIdentityLock={setJourneyLocked} onCancel={leavePreparation}
@@ -209,7 +213,8 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
       {startMessage && <p role="status" aria-label="Xác nhận chuyến đi" className="sr-only">{startMessage}</p>}
       {splitCockpit && <RoadCameraPanel key={'road-camera:' + trip.id + ':' + cameraReset}
         speed={cameraSpeed} vehicleId={trip.vehicle_id} vehicle={loadedVehicle?.value ?? null} motion={freshDevice}
-        now={clockNow} onWarning={voice.updateCameraWarning} activateTone={voice.activateCameraTone} />}
+        now={clockNow} onWarning={voice.updateCameraWarning} activateTone={voice.activateCameraTone}
+        nanoStatus={nano.phase !== 'off' ? nanoLabel[nano.phase] : undefined} />}
       {splitCockpit && <div className="journey-guidance-dock" ref={setGuidanceDock} />}
       <div className="journey-map-surface relative h-full min-h-0 min-w-0" data-testid="journey-map-pane">
       {compact && <header className="absolute inset-x-0 top-0 z-20 flex h-11 items-center border-b border-white/10 bg-slate-950 px-2 text-xs">
@@ -253,7 +258,7 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
           </div>
           {!trip && <DeviceMotionPanel onChange={setDeviceMotion} follow={followDevice} onFollowChange={setFollowDevice} />}
           {trip && <div className="space-y-3 p-4">
-            {informationOpen && !compact && <DrivingAssistantPanel scope={assistantScope} now={clockNow} voice={voice}
+            {informationOpen && !compact && <DrivingAssistantPanel scope={assistantScope} now={clockNow} voice={voice} nano={nano}
               ask={askAssistant} welcomePlaying={() => welcomePending.current || !!audio.current?.isPlaying()} />}
             <JourneySafetyDetails result={safety.result} hereSpeed={hereSpeed}/>
             <JourneyVoiceControl voice={voice} expanded />
@@ -275,7 +280,7 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
       {splitCockpit && <JourneySpeedLimit result={safety.result} hereSpeed={hereSpeed} standaloneClass="journey-speed-display pointer-events-none absolute bottom-[calc(max(28px,env(safe-area-inset-bottom))+8px)] left-[max(12px,env(safe-area-inset-left))] z-20 w-[56px] rounded-2xl border border-white/15 bg-slate-950/90 px-[4px] py-[8px] text-center text-white shadow-lg backdrop-blur-md sm:w-[112px] sm:px-[12px]" />}
       {trip && <div data-journey-full className="pointer-events-none absolute inset-x-0 bottom-[calc(max(28px,env(safe-area-inset-bottom))+8px)] z-20 flex justify-center">
         <div className="pointer-events-auto">
-          <EndTripControl key={trip.id} floating tripId={trip.id} onEnding={() => { setCameraReset(n => n + 1); terrainDemo.stopForEnd(); voice.stopTerrainDemo(); gpsStop.current?.(); setGpsPauseVersion(n => n + 1); }} onEnded={(id, reconciled) => {
+          <EndTripControl key={trip.id} floating tripId={trip.id} onEnding={() => { nano.stop(); setCameraReset(n => n + 1); terrainDemo.stopForEnd(); voice.stopTerrainDemo(); gpsStop.current?.(); setGpsPauseVersion(n => n + 1); }} onEnded={(id, reconciled) => {
             greeting.current?.abort(); audio.current?.close(); audio.current = null; setStartMessage('');
             confirmEnded(id); setPreparing(false);
             setEndedMessage(reconciled ? 'Đã kiểm tra lại: máy chủ xác nhận chuyến đi đã kết thúc.' : 'Máy chủ đã xác nhận kết thúc chuyến đi.');

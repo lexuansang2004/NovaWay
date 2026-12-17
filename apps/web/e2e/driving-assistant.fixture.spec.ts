@@ -262,6 +262,85 @@ test('replacing the active route invalidates a response while the assistant rema
   await expect(result(page)).toContainText('Rẽ trái');
 });
 
+test('Nano follows two spoken questions after the panel closes, says goodbye, and releases the mic when disabled', async ({ page }) => {
+  await page.addInitScript(() => {
+    type Message = { action: string; id?: string; timeoutMs?: number };
+    const calls: Message[] = [];
+    let settle: (reply: object) => void = () => {};
+    Object.defineProperty(window, '__nanoProbe', { value: { calls, deliver: (reply: object) => settle(reply) } });
+    Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { novaWayAssistantSpeech: {
+      async postMessage(message: Message) {
+        calls.push(message);
+        if (message.action === 'nano-status') return { nano: true, state: 'native-permission' };
+        if (message.action === 'nano-prepare') return { nano: true, state: 'available' };
+        if (message.action === 'abort') return { ok: true };
+        return new Promise<object>(resolve => { settle = resolve; });
+      },
+    } } } });
+  });
+  const app = await fixture(page, { voice: 'local', controlledSpeech: true, vehiclePhoto: true });
+  const panel = await openAssistant(page);
+  const calls = () => page.evaluate(() => (window as unknown as { __nanoProbe: { calls: { action: string; id?: string; timeoutMs?: number }[] } }).__nanoProbe.calls);
+  const speak = () => page.evaluate(() => (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken);
+  const reply = (value: object) => page.evaluate(value => (window as unknown as { __nanoProbe: { deliver(reply: object): void } }).__nanoProbe.deliver(value), value);
+  const finishSpeech = () => page.evaluate(() => (window as unknown as { __voiceProbe: { end(): void } }).__voiceProbe.end());
+  expect(await calls()).toEqual([]);
+  await panel.getByRole('button', { name: 'Bật Hey Nano', exact: true }).click();
+  await expect.poll(async () => (await calls()).map(call => call.action)).toEqual(['nano-status', 'nano-prepare', 'nano-wake']);
+  await closeJourneyInformation(page);
+  await expect(page.getByTestId('nano-indicator')).toHaveAccessibleName('Đang chờ Hey Nano');
+  await reply({ wake: true });
+  await expect.poll(speak).toEqual(['Nano đây. Bạn muốn hỏi gì?']);
+  expect(await calls()).toHaveLength(3);
+  await finishSpeech();
+  await expect.poll(async () => (await calls()).at(-1)?.action).toBe('nano-question');
+  const firstWindow = (await calls()).at(-1)?.timeoutMs ?? 0;
+  expect(firstWindow).toBeGreaterThan(9_500);
+  expect(firstWindow).toBeLessThanOrEqual(10_000);
+  await reply({ transcript: 'Xe đang dùng' });
+  await expect.poll(async () => (await speak()).at(-1)).toContain('Xe mẫu QA');
+  await finishSpeech();
+  await expect.poll(async () => (await calls()).filter(call => call.action === 'nano-question')).toHaveLength(2);
+  await reply({ transcript: 'Còn bao xa' });
+  await expect.poll(async () => (await speak()).at(-1)).toContain('quãng đường còn lại');
+  await page.clock.install();
+  await finishSpeech();
+  await expect.poll(async () => (await calls()).filter(call => call.action === 'nano-question')).toHaveLength(3);
+  await page.clock.fastForward(10_005);
+  await reply({ error: 'no-speech' });
+  await expect.poll(async () => (await speak()).at(-1)).toBe('Nếu không có gì, chúc bạn đi vui vẻ.');
+  await finishSpeech();
+  await page.clock.runFor(300);
+  await expect.poll(async () => (await calls()).filter(call => call.action === 'nano-wake')).toHaveLength(2);
+  const wake = (await calls()).at(-1);
+  await (await openAssistant(page)).getByRole('button', { name: 'Tắt Hey Nano', exact: true }).click();
+  await expect.poll(async () => (await calls()).at(-1)).toEqual({ action: 'abort', id: wake?.id });
+  await reply({ wake: true });
+  await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
+  expect(await speak()).toHaveLength(4);
+  expect(app.requests).toEqual([]);
+});
+
+test('Nano keeps the microphone closed when iOS cannot recognize the two languages locally', async ({ page }) => {
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    Object.defineProperty(window, '__nanoCalls', { value: calls });
+    Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { novaWayAssistantSpeech: {
+      async postMessage({ action }: { action: string }) {
+        calls.push(action);
+        return { nano: true, state: 'native-unavailable' };
+      },
+    } } } });
+  });
+  await fixture(page, { voice: 'local' });
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', { name: 'Bật Hey Nano' }).click();
+  await expect(panel.getByText('Thiết bị chưa hỗ trợ nhận dạng Hey Nano và tiếng Việt tại thiết bị.')).toBeVisible();
+  await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
+  await expect(panel.getByRole('textbox', { name: 'Hỏi về chuyến đi' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __nanoCalls: string[] }).__nanoCalls)).toEqual(['nano-status']);
+});
+
 test('uses the existing Vietnamese voice and blocks input while reading', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('novaway.journey-voice.v1:nav-user', JSON.stringify({version: 1, enabled: true})));
   await recognition(page);

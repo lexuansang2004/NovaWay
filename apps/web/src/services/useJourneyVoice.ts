@@ -205,11 +205,33 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
     }) ?? false;
   }, []);
   const cancelAssistant = useCallback(() => controller.current?.cancel('assistant'), []);
+  const speakNano = useCallback((text: string, signal: AbortSignal, deadline = Infinity, isCurrent: () => boolean = () => true) => {
+    const owner = controller.current;
+    const trip = latest.current.tripId;
+    return new Promise<boolean>(resolve => {
+      if (!owner || !trip || signal.aborted) { resolve(false); return; }
+      const key = 'nano:' + ++assistantSequence.current;
+      function finish(completed: boolean) {
+        signal.removeEventListener('abort', abort);
+        resolve(completed);
+      }
+      function abort() { owner?.cancelKey(key); finish(false); }
+      signal.addEventListener('abort', abort, { once: true });
+      window.speechSynthesis?.resume();
+      const submitted = owner.submit({ key, kind: 'nano', text, guardLifecycle: true,
+        expires: Math.min(deadline, Date.now() + 12_000),
+        valid: () => latest.current.tripId === trip && !document.hidden && !signal.aborted && isCurrent(),
+        // The arbiter releases its audio lane in a microtask after onComplete.
+        onComplete: () => { setTimeout(() => finish(true), 0); },
+        onError: () => finish(false), onDiscard: () => finish(false) });
+      if (!submitted) finish(false);
+    });
+  }, []);
   const interruptAssistantInput = useCallback(() => controller.current?.interruptVoiceInput(), []);
   const listenAssistant = useCallback((interrupt: () => void) =>
     !document.hidden && !window.speechSynthesis?.speaking ? controller.current?.listenUntilSpeech(interrupt) ?? null : null, []);
   const updateCameraWarning = useCallback((warning: RoadCameraWarning | null) => cameraVoice.current?.update(warning), []);
   const activateCameraTone = useCallback(() => cameraTone.current?.activate(), []);
   return { holdWelcome, enabled, available, status, saved, change, testVoice, stopTerrainDemo, safetyEnabled:safetyPreference.enabled,safetyMode:safetyPreference.mode,safetySaved,changeSafety,
-    speakAssistant, cancelAssistant, interruptAssistantInput, listenAssistant, updateCameraWarning, activateCameraTone };
+    speakAssistant, cancelAssistant, speakNano, interruptAssistantInput, listenAssistant, updateCameraWarning, activateCameraTone };
 }
