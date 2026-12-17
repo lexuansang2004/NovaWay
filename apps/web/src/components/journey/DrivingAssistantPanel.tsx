@@ -4,6 +4,7 @@ import { journeySecondary } from '@/components/JourneyCard';
 import { assistantChoices, parseDrivingIntent, type AssistantAnswer, type DrivingIntent } from '@/services/drivingAssistant';
 import { createLocalRecognition, installLocalRecognition, localRecognitionStatus, requestNativeRecognitionPermission, type AssistantRecognition, type LocalRecognitionStatus } from '@/services/assistantSpeechInput';
 import type { useJourneyVoice } from '@/services/useJourneyVoice';
+import { nanoLabel, type useNano } from '@/services/useNano';
 
 type Voice = Pick<ReturnType<typeof useJourneyVoice>, 'enabled' | 'available' | 'speakAssistant' | 'cancelAssistant' | 'listenAssistant'>;
 interface Recording {
@@ -37,6 +38,7 @@ const speechUnavailableText: Partial<Record<LocalRecognitionStatus, string>> = {
 
 export function DrivingAssistantPanel(props: {
   scope: object; now: number; voice: Voice; ask: (intent: DrivingIntent) => AssistantAnswer; welcomePlaying: () => boolean;
+  nano: ReturnType<typeof useNano>;
 }) {
   const [open, setOpen] = useState(false);
   return <details className="rounded-xl border border-cyan-300/20 bg-slate-900/60"
@@ -48,7 +50,7 @@ export function DrivingAssistantPanel(props: {
   </details>;
 }
 
-function AssistantControls({ scope, now, voice, ask, welcomePlaying }: Parameters<typeof DrivingAssistantPanel>[0]) {
+function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Parameters<typeof DrivingAssistantPanel>[0]) {
   const queryId = useId();
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<{ scope: object; intent: DrivingIntent; answer: AssistantAnswer } | null>(null);
@@ -209,8 +211,18 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying }: Parameter
   const expired = response?.evidence?.expiresAt != null && response.evidence.expiresAt <= now;
   const speechUnavailable = capability === 'checking' || capability === 'downloading' || capability === 'authorizing' ? undefined : speechUnavailableText[capability];
   const iphone = /iPhone|iPod|iPad/i.test(navigator.userAgent);
+  const nanoActive = nano.phase !== 'off';
   return <div className="space-y-3 border-t border-cyan-300/15 p-3" data-testid="driving-assistant">
     <p className="text-xs text-slate-300">Khi bật giọng chỉ đường, NovaWay tự đọc tóm tắt tuyến. Dùng các câu hỏi dưới đây khi đã dừng xe.</p>
+    {nano.available && <div className="space-y-2 rounded-lg border border-cyan-300/20 bg-slate-950/70 p-3">
+      <button type="button" className={journeySecondary + ' gap-2 px-3 text-xs'} aria-pressed={nanoActive}
+        onClick={() => {
+          if (nanoActive) nano.stop();
+          else { endRecording(); setConsent(false); void nano.enable(); }
+        }}><Mic aria-hidden="true" className="size-4" />{nanoActive ? 'Tắt Hey Nano' : 'Bật Hey Nano'}</button>
+      <p className="text-xs text-slate-300">Xử lý giọng nói trên thiết bị, chỉ trong chuyến đi đang mở.</p>
+      <p role="status" className="text-xs text-cyan-100">{nano.message || nanoLabel[nano.phase]}</p>
+    </div>}
     <div className="flex flex-wrap gap-1.5" aria-label="Câu hỏi nhanh">
       {assistantChoices.map(choice => <button key={choice.intent} type="button" onClick={() => reply(choice.intent)}
         className={journeySecondary + ' px-2.5 py-1.5 text-xs'}>{choice.label}</button>)}
@@ -236,7 +248,7 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying }: Parameter
     </div>}
     <div className="space-y-2 border-t border-slate-700 pt-3">
       <label className="flex min-h-11 items-center gap-2 text-xs text-slate-200">
-        <input type="checkbox" checked={consent} className="size-4 shrink-0 accent-cyan-300" onChange={event => {
+        <input type="checkbox" checked={consent} disabled={nanoActive} className="size-4 shrink-0 accent-cyan-300" onChange={event => {
           setConsent(event.target.checked);
           endRecording();
           setMessage('');

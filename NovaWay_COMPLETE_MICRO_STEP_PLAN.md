@@ -539,3 +539,9 @@ this step's approval.
 | Step | Branch | Phạm vi | Test gate | Commit |
 | --- | --- | --- | --- | --- |
 | HOLIDAY-01 | style/web-holiday-lights | Ánh đèn mùa lễ trên Dashboard điện thoại từ 18 đến hết 31/12/2026 giờ Việt Nam. Dây đèn tĩnh, nút bắt đầu và lối tắt dùng điều hướng hiện có. | npm lint/test/build, kiểm tra hiển thị điện thoại nhỏ, biên ngày, liên kết và nút bắt đầu | style(web): add holiday lights to the mobile dashboard |
+
+## Bản phát hành Web/API 1.1.10
+
+| Step | Branch | Phạm vi | Test gate | Commit |
+| --- | --- | --- | --- | --- |
+| NANO-01W | chore/web-release-1.1.10 | Đưa HOLIDAY-01 và client [Hey Nano](docs/web/NANO_HANDS_FREE.md) lên Railway. Bản iOS có cầu nối mới do Mac ký và nghiệm thu riêng. | npm lint/test/build, fixture Nano và Dashboard, ba kiểm tra bắt buộc GitHub, đối chiếu `/version.json` và `/health` Railway | chore(release): ship holiday lights and Nano web client |
