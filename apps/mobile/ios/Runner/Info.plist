@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mobile</string>
+	<string>NovaWay</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>mobile</string>
+	<string>NovaWay</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -45,15 +45,19 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<!-- iOS itself is deferred (R3-4, docs/roadmap/OPEN_ITEMS_AFTER_MVP.md —
-	     no Mac/real device available yet), but this key costs nothing to add
-	     now and removes one rework step later: without it, iOS terminates the
-	     process outright the moment geolocator_location_source.dart's
-	     Geolocator.requestPermission() tries to show the system prompt —
-	     missing this key isn't "permission denied", it's a crash. Only
-	     "when in use" — the app never requests background/"always" location
-	     (see the matching comment in the Android manifest). -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NovaWay cần kết nối mạng cục bộ để ghép nối với máy Lenovo khi thử trên iPhone.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>NovaWay cần camera để chụp phương tiện, đối chiếu người lái và quét cảnh báo trong chuyến đi.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>NovaWay dùng Face ID để mở khóa thông tin đăng nhập bạn chọn lưu trên iPhone này.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>NovaWay dùng cảm biến chuyển động để hiển thị hướng di chuyển khi bạn cho phép.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NovaWay cần vị trí của bạn để theo dõi hành trình khi chuyến đi đang diễn ra.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NovaWay dùng micro khi bạn bấm để hỏi Trợ lý trong chuyến đi.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>NovaWay nhận dạng câu hỏi tiếng Việt trên iPhone để Trợ lý có thể trả lời.</string>
 </dict>
 </plist>

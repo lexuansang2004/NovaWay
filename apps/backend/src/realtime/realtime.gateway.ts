@@ -7,7 +7,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { Logger } from '@nestjs/common';
+import { Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { plainToInstance } from 'class-transformer';
@@ -20,6 +20,9 @@ import { MetricsService } from '../observability/metrics.service';
 import { GpsEventsService } from './gps-events.service';
 import { GpsRateLimiterService } from './gps-rate-limiter.service';
 import { LocationUpdateDto } from './dto/location-update.dto';
+import { SessionAuthority, type SessionClaims } from '../auth/session-authority.service';
+import { FriendPresenceUpdates } from '../connections/friend-presence-updates';
+import type { Subscription } from 'rxjs';
 
 interface AuthenticatedSocketData {
   userId?: string;
@@ -29,15 +32,25 @@ function tripRoom(tripId: string): string {
   return `trip:${tripId}`;
 }
 
+function presenceRoom(userId: string): string {
+  return `presence:viewer:${userId}`;
+}
+
 // docs/API_CONTRACT.md §6 — namespace /realtime. CORS is not set here:
 // it's synced with WEB_ORIGIN centrally via ConfiguredSocketIoAdapter
 // (main.ts), which overrides whatever this decorator would specify.
 @WebSocketGateway({ namespace: 'realtime' })
-export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleInit, OnModuleDestroy {
   @WebSocketServer()
   server!: Server;
 
   private readonly logger = new Logger(RealtimeGateway.name);
+  private readonly clients = new Set<Socket>();
+  private readonly counted = new WeakSet<Socket>();
+  private readonly pendingAuth = new WeakMap<Socket, Promise<void>>();
+  private unsubscribe?: () => void;
+  private presenceSubscription?: Subscription;
+  private connectionOpen(client: Socket): boolean { return this.clients.has(client) && client.connected !== false; }
 
   constructor(
     private readonly jwtService: JwtService,
@@ -47,9 +60,30 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     private readonly gpsRateLimiterService: GpsRateLimiterService,
     private readonly mismatchDetectionService: MismatchDetectionService,
     private readonly metricsService: MetricsService,
+    private readonly sessions: SessionAuthority,
+    private readonly presenceUpdates: FriendPresenceUpdates,
   ) {}
 
-  handleConnection(client: Socket): void {
+  onModuleInit(): void {
+    this.unsubscribe = this.sessions.subscribe(userId => {
+      for (const client of this.clients) if ((client.data as AuthenticatedSocketData).userId === userId) this.rejectConnection(client);
+    });
+    this.presenceSubscription = this.presenceUpdates.changes.subscribe(viewerIds => {
+      this.server?.to(viewerIds.map(presenceRoom)).emit('presence:changed');
+    });
+  }
+  onModuleDestroy(): void {
+    this.unsubscribe?.();
+    this.presenceSubscription?.unsubscribe();
+    for (const client of this.clients) client.disconnect(true);
+    this.clients.clear();
+  }
+
+  handleConnection(client: Socket): Promise<void> {
+    this.clients.add(client);
+    const pending = this.authenticateConnection(client); this.pendingAuth.set(client, pending); return pending;
+  }
+  private async authenticateConnection(client: Socket): Promise<void> {
     const token = this.extractToken(client);
     if (!token) {
       this.rejectConnection(client);
@@ -57,10 +91,17 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
 
     try {
-      const payload = this.jwtService.verify<{ sub: string }>(token);
-      (client.data as AuthenticatedSocketData).userId = payload.sub;
+      const payload = this.jwtService.verify<SessionClaims>(token);
+      const user = await this.sessions.authenticate(payload);
+      if (!this.connectionOpen(client)) return;
+      (client.data as AuthenticatedSocketData).userId = user.id;
+      // Re-check after assignment: revocation while the first DB read was pending cannot escape.
+      await this.sessions.authenticate(payload);
+      if (!this.connectionOpen(client)) return;
+      this.counted.add(client);
       this.metricsService.gaugeIncrement('ws_connections_current', {}, 1);
-      this.logger.log(`Connected: user=${payload.sub} socket=${client.id}`);
+      client.emit('connection:ready', { authenticated: true });
+      this.logger.log('Authenticated realtime connection opened.');
     } catch {
       this.rejectConnection(client);
     }
@@ -69,10 +110,20 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   handleDisconnect(client: Socket): void {
     // Socket.io removes the socket from all rooms automatically on
     // disconnect — no extra cleanup needed at MVP in-memory-room scale.
-    if ((client.data as AuthenticatedSocketData).userId) {
+    this.clients.delete(client);
+    if (this.counted.delete(client)) {
       this.metricsService.gaugeIncrement('ws_connections_current', {}, -1);
       this.logger.log(`Disconnected: socket=${client.id}`);
     }
+  }
+
+  @SubscribeMessage('presence:watch')
+  async watchPresence(@ConnectedSocket() client: Socket): Promise<void> {
+    await this.pendingAuth.get(client);
+    const userId = (client.data as AuthenticatedSocketData).userId;
+    if (!userId || !this.connectionOpen(client)) return;
+    await client.join(presenceRoom(userId));
+    if (this.connectionOpen(client)) client.emit('presence:ready');
   }
 
   // Lets a viewer (web dashboard's LiveMapPage, R2-1 07/2026 — apps/web/src/
@@ -84,6 +135,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { trip_id?: string },
   ): Promise<void> {
+    await this.pendingAuth.get(client);
+    if (client.connected === false) return;
     const userId = (client.data as AuthenticatedSocketData).userId;
     if (!userId || !body?.trip_id) {
       return;
@@ -102,6 +155,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     @ConnectedSocket() client: Socket,
     @MessageBody() body: unknown,
   ): Promise<void> {
+    await this.pendingAuth.get(client);
+    if (client.connected === false) return;
     const userId = (client.data as AuthenticatedSocketData).userId;
     if (!userId) {
       client.disconnect(true);
@@ -215,7 +270,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   private rejectConnection(client: Socket): void {
-    client.emit('connection:rejected', { error_code: 'UNAUTHORIZED' });
-    client.disconnect(true);
+    this.clients.delete(client);
+    delete (client.data as AuthenticatedSocketData).userId;
+    try { client.emit('connection:rejected', { error_code: 'UNAUTHORIZED' }); }
+    finally { client.disconnect(true); }
   }
 }

@@ -1,20 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { finishInitialSetup } from './journey-setup-helpers';
 import { expect, test } from '@playwright/test';
 import { io, type Socket } from 'socket.io-client';
 
 // docs/roadmap/SPRINT_R1_STABILIZATION.md R1-3 — minimal E2E for the golden
 // flow: đăng nhập → chọn xe → bắt đầu chuyến đi → thấy vị trí → kết thúc.
 //
-// "Start trip" / "see location" / "end trip" are exercised here through the
-// real REST + WebSocket APIs directly (the same ones apps/mobile's Trip
-// Cockpit uses), while login and vehicle selection go through the real web
-// UI. This is not a LiveMapPage limitation — starting/ending a trip requires
-// biometric vehicle binding (FR-BIOMETRIC-01), which is a mobile-only flow
-// (no webcam-based verify UI on web, by design — see docs/roadmap/
-// SPRINT_R2_PRODUCT_COMPLETION.md R2-1 / docs/roadmap/OPEN_ITEMS_AFTER_MVP.md
-// §9). LiveMapPage (/start-trip, R2-1, 07/2026) only *watches* whichever
-// trip is currently active for the user via the real `/realtime` WebSocket
-// (apps/web/src/services/useLiveTrip.ts) — it has no start/stop control.
+// Sign-in and vehicle selection go through the web UI. The test exercises
+// trip start, location updates and trip end through the same REST and
+// WebSocket endpoints used by the cockpit, and checks the live map in the UI.
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? 'http://localhost:3000/api';
 const WS_BASE_URL = process.env.E2E_WS_BASE_URL ?? 'http://localhost:3000';
@@ -153,7 +147,7 @@ test('golden path: login → select vehicle → start trip → see location → 
   const password = 'E2ePass123!';
   const licensePlate = `E2E-${Date.now()}`;
 
-  await test.step('setup: register user via real API (no register UI on web)', async () => {
+  await test.step('setup: register user via real API', async () => {
     const res = await request.post(`${API_BASE_URL}/auth/register`, { data: { email, password } });
     expect(res.ok(), await res.text()).toBeTruthy();
   });
@@ -163,18 +157,27 @@ test('golden path: login → select vehicle → start trip → see location → 
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Mật khẩu').fill(password);
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await finishInitialSetup(page);
   });
 
   const token = await page.evaluate(() => sessionStorage.getItem('novaway_web_token'));
   expect(token, 'expected a JWT in sessionStorage after real login').toBeTruthy();
   const authHeader = { Authorization: `Bearer ${token}` };
 
-  await test.step('add + activate vehicle via real UI', async () => {
+  let vehicleId: string;
+  await test.step('setup: create a test vehicle via the real API', async () => {
+    const res = await request.post(`${API_BASE_URL}/vehicles`, {
+      headers: authHeader,
+      data: { type: 'motorbike', license_plate: licensePlate },
+    });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const vehicle = (await res.json()) as VehicleResponse;
+    expect(vehicle.license_plate).toBe(licensePlate);
+    vehicleId = vehicle.id;
+  });
+
+  await test.step('select and activate the vehicle via real UI', async () => {
     await page.goto('/vehicles');
-    await page.getByRole('button', { name: 'Thêm phương tiện' }).click();
-    await page.getByLabel('Biển số').fill(licensePlate);
-    await page.getByRole('button', { name: 'Lưu' }).click();
     // exact: true -- avoid Playwright's default case-insensitive substring
     // match colliding with the sidebar's logged-in user email, which also
     // embeds a Date.now()-based timestamp and can share the same digits.
@@ -188,13 +191,11 @@ test('golden path: login → select vehicle → start trip → see location → 
     await expect(page.getByText('Đang hoạt động', { exact: true })).toBeVisible();
   });
 
-  let vehicleId: string;
-  await test.step('resolve vehicle id via real API', async () => {
+  await test.step('verify vehicle selection via real API', async () => {
     const res = await request.get(`${API_BASE_URL}/vehicles`, { headers: authHeader });
+    expect(res.ok(), await res.text()).toBeTruthy();
     const { vehicles } = (await res.json()) as { vehicles: VehicleResponse[] };
-    const vehicle = vehicles.find((v) => v.license_plate === licensePlate);
-    expect(vehicle, 'vehicle created in the UI step should be findable via GET /vehicles').toBeTruthy();
-    vehicleId = vehicle!.id;
+    expect(vehicles.find(v => v.id === vehicleId)).toMatchObject({ license_plate: licensePlate, is_active: true });
   });
 
   let verificationId: string;
@@ -254,12 +255,19 @@ test('golden path: login → select vehicle → start trip → see location → 
     }
   });
 
-  await test.step('end trip via real API — expect a real non-zero distance', async () => {
-    const res = await request.post(`${API_BASE_URL}/trips/${tripId!}/end`, { headers: authHeader });
+  await test.step('end trip through the real web confirmation — expect a real non-zero distance', async () => {
+    // Setup remains explicitly mock biometric API evidence. The end action is
+    // now exercised through the product UI, without adding another account.
+    await page.goto('/start-trip');
+    await page.getByRole('button', { name: 'Kết thúc chuyến đi', exact: true }).click();
+    const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url() === `${API_BASE_URL}/trips/${tripId!}/end`);
+    await page.getByRole('button', { name: 'Xác nhận kết thúc', exact: true }).click();
+    const res = await response;
     expect(res.ok(), await res.text()).toBeTruthy();
     const body = (await res.json()) as TripEndResponse;
     expect(body.status).toBe('ended');
     expect(body.trip_log.distance_km).toBeGreaterThan(0);
+    await expect(page.getByText('Máy chủ đã xác nhận kết thúc chuyến đi.', { exact: true })).toBeVisible();
   });
 
   await test.step('see the trip on the real dashboard (Analytics) UI', async () => {

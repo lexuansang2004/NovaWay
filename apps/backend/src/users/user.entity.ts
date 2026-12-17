@@ -12,6 +12,18 @@ export class User {
   @Column({ name: 'password_hash', type: 'text' })
   passwordHash!: string;
 
+  @Column({ name: 'auth_version', type: 'integer', default: 0 })
+  authVersion?: number;
+
+  @Column({ name: 'onboarding_seen_at', type: 'timestamptz', nullable: true })
+  onboardingSeenAt?: Date | null;
+
+  @Column({ name: 'terms_version', type: 'varchar', length: 32, nullable: true })
+  termsVersion?: string | null;
+
+  @Column({ name: 'terms_accepted_at', type: 'timestamptz', nullable: true })
+  termsAcceptedAt?: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

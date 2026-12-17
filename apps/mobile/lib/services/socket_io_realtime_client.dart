@@ -1,38 +1,73 @@
 import 'dart:async';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../config/api_config.dart';
+import 'lan_pairing.dart';
 import 'realtime_client.dart';
 
 class SocketIoRealtimeClient implements RealtimeClient {
   io.Socket? _socket;
-  final _stateController = StreamController<RealtimeConnectionState>.broadcast();
+  bool _authenticated = false;
+  final _stateController =
+      StreamController<RealtimeConnectionState>.broadcast();
   final _rejectionController = StreamController<String>.broadcast();
 
   @override
-  Stream<RealtimeConnectionState> get connectionState => _stateController.stream;
+  Stream<RealtimeConnectionState> get connectionState =>
+      _stateController.stream;
 
   @override
   Stream<String> get rejections => _rejectionController.stream;
 
   @override
   void connect(String token) {
+    if (_socket != null) disconnect();
     _stateController.add(RealtimeConnectionState.connecting);
 
+    final options = io.OptionBuilder()
+        .setTransports(['websocket'])
+        .setAuth({'token': token})
+        .disableAutoConnect()
+        .disableReconnection()
+        .enableForceNew()
+        .setTimeout(10000);
+    final headers = LanPairing.socketHeaders(
+      Uri.parse(ApiConfig.socketBaseUrl),
+    );
+    if (headers.isNotEmpty) options.setExtraHeaders(headers);
     final socket = io.io(
       '${ApiConfig.socketBaseUrl}/realtime',
-      io.OptionBuilder()
-          .setTransports(['websocket'])
-          .setAuth({'token': token})
-          .disableAutoConnect()
-          .build(),
+      options.build(),
     );
     _socket = socket;
 
-    socket.onConnect((_) => _stateController.add(RealtimeConnectionState.connected));
-    socket.onDisconnect((_) => _stateController.add(RealtimeConnectionState.disconnected));
-    socket.on('connection:rejected', (_) => _stateController.add(RealtimeConnectionState.rejected));
+    socket.on('connection:ready', (data) {
+      if (!identical(_socket, socket) || !socket.connected) return;
+      if (data is Map && data['authenticated'] == true && !_authenticated) {
+        _authenticated = true;
+        _stateController.add(RealtimeConnectionState.connected);
+      }
+    });
+    void reportLoss(RealtimeConnectionState state) {
+      if (!identical(_socket, socket)) return;
+      _authenticated = false;
+      _stateController.add(state);
+    }
+
+    socket.onDisconnect(
+      (_) => reportLoss(RealtimeConnectionState.disconnected),
+    );
+    socket.onConnectError(
+      (_) => reportLoss(RealtimeConnectionState.disconnected),
+    );
+    socket.on(
+      'connection:rejected',
+      (_) => reportLoss(RealtimeConnectionState.rejected),
+    );
     socket.on('location:rejected', (data) {
-      final errorCode = (data is Map) ? (data['error_code']?.toString() ?? 'UNKNOWN') : 'UNKNOWN';
+      if (!identical(_socket, socket) || !_authenticated) return;
+      final errorCode = (data is Map)
+          ? (data['error_code']?.toString() ?? 'UNKNOWN')
+          : 'UNKNOWN';
       _rejectionController.add(errorCode);
     });
 
@@ -41,7 +76,9 @@ class SocketIoRealtimeClient implements RealtimeClient {
 
   @override
   void sendLocation(LocationUpdatePayload payload) {
-    _socket?.emit('location:update', {
+    final socket = _socket;
+    if (!_authenticated || socket == null || !socket.connected) return;
+    socket.volatile.emit('location:update', {
       'trip_id': payload.tripId,
       'client_event_id': payload.clientEventId,
       'latitude': payload.latitude,
@@ -54,9 +91,10 @@ class SocketIoRealtimeClient implements RealtimeClient {
 
   @override
   void disconnect() {
-    _socket?.disconnect();
-    _socket?.dispose();
+    final socket = _socket;
     _socket = null;
+    _authenticated = false;
+    socket?.dispose();
     _stateController.add(RealtimeConnectionState.disconnected);
   }
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // WEB-09 / WEB-T08 (docs/web/WEB_ACCOUNT_RWD_SPEC.md §4.2; AC-WEBPROFILE-01…04).
 //
@@ -86,6 +87,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
         ? json(200, { access_token: entry[0], user: { id: entry[1].id, email: entry[1].email } })
         : json(401, { error_code: 'INVALID_CREDENTIALS', message: 'fixture' });
     }
+    if (path === '/api/account/profile' && request.method() === 'GET') return json(200, { revision: 0, profile: null, verification_status: 'not_submitted', updated_at: null });
     return json(500, { error_code: 'UNEXPECTED_FIXTURE_REQUEST', message: 'Unexpected fixture request' });
   });
   return calls;
@@ -106,11 +108,14 @@ async function expectProfile(page: Page, email: string) {
   await expect(backLink(page)).toHaveAttribute('href', '/dashboard');
 }
 
-// Every request made while the profile page is open: only the session check,
-// GET /api/auth/me with the current Bearer and no body.
+// ACCOUNT-P01 adds an independently authorized read of the personal profile.
+// This email regression still forbids every write and every other resource.
 function onlySessionChecks(calls: ApiCall[], token: string) {
   expect(calls.length).toBeGreaterThan(0);
-  for (const call of calls) expect(call).toEqual({ method: 'GET', path: '/api/auth/me', token: `Bearer ${token}`, body: null });
+  for (const call of calls) {
+    expect(['/api/auth/me', '/api/account/profile']).toContain(call.path);
+    expect(call).toEqual({ method: 'GET', path: call.path, token: `Bearer ${token}`, body: null });
+  }
 }
 
 async function noSensitiveApis(page: Page) {
@@ -196,7 +201,7 @@ async function signInThroughForm(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Mật khẩu').fill('fixture-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await finishInitialSetup(page);
 }
 
 test.describe('AC-WEBPROFILE-01 — shows the signed-in email, with a way back', () => {
@@ -329,9 +334,15 @@ test.describe('AC-WEBPROFILE-03 — read only, nothing made up', () => {
 
     const area = main(page);
     await expect(area.locator('form, input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
-    await expect(area.getByRole('button')).toHaveCount(0);
+    await expect(area.getByRole('button', { name: 'Bổ sung thông tin', exact: true })).toBeVisible();
+    await expect(area.getByRole('button')).toHaveCount(1);
     await expect(area.locator('img')).toHaveCount(0);
-    const text = await area.innerText();
+    // AUTH-W01 adds only this explicitly approved navigation link, not password data.
+    await expect(area.getByRole('link', { name: 'Đổi mật khẩu', exact: true })).toHaveAttribute('href', '/account/password');
+    const passwordAction = area.getByRole('link', { name: 'Đổi mật khẩu', exact: true });
+    // ACCOUNT-PUI01 adds explanatory copy inside this approved navigation card.
+    // Exclude that card's full text; sensitive /me extras are still checked below.
+    const text = (await area.innerText()).replace(await passwordAction.innerText(), '');
     for (const forbidden of [
       extras.password_hash, extras.name, extras.phone, extras.avatar_url, extras.created_at,
       '2026', USER_A.id, TOKEN_A, 'Lưu', 'mật khẩu', 'Mật khẩu',
@@ -388,7 +399,10 @@ test.describe('AC-WEBPROFILE-04 — switching accounts never shows the previous 
     expect(login).toHaveLength(1);
     expect(login[0].method).toBe('POST');
     const rest = calls.filter((call) => call.path !== '/api/auth/login');
-    for (const call of rest) expect(call).toMatchObject({ method: 'GET', path: '/api/auth/me', body: null });
+    for (const call of rest) {
+      expect(['/api/auth/me', '/api/account/profile']).toContain(call.path);
+      expect(call).toMatchObject({ method: 'GET', body: null });
+    }
     const afterSwitch = rest.slice(rest.findIndex((call) => call.token === `Bearer ${TOKEN_B}`));
     for (const call of afterSwitch) expect(call.token).toBe(`Bearer ${TOKEN_B}`);
   });

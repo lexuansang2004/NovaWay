@@ -11,6 +11,8 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
 
+  if (process.env.NOVAWAY_RAILWAY_PROXY === 'true') app.set('trust proxy', 'loopback');
+
   // R7-3 (docs/roadmap/SPRINT_R7_PERFORMANCE_AND_RELIABILITY.md) — Railway
   // sends SIGTERM to the old container on every redeploy. Without this,
   // Nest never runs onModuleDestroy/etc. before exiting, so the open
@@ -43,6 +45,6 @@ async function bootstrap() {
   // WS CORS in sync with WEB_ORIGIN (R4-2) — see ConfiguredSocketIoAdapter.
   app.useWebSocketAdapter(new ConfiguredSocketIoAdapter(app, configService));
 
-  await app.listen(configService.get<number>('PORT', 3000));
+  await app.listen(configService.get<number>('PORT', 3000), configService.get<string>('BIND_HOST', '0.0.0.0'));
 }
 bootstrap();

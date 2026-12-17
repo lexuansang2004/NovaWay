@@ -115,7 +115,7 @@ test.describe('responsive navigation — fixture UI', () => {
     await fixture(page);
     await page.goto('/offline-sync');
     await opener(page).click();
-    await page.getByRole('link', { name: 'Offline Sync', exact: true }).click();
+    await page.getByRole('link', { name: 'Đồng bộ ngoại tuyến', exact: true }).click();
     await expect(drawer(page)).toHaveCount(0);
     await expect(opener(page)).toBeFocused();
     await opener(page).click();

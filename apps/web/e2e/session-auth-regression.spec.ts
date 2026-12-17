@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // WEB-01 regression against the REAL backend (docs/TEST_STRATEGY.md §2.12:
 // "giữ ít nhất một lượt regression với backend thật"). Nothing here is a
@@ -23,7 +24,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Mật khẩu').fill(PASSWORD);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await finishInitialSetup(page);
 }
 
 async function signOut(page: Page, email: string) {
@@ -50,7 +51,7 @@ test('sign in, navigate, sign out, Browser Back, then sign in as another account
   const tokenA = await readToken(page);
   expect(tokenA).toBeTruthy();
 
-  await page.getByRole('link', { name: 'Offline Sync' }).click();
+  await page.getByRole('link', { name: 'Đồng bộ ngoại tuyến' }).click();
   await expect(page).toHaveURL(/\/offline-sync$/);
   await expect(page.getByText(emailA)).toBeVisible();
 

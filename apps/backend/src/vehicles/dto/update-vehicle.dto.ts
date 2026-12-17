@@ -1,4 +1,6 @@
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { RoadVehicleProfileDto } from './road-vehicle-profile.dto';
+import { IsIn, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { VehicleType } from '../vehicle.entity';
 
 // docs/API_CONTRACT.md §2 PATCH /api/vehicles/:id — any subset of vehicle
@@ -19,4 +21,9 @@ export class UpdateVehicleDto {
   @IsString()
   @MaxLength(100)
   brand_model?: string;
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => RoadVehicleProfileDto)
+  road_profile?: RoadVehicleProfileDto;
+
+  @IsOptional() @IsString() @MaxLength(240000)
+  vehicle_photo?: string;
 }

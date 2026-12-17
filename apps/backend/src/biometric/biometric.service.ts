@@ -1,4 +1,5 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VehiclesService } from '../vehicles/vehicles.service';
@@ -22,16 +23,19 @@ export class BiometricService {
     private readonly vehicleAuthorizationService: VehicleAuthorizationService,
     @Inject(BIOMETRIC_PROVIDER)
     private readonly biometricProvider: BiometricProvider,
+    private readonly config: ConfigService,
   ) {}
 
   // R2-6 — session creation is a billed AWS operation for the real provider,
   // so it must be gated by the same check as verify(), not left open.
   async createSession(vehicleId: string, userId: string): Promise<{ sessionId: string }> {
+    this.assertLegacyAllowed();
     await this.assertAuthorized(vehicleId, userId);
     return this.biometricProvider.createSession();
   }
 
   async verify(vehicleId: string, userId: string, dto: VerifyDto): Promise<VerifyOutcome> {
+    this.assertLegacyAllowed();
     const vehicleAuthorizationId = await this.assertAuthorized(vehicleId, userId);
 
     const providerResult = await this.biometricProvider.verify(userId, vehicleId, dto.session_id);
@@ -56,6 +60,10 @@ export class BiometricService {
   // POST /trips/start — TripsModule doesn't own this table.
   findById(id: string): Promise<BiometricVerification | null> {
     return this.verificationsRepository.findOneBy({ id });
+  }
+
+  private assertLegacyAllowed(): void {
+    if (this.config.get<boolean>('REQUIRE_LOCAL_DRIVER_MATCH') === true || this.config.get<boolean>('VEHICLE_ACCESS_ENABLED') === true) throw new BadRequestException({ error_code: 'DRIVER_MATCH_REQUIRED', message: 'Hãy dùng luồng đối chiếu tài xế đã đăng ký trước chuyến đi.' });
   }
 
   // FR-BIOMETRIC-02: check permission BEFORE calling the provider, so an

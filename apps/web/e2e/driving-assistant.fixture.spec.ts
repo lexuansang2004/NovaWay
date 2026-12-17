@@ -1,0 +1,280 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fixture, sample, search } from './navigation-fixture';
+import { closeJourneyInformation, openJourneyInformation } from './map-test-controls';
+
+async function openAssistant(page: Page) {
+  await openJourneyInformation(page);
+  await page.getByTestId('journey-information-panel').getByText('Trợ lý lái xe', { exact: true }).click();
+  return page.getByTestId('driving-assistant');
+}
+async function useRoute(page: Page) {
+  await search(page);
+  await page.getByRole('button', { name: 'Bắt đầu chỉ dẫn', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __navProbe: { calls: number } }).__navProbe.calls)).toBe(1);
+  await sample(page, 10.77, 5, 0);
+  await expect(page.getByTestId('guidance-eta')).toBeVisible();
+}
+function recognition(page: Page, availability = 'available') {
+  return page.addInitScript(availability => {
+    const probe = { checks: [] as unknown[], starts: [] as unknown[], installs: [] as unknown[], aborted: 0, stop: 0,
+      deliver: (_: string) => {}, deny: () => {} };
+    Object.defineProperty(window, '__assistantMic', { value: probe });
+    class LocalSpeech {
+      processLocally = false;
+      lang = '';
+      onresult: ((event: { resultIndex: number; results: Array<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null;
+      onerror: ((event: { error: string }) => void) | null = null;
+      static async available(options: unknown) { probe.checks.push(options); return availability; }
+      static async install(options: unknown) { probe.installs.push(options); availability = 'available'; return true; }
+      start() {
+        probe.starts.push({ local: this.processLocally, lang: this.lang });
+        const late = this.onresult;
+        probe.deliver = transcript => late?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
+        probe.deny = () => this.onerror?.({error: 'not-allowed'});
+      }
+      stop() { probe.stop++; }
+      abort() { probe.aborted++; }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: LocalSpeech });
+  }, availability);
+}
+interface MicProbe { checks: unknown[]; starts: unknown[]; installs: unknown[]; aborted: number; stop: number; deliver(text: string): void; deny(): void }
+const mic = (page: Page) => page.evaluate(() => {
+  const { checks, starts, installs, aborted, stop } = (window as unknown as { __assistantMic: MicProbe }).__assistantMic;
+  return { checks, starts, installs, aborted, stop };
+});
+const result = (page: Page) => page.getByTestId('driving-assistant-result');
+
+test.use({ viewport: { width: 390, height: 820 } });
+
+test('announces a trip summary without opening the assistant or using the microphone', async ({ page }) => {
+  await recognition(page);
+  await page.addInitScript(() => localStorage.setItem('novaway.journey-voice.v1:nav-user', JSON.stringify({ version: 1, enabled: true })));
+  const app = await fixture(page, { voice: 'local', controlledSpeech: true });
+  await useRoute(page);
+  await expect(page.getByTestId('driving-assistant')).toHaveCount(0);
+  const spoken = () => page.evaluate(() => (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken);
+  await expect.poll(spoken).toHaveLength(1);
+  expect((await spoken())[0]).toContain('Rẽ phải');
+  const endSpeech = () => page.evaluate(() => (window as unknown as { __voiceProbe: { end(): void } }).__voiceProbe.end());
+  await endSpeech();
+  await expect.poll(spoken).toHaveLength(2);
+  expect((await spoken())[1]).toMatch(/^Bắt đầu chỉ đường\. Còn khoảng .* dự kiến .* phút\.$/);
+  await endSpeech();
+  await sample(page, 10.77001, 5, 0);
+  await sample(page, 10.77002, 5, 0);
+  expect((await spoken()).filter(text => text.startsWith('Bắt đầu chỉ đường.'))).toHaveLength(1);
+  expect(await mic(page)).toMatchObject({ checks: [], starts: [] });
+  expect(app.requests.map(request => request.path)).toEqual(['/api/navigation/destinations', '/api/navigation/routes']);
+});
+
+test('uses current route, GPS and one vehicle fetch, with no assistant API calls', async ({ page }, info) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/') && request.method() !== 'OPTIONS') requests.push(url.pathname);
+  });
+  const app = await fixture(page, { vehiclePhoto: true, hereSpeed: true });
+  await useRoute(page);
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', {name: 'Hướng rẽ', exact: true}).click();
+  await expect(result(page)).toContainText('Rẽ phải sau khoảng');
+  await panel.getByRole('button', {name: 'Còn bao xa?', exact: true}).click();
+  await expect(result(page)).toContainText('đến điểm đến');
+  await panel.getByRole('button', {name: 'Còn bao lâu?', exact: true}).click();
+  await expect(result(page)).toContainText('phút theo tuyến hiện tại');
+  await panel.getByRole('button', {name: 'Tốc độ hiện tại', exact: true}).click();
+  await expect(result(page)).toContainText('7,2 km/h');
+  await panel.getByRole('button', {name: 'Giới hạn tốc độ', exact: true}).click();
+  await expect(result(page)).toContainText('40 km/h');
+  await panel.getByRole('button', {name: 'Xe đang dùng', exact: true}).click();
+  await expect(result(page)).toContainText('Xe mẫu QA');
+  await result(page).screenshot({ path: info.outputPath('assistant-vehicle.png'), animations: 'disabled' });
+  for (const question of ['giao thông', 'camera giao thông', 'SOC', 'odo', 'chi phí', 'bảo dưỡng', 'ttc']) {
+    await panel.getByLabel('Hỏi về chuyến đi').fill(question);
+    await panel.getByRole('button', {name: 'Hỏi', exact: true}).click();
+    await expect(result(page)).toHaveAttribute('data-status', question === 'ttc' ? 'EXPERIMENTAL' : 'UNKNOWN');
+  }
+  expect(app.requests.map(request => request.path)).toEqual(['/api/navigation/destinations', '/api/navigation/routes']);
+  expect(requests.filter(path => path.endsWith('/journey-photo'))).toHaveLength(1);
+  expect(requests.some(path => /assistant|speech/i.test(path))).toBe(false);
+  expect(app.errors).toEqual([]);
+});
+
+test('local speech gate needs consent, handles refusal and drops late speech after closing', async ({ page }, info) => {
+  await recognition(page);
+  await fixture(page, { vehiclePhoto: true });
+  const panel = await openAssistant(page);
+  expect(await mic(page)).toMatchObject({ checks: [], starts: [] });
+  await panel.getByRole('checkbox').check();
+  const start = panel.getByRole('button', { name: 'Bấm để nói' });
+  await start.click();
+  expect(await mic(page)).toMatchObject({
+    checks: [{ langs: ['vi-VN'], processLocally: true }], starts: [{local: true, lang: 'vi-VN'}],
+  });
+  await page.evaluate(() => (window as unknown as { __assistantMic: MicProbe }).__assistantMic.deny());
+  await expect(panel.getByRole('status')).toContainText('Cài đặt');
+  await start.click();
+  await panel.getByRole('button', {name: 'Kết thúc nói'}).click();
+  expect((await mic(page)).stop).toBe(1);
+  await page.evaluate(() => (window as unknown as { __assistantMic: MicProbe }).__assistantMic.deliver('Xe đang dùng'));
+  await expect(result(page)).toContainText('Xe mẫu QA');
+  await panel.getByRole('checkbox').uncheck();
+  await expect(start).toHaveCount(0);
+  await panel.getByRole('checkbox').check();
+  await start.click();
+  await closeJourneyInformation(page);
+  await page.evaluate(() => (window as unknown as { __assistantMic: MicProbe }).__assistantMic.deliver('Giới hạn tốc độ'));
+  await openJourneyInformation(page);
+  await expect(result(page)).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('assistant-mic-closed.png'), animations: 'disabled' });
+  expect((await mic(page)).aborted).toBe(3);
+});
+
+test('missing on-device language keeps text input and never opens a microphone', async ({ page }, info) => {
+  await recognition(page, 'unavailable');
+  await fixture(page);
+  const panel = await openAssistant(page);
+  await panel.getByRole('checkbox').check();
+  await expect(panel.getByText(/Chưa có nhận dạng tiếng Việt/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Bấm để nói' })).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Tốc độ hiện tại' }).click();
+  await expect(result(page)).toHaveAttribute('data-status', 'UNKNOWN');
+  await panel.screenshot({ path: info.outputPath('assistant-text-fallback.png'), animations: 'disabled' });
+  expect((await mic(page)).starts).toEqual([]);
+});
+
+test('a downloadable local language requires a separate click and never opens the mic itself', async ({ page }) => {
+  await recognition(page, 'downloadable');
+  await fixture(page);
+  const panel = await openAssistant(page);
+  await panel.getByRole('checkbox').check();
+  const download = panel.getByRole('button', { name: 'Tải gói nhận dạng tiếng Việt' });
+  await expect(download).toBeVisible();
+  expect(await mic(page)).toMatchObject({ installs: [], starts: [] });
+  await download.click();
+  await expect(panel.getByRole('button', { name: 'Bấm để nói' })).toBeVisible();
+  expect(await mic(page)).toMatchObject({ installs: [{ langs: ['vi-VN'], processLocally: true }], starts: [] });
+});
+
+test('iPhone without the local speech API can submit text using the system keyboard', async ({ page }, info) => {
+  await page.setViewportSize({ width: 375, height: 685 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)' });
+    class RemoteOnlyRecognition {
+      constructor() { throw new Error('Remote speech must never open'); }
+    }
+    Object.defineProperty(window, 'SpeechRecognition', { value: undefined });
+    Object.defineProperty(window, 'webkitSpeechRecognition', { value: RemoteOnlyRecognition });
+  });
+  await fixture(page);
+  const panel = await openAssistant(page);
+  await panel.getByRole('checkbox').check();
+  await expect(panel.getByText(/chưa hỗ trợ nhận dạng giọng nói trên thiết bị/)).toBeVisible();
+  await expect(panel.getByText(/nút đọc chính tả trên bàn phím iPhone/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Bấm để nói' })).toHaveCount(0);
+  await panel.getByLabel('Hỏi về chuyến đi').fill('Tốc độ hiện tại');
+  await panel.getByRole('button', { name: 'Hỏi', exact: true }).click();
+  await expect(result(page)).toHaveAttribute('data-status', 'UNKNOWN');
+  await panel.getByText(/nút đọc chính tả trên bàn phím iPhone/).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('iphone-dictation-fallback.png') });
+});
+
+test('iPhone native mic asks only after consent and reads the answer without a second tap', async ({ page }) => {
+  await page.addInitScript(() => {
+    let authorized = false;
+    const calls: Array<{action: string; id?: string}> = [];
+    Object.defineProperty(window, '__nativeMicCalls', { value: calls });
+    Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { novaWayAssistantSpeech: {
+      async postMessage(message: {action: string; id?: string}) {
+        calls.push(message);
+        if (message.action === 'prepare') authorized = true;
+        if (message.action === 'start') return { transcript: 'Xe đang dùng' };
+        return { state: authorized ? 'available' : 'native-permission' };
+      }
+    } } } });
+    localStorage.setItem('novaway.journey-voice.v1:nav-user', JSON.stringify({ version: 1, enabled: true }));
+  });
+  const app = await fixture(page, { vehiclePhoto: true, voice: 'local' });
+  const panel = await openAssistant(page);
+  const calls = () => page.evaluate(() => (window as unknown as { __nativeMicCalls: Array<{action: string; id?: string}> }).__nativeMicCalls);
+  expect(await calls()).toEqual([]);
+  await panel.getByRole('checkbox').check();
+  const authorize = panel.getByRole('button', { name: 'Cấp quyền mic trên iPhone' });
+  await expect(authorize).toBeVisible();
+  expect(await calls()).toEqual([{ action: 'status' }]);
+  await authorize.click();
+  const start = panel.getByRole('button', { name: 'Bấm để nói' });
+  await expect(start).toBeVisible();
+  expect((await calls()).map(call => call.action)).toEqual(['status', 'prepare']);
+  await start.click();
+  await expect(result(page)).toContainText('Xe mẫu QA');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken.some(text => text.includes('Xe mẫu QA')))).toBe(true);
+  expect((await calls())[2]).toMatchObject({ action: 'start', id: expect.stringMatching(/^[a-f0-9-]{36}$/) });
+  expect(app.requests).toEqual([]);
+});
+
+test('closing the assistant aborts the iPhone microphone and discards a late native reply', async ({ page }) => {
+  await page.addInitScript(() => {
+    let finish: (reply: object) => void = () => {};
+    const calls: Array<{action: string; id?: string}> = [];
+    Object.defineProperty(window, '__nativeMic', { value: { calls, reply: () => finish({ transcript: 'Xe đang dùng' }) } });
+    Object.defineProperty(window, 'webkit', { configurable: true, value: { messageHandlers: { novaWayAssistantSpeech: {
+      async postMessage(message: {action: string; id?: string}) {
+        calls.push(message);
+        if (message.action === 'start') return new Promise(resolve => { finish = resolve; });
+        return { state: 'available' };
+      }
+    } } } });
+  });
+  await fixture(page, { vehiclePhoto: true });
+  const panel = await openAssistant(page);
+  await panel.getByRole('checkbox').check();
+  await panel.getByRole('button', { name: 'Bấm để nói' }).click();
+  await closeJourneyInformation(page);
+  const messages = await page.evaluate(() => {
+    const probe = (window as unknown as { __nativeMic: { calls: Array<{action: string; id?: string}>; reply: () => void } }).__nativeMic;
+    probe.reply();
+    return probe.calls;
+  });
+  expect(messages[2]).toEqual({ action: 'abort', id: messages[1].id });
+  await openAssistant(page);
+  await expect(result(page)).toHaveCount(0);
+});
+
+test('replacing the active route invalidates a response while the assistant remains open', async ({ page }) => {
+  const app = await fixture(page, { reroute: 'held' });
+  await useRoute(page);
+  await page.clock.install();
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', { name: 'Hướng rẽ', exact: true }).click();
+  await expect(result(page)).toContainText('Rẽ phải');
+  for (let i = 0; i < 3; i++) {
+    await page.clock.fastForward(2200);
+    await sample(page, 10.77008 + i * .00016, 8, 0, 106.70065);
+  }
+  await expect.poll(() => app.requests.filter(request => request.path.endsWith('/routes')).length).toBe(2);
+  app.release();
+  await expect(result(page)).toHaveCount(0);
+  await page.clock.fastForward(3000);
+  await sample(page, 10.77095, 8, 0, 106.70065);
+  await panel.getByRole('button', { name: 'Hướng rẽ', exact: true }).click();
+  await expect(result(page)).toContainText('Rẽ trái');
+});
+
+test('uses the existing Vietnamese voice and blocks input while reading', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('novaway.journey-voice.v1:nav-user', JSON.stringify({version: 1, enabled: true})));
+  await recognition(page);
+  await fixture(page, { vehiclePhoto: true, voice: 'local', controlledSpeech: true });
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', { name: 'Xe đang dùng', exact: true }).click();
+  await panel.getByRole('checkbox').check();
+  await panel.getByRole('button', { name: 'Đọc câu trả lời' }).click();
+  const spoken = () => page.evaluate(() => (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken);
+  await expect.poll(spoken).toHaveLength(1);
+  expect((await spoken())[0]).toContain('Xe mẫu QA');
+  expect((await spoken())[0].split(/\s+/).length).toBeLessThan(25);
+  await panel.getByRole('button', { name: 'Bấm để nói' }).click();
+  await expect(panel.getByRole('status')).toContainText('đọc xong');
+  expect((await mic(page)).starts).toEqual([]);
+});

@@ -1,10 +1,14 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ResponsiveNavigation } from '@/components/layout/ResponsiveNavigation';
 import { SessionCheckErrorScreen } from '@/components/auth/SessionCheckError';
 import { MotionPreferenceStatus } from '@/components/settings/MotionPreferenceStatus';
 import { MotionPreferenceProvider } from '@/contexts/MotionPreferenceProvider';
 import { endLocalSession, retrySessionCheck } from '@/services/authSession';
 import { useSessionCheck } from '@/services/useSessionCheck';
+import { JourneyWorkspace } from '@/components/journey/JourneyWorkspace';
+import { AccountPresenceWorker } from '@/components/AccountPresenceWorker';
+import { OfflineGpsWorker } from '@/components/OfflineGpsWorker';
+import { useLocale } from '@/contexts/locale';
 
 // Layout chính cho các route bảo vệ (sau khi đăng nhập).
 // Auth guard: xác thực token với backend qua GET /api/auth/me mỗi lần mount
@@ -17,11 +21,13 @@ import { useSessionCheck } from '@/services/useSessionCheck';
 // mở không đổi trong lúc đó, nên thử lại thành công là vào đúng trang đã yêu cầu.
 export function AppLayout() {
   const session = useSessionCheck();
+  const { t } = useLocale();
+  const immersive = useLocation().pathname === '/start-trip';
 
   if (session.status === 'checking') {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-slate-950 text-sm text-slate-400">
-        Đang kiểm tra phiên đăng nhập...
+        {t('Đang kiểm tra phiên đăng nhập...', 'Checking your session…')}
       </div>
     );
   }
@@ -44,13 +50,17 @@ export function AppLayout() {
   // the user this mount has verified; checking/error/login above stay OS-only.
   return (
     <MotionPreferenceProvider userId={session.user.id}>
+      <JourneyWorkspace key={session.user.id}>
+      <OfflineGpsWorker />
+      <AccountPresenceWorker />
       <div className="flex h-dvh w-full flex-col overflow-hidden bg-slate-950 text-slate-100 min-[1024px]:flex-row">
         <ResponsiveNavigation />
-        <main id="main-content" className="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <MotionPreferenceStatus />
+        <main id="main-content" className={`relative min-h-0 min-w-0 flex-1 ${immersive ? 'h-full overflow-hidden' : 'overflow-y-auto'}`}>
+          <div className={immersive ? 'absolute left-16 right-3 top-16 z-30 max-w-md' : undefined}><MotionPreferenceStatus /></div>
           <Outlet />
         </main>
       </div>
+      </JourneyWorkspace>
     </MotionPreferenceProvider>
   );
 }

@@ -7,9 +7,13 @@ import { MismatchDetectionModule } from '../mismatch-detection/mismatch-detectio
 import { RealtimeGateway } from './realtime.gateway';
 import { GpsEventsService } from './gps-events.service';
 import { GpsRateLimiterService } from './gps-rate-limiter.service';
+import { AuthModule } from '../auth/auth.module';
+import { ConnectionsModule } from '../connections/connections.module';
 
 @Module({
   imports: [
+    AuthModule,
+    ConnectionsModule,
     TripsModule,
     VehiclesModule,
     MismatchDetectionModule,

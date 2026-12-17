@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -39,6 +39,12 @@ export class TripsController {
         toTripListItemResponse(e.trip, e.distanceKm, e.durationMinutes, e.mismatchWarningCount),
       ),
     };
+  }
+
+  @Get('dashboard-summary')
+  @Header('Cache-Control', 'private, no-store')
+  dashboard(@Req() req: AuthenticatedRequest) {
+    return this.tripsService.dashboardSummary(req.user.id);
   }
 
   @Get(':id')

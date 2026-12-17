@@ -65,7 +65,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U novaway -d novaway"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -139,9 +139,13 @@ jobs:
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
-      - name: Run E2E suite
+      # Real-backend checks belong here. Fixture and manual browser scenarios
+      # use a different origin, feature flags and network isolation.
+      - name: Run real-backend E2E suite
         working-directory: apps/web
-        run: pnpm test:e2e
+        # Auth registers/logins have a shared per-IP limit. Use one worker
+        # and no retry against this single disposable backend.
+        run: pnpm exec playwright test golden-path.spec.ts session-auth-regression.spec.ts not-found.spec.ts --workers 1 --retries 0
 
   mobile:
     name: Mobile (analyze, test)
@@ -155,6 +159,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.32.5'
 
       - name: flutter pub get
         run: flutter pub get
@@ -164,3 +169,50 @@ jobs:
 
       - name: flutter test
         run: flutter test
+
+  radar-fixture:
+    name: Isolated Radar Journey fixture (system Chrome)
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_NETWORK: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build shared types
+        run: pnpm --filter @novaway/shared-types build
+      - name: Prepare pinned road camera models
+        run: node scripts/local-owner/setup-road-scan.mjs
+      - name: Verify system Chrome is available
+        run: google-chrome --version
+      - name: Run only isolated fixture allowlist
+        working-directory: apps/web
+        env:
+          NOVAWAY_FIXTURE_ARTIFACT_DIR: ${{ runner.temp }}/novaway-radar-fixture
+          VITE_ROAD_SCAN_ENABLED: 'false'
+        run: pnpm exec playwright test --config playwright.fixture.config.ts --workers 1 --retries 0
+      - name: Run road detection and TTC fixtures
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        env:
+          NOVAWAY_FIXTURE_ARTIFACT_DIR: ${{ runner.temp }}/novaway-road-camera-fixture
+          VITE_ROAD_SCAN_ENABLED: 'true'
+        run: >-
+          pnpm exec playwright test --config playwright.fixture.config.ts
+          road-camera.fixture.spec.ts road-camera-portrait.fixture.spec.ts
+          --grep 'portrait 720|automatic|default mount lead|camera track diagnostics|warns once|3-second|both measured|lead departure|save surveyed'
+          --workers 1 --retries 0
+      - name: Retain fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-journey-fixture
+          path: |
+            ${{ runner.temp }}/novaway-radar-fixture
+            ${{ runner.temp }}/novaway-road-camera-fixture
+          if-no-files-found: warn

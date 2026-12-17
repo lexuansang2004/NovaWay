@@ -1,0 +1,9 @@
+# Local CPU face reference adapter
+
+Local presentation enrollment only, default disabled; no production anti-spoof claim. See `docs/web/DRIVER_FACE_PROFILE_SPEC.md`. The worker is stateless and processes three JPEGs in memory. It never writes a photo, crop or descriptor file. The Node caller encrypts the derived512-byte descriptor. This is not a trusted driver identity enrollment authority.
+
+Python environment used for local validation: Python3.13, opencv-python-headless4.14.0.94, numpy2.5.4. Models from **opencv/opencv_zoo** revision `48b10fa505aeb51fbd127fc60a5c660040e823b7`, model filenames/digests pinned in worker.py. Download weights once from the official publisher into an external model directory; requests never download models. Preserve the publisher LICENSE files alongside weights (Apache2.0 per pinned model directories). Do not commit model binaries, actual face samples, keys or private data.
+
+Server env (not browser env): `LOCAL_FACE_ENABLED=true` in development/test only, `LOCAL_FACE_ENCRYPTION_KEY` random32-byte hex, `LOCAL_FACE_KEY_ID=local-v1`, absolute `LOCAL_FACE_PYTHON`, `LOCAL_FACE_WORKER`, `LOCAL_FACE_MODELS_DIR`. No default secret. Keep the same protected key across restarts; losing it requires deleting/re-enrolling references. No automatic key rotation. Never enable AWS or billing as fallback. A local Windows launcher can protect the key with CurrentUser DPAPI; physical erasure of WAL/backup/swap remains outside this capability.
+
+Official mechanisms: [OpenCV tutorial](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html), [pinned models](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models). The tutorial's dataset thresholds do not establish NovaWay identification accuracy. Pairwise0.55 here rejects inconsistent enrollment captures; it is not the future driver matching threshold.

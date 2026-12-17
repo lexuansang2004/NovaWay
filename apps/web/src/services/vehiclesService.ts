@@ -1,4 +1,5 @@
-import { apiClient } from '@/lib/apiClient';
+import type { JourneyVehiclePhoto, RoadVehicleProfile, VehicleIdentityResult } from '@novaway/shared-types';
+import { ApiError, apiClient } from '@/lib/apiClient';
 import { getToken } from '@/services/authService';
 
 export type VehicleType = 'motorbike' | 'car';
@@ -9,12 +10,16 @@ export interface Vehicle {
   license_plate: string;
   brand_model: string | null;
   is_active: boolean;
+  road_profile?: RoadVehicleProfile;
+  photo_kind?: 'captured' | 'reference';
 }
 
 export interface VehicleInput {
   type: VehicleType;
   license_plate: string;
   brand_model?: string;
+  road_profile?: RoadVehicleProfile;
+  vehicle_photo?: string;
 }
 
 function requireToken(): string {
@@ -23,6 +28,24 @@ function requireToken(): string {
     throw new Error('Chưa đăng nhập.');
   }
   return token;
+}
+
+export async function getJourneyVehiclePhoto(id: string, signal: AbortSignal): Promise<JourneyVehiclePhoto> {
+  return apiClient.get('/vehicles/' + encodeURIComponent(id) + '/journey-photo', requireToken(), { signal });
+}
+
+export async function identifyVehicle(input: { type: VehicleType } & ({ model: string; candidate_id?: string } | { vehicle_photo: string }), signal: AbortSignal) {
+  const check = () => {
+    signal.throwIfAborted();
+    return apiClient.post<VehicleIdentityResult>('/vehicles/identify', input, requireToken(), { signal });
+  };
+  try { return await check(); }
+  catch (error) {
+    if (!('vehicle_photo' in input) || !(error instanceof ApiError) ||
+      !['DOCUMENT_PROCESSOR_BUSY', 'VEHICLE_PHOTO_LOOKUP_BUSY'].includes(error.errorCode)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    return check();
+  }
 }
 
 export async function listVehicles(): Promise<Vehicle[]> {

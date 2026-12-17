@@ -5,6 +5,7 @@ import '../repositories/api_vehicle_repository.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/vehicle_repository.dart';
 import '../session/auth_session.dart';
+import '../services/lan_pairing.dart';
 import '../theme/app_theme.dart';
 import 'vehicle_list_screen.dart';
 
@@ -16,8 +17,8 @@ class LoginScreen extends StatefulWidget {
     super.key,
     AuthRepository? authRepository,
     VehicleRepository? vehicleRepository,
-  })  : authRepository = authRepository ?? const ApiAuthRepository(),
-        vehicleRepository = vehicleRepository ?? const ApiVehicleRepository();
+  }) : authRepository = authRepository ?? const ApiAuthRepository(),
+       vehicleRepository = vehicleRepository ?? const ApiVehicleRepository();
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -27,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _pairingController = TextEditingController();
   bool _obscurePassword = true;
   bool _submitting = false;
   String? _errorMessage;
@@ -35,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _pairingController.dispose();
     super.dispose();
   }
 
@@ -60,24 +63,32 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
+      if (LanPairing.enabled) {
+        await LanPairing.session.pair(_pairingController.text.trim());
+        if (!mounted) return;
+      }
       final result = await widget.authRepository.login(
         _emailController.text.trim(),
         _passwordController.text,
       );
       AuthSession.set(token: result.accessToken, userEmail: result.email);
       if (!mounted) return;
+      _pairingController.clear();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => VehicleListScreen(vehicleRepository: widget.vehicleRepository),
+          builder: (_) =>
+              VehicleListScreen(vehicleRepository: widget.vehicleRepository),
         ),
       );
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = e.errorCode == 'INVALID_CREDENTIALS'
             ? 'Email hoặc mật khẩu không đúng.'
             : e.message;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Không kết nối được máy chủ. Vui lòng thử lại.';
       });
@@ -99,7 +110,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.navigation_rounded, color: AppColors.cyan, size: 36),
+                  const Icon(
+                    Icons.navigation_rounded,
+                    color: AppColors.cyan,
+                    size: 36,
+                  ),
                   const SizedBox(height: 12),
                   const Text(
                     'Đăng nhập NovaWay',
@@ -117,6 +132,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 32),
+                  if (LanPairing.enabled) ...[
+                    TextFormField(
+                      controller: _pairingController,
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Mã ghép nối Lenovo',
+                      ),
+                      validator: (value) => (value?.trim().isEmpty ?? true)
+                          ? 'Nhập mã ghép nối từ Lenovo.'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -133,10 +163,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Mật khẩu',
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                          _obscurePassword
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                           color: AppColors.textSecondary,
                         ),
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                       ),
                     ),
                     validator: _validatePassword,
@@ -146,7 +180,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       _errorMessage!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.error, fontSize: 13),
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 13,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 24),
@@ -162,7 +199,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () => Navigator.of(context).pushNamed('/register'),
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed('/register'),
                     child: const Text('Chưa có tài khoản? Đăng ký'),
                   ),
                 ],

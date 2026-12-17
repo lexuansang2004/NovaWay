@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // WEB-01 (docs/web/WEB_ACCOUNT_RWD_SPEC.md §4.1, AC-WEBSESSION-01→09).
 //
@@ -359,7 +360,7 @@ test.describe('AC-WEBSESSION-04 — retry on /login shows a busy state', () => {
 
     await fillLoginForm(page, USER_B.email);
     await submitButton(page).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await finishInitialSetup(page);
     await expect(page.getByText(USER_B.email)).toBeVisible();
 
     await Promise.all(heldForA.map((route) => json(route, 200, USER_A).catch(() => undefined)));
@@ -386,7 +387,7 @@ test.describe('AC-WEBSESSION-05 — /login while the session check fails', () =>
     await fillLoginForm(page, USER_B.email);
     await submitButton(page).click();
 
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await finishInitialSetup(page);
     await expect(page.getByText(USER_B.email)).toBeVisible();
     expect(await readToken(page)).toBe(TOKEN_B);
     expect(pageErrors).toEqual([]);
@@ -470,7 +471,7 @@ test.describe('AC-WEBSESSION-07 — the explicit "Đăng nhập lại" action', 
     // whose session check fails.
     await page.goto('/dashboard');
     await expect(page.getByText(USER_A.email)).toBeVisible();
-    await page.getByRole('link', { name: 'Offline Sync' }).click();
+    await page.getByRole('link', { name: 'Đồng bộ ngoại tuyến' }).click();
     await expect(page).toHaveURL(/\/offline-sync$/);
     healthy = false;
     await page.reload();
@@ -521,7 +522,7 @@ test.describe('AC-WEBSESSION-07 — the explicit "Đăng nhập lại" action', 
     await fillLoginForm(page, USER_B.email);
     await submitButton(page).click();
 
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await finishInitialSetup(page);
     await expect(page.getByText(USER_B.email)).toBeVisible();
     expect(await readToken(page)).toBe(TOKEN_B);
   });
@@ -572,7 +573,7 @@ test.describe('AC-WEBSESSION-08 — /auth/me for A is still pending when B signs
 
       await fillLoginForm(page, USER_B.email);
       await submitButton(page).click();
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await finishInitialSetup(page);
       await expect(page.getByText(USER_B.email)).toBeVisible();
 
       await pendingForA.answerAll((route) => {

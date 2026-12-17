@@ -45,12 +45,34 @@ export class TripsService {
     private readonly configService: ConfigService,
   ) {}
 
+  async dashboardSummary(userId: string) {
+    const [summary] = await this.tripsRepository.query(`
+      WITH day_window AS (
+        SELECT date_trunc('day', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS local_start
+      ), bounds AS (
+        SELECT local_start AT TIME ZONE 'Asia/Ho_Chi_Minh' AS day_start,
+          (local_start + interval '1 day') AT TIME ZONE 'Asia/Ho_Chi_Minh' AS day_end
+        FROM day_window
+      ), own_trips AS (
+        SELECT t.id FROM trips t, bounds b
+        WHERE t.user_id=$1 AND t.started_at >= b.day_start AND t.started_at < b.day_end
+      )
+      SELECT
+        (SELECT count(*)::int FROM own_trips) AS trips_today,
+        (SELECT COALESCE(sum(l.distance_km),0)::double precision FROM trip_logs l JOIN own_trips t ON t.id=l.trip_id) AS logged_km_today,
+        (SELECT count(*)::int FROM vehicles WHERE user_id=$1 AND is_active AND deleted_at IS NULL) AS active_owned_vehicles,
+        (SELECT count(*)::int FROM vehicle_mismatch_warnings w JOIN trips t ON t.id=w.trip_id, bounds b
+          WHERE t.user_id=$1 AND w.detected_at >= b.day_start AND w.detected_at < b.day_end) AS mismatch_warnings_today`, [userId]);
+    return summary as { trips_today: number; logged_km_today: number; active_owned_vehicles: number; mismatch_warnings_today: number };
+  }
+
   findById(id: string): Promise<Trip | null> {
     return this.tripsRepository.findOneBy({ id });
   }
 
   // docs/API_CONTRACT.md §5 POST /trips/start.
   async start(userId: string, dto: StartTripDto): Promise<Trip> {
+    if (this.configService.get<boolean>('REQUIRE_LOCAL_DRIVER_MATCH') === true || this.configService.get<boolean>('VEHICLE_ACCESS_ENABLED') === true) throw new BadRequestException({ error_code: 'DRIVER_MATCH_REQUIRED', message: 'Cần đối chiếu tài xế đã đăng ký qua luồng bắt đầu chuyến đi.' });
     if (!dto.consent) {
       throw new BadRequestException({
         error_code: 'CONSENT_REQUIRED',
@@ -67,7 +89,7 @@ export class TripsService {
     }
 
     const verification = await this.biometricService.findById(dto.verification_id);
-    if (!this.isVerificationValid(verification, userId, dto.vehicle_id)) {
+    if (verification?.provider === 'local-sface-presentation-v1' || !this.isVerificationValid(verification, userId, dto.vehicle_id)) {
       throw new BadRequestException({
         error_code: 'VERIFICATION_INVALID',
         message: 'Xác thực khuôn mặt không hợp lệ hoặc đã hết hạn.',
@@ -83,7 +105,14 @@ export class TripsService {
     });
 
     try {
-      return await this.tripsRepository.save(trip);
+      return await this.dataSource.transaction(async manager => {
+        const current = await manager.findOne(Vehicle, { where: { id: vehicle.id }, lock: { mode: 'pessimistic_write' } });
+        if (!current || !(await this.isVehicleEligible(current, userId))) {
+          throw new BadRequestException({ error_code: 'NO_ACTIVE_VEHICLE',
+            message: 'Phương tiện chưa sẵn sàng để bắt đầu chuyến đi.' });
+        }
+        return manager.save(Trip, trip);
+      });
     } catch (error) {
       if (this.isUniqueViolation(error)) {
         throw new ConflictException({

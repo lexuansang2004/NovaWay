@@ -1,15 +1,17 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api';
+import { API_BASE_URL } from './endpoints';
 
 // Matches docs/API_CONTRACT.md §8 error body shape.
 export class ApiError extends Error {
   readonly status: number;
   readonly errorCode: string;
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, errorCode: string, message: string) {
+  constructor(status: number, errorCode: string, message: string, retryAfterSeconds?: number) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errorCode = errorCode;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -26,10 +28,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body: ErrorBody | null = await response.json().catch(() => null);
+    const retryHeader = response.headers.get('Retry-After');
+    const retrySeconds = retryHeader && /^\d+$/.test(retryHeader.trim()) ? Number(retryHeader)
+      : retryHeader ? Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000) : NaN;
     throw new ApiError(
       response.status,
       body?.error_code ?? 'UNKNOWN_ERROR',
       body?.message ?? 'Đã xảy ra lỗi. Vui lòng thử lại.',
+      response.status === 429 ? (Number.isFinite(retrySeconds) && retrySeconds > 0 ? Math.min(3600, retrySeconds) : 60) : undefined,
     );
   }
 
@@ -53,13 +59,16 @@ interface RequestControl {
 }
 
 export const apiClient = {
+  put: <T>(path: string, body: unknown, token?: string, control: RequestControl = {}) =>
+    request<T>(path, { method: 'PUT', body: JSON.stringify(body), headers: authHeader(token), signal: control.signal }),
   get: <T>(path: string, token?: string, control: RequestControl = {}) =>
     request<T>(path, { method: 'GET', headers: authHeader(token), signal: control.signal }),
-  post: <T>(path: string, body?: unknown, token?: string) =>
+  post: <T>(path: string, body?: unknown, token?: string, control: RequestControl = {}) =>
     request<T>(path, {
       method: 'POST',
       body: body !== undefined ? JSON.stringify(body) : undefined,
       headers: authHeader(token),
+      signal: control.signal,
     }),
   patch: <T>(path: string, body?: unknown, token?: string) =>
     request<T>(path, {
@@ -67,6 +76,6 @@ export const apiClient = {
       body: body !== undefined ? JSON.stringify(body) : undefined,
       headers: authHeader(token),
     }),
-  delete: <T>(path: string, token?: string) =>
-    request<T>(path, { method: 'DELETE', headers: authHeader(token) }),
+  delete: <T>(path: string, token?: string, control: RequestControl = {}) =>
+    request<T>(path, { method: 'DELETE', headers: authHeader(token), signal: control.signal }),
 };

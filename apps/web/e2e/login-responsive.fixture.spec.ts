@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // WEB-03, WEB-T01: actual React UI with fixture API responses. Viewport/text
 // stress and reduced-height keyboard emulation do not prove physical devices
@@ -202,8 +203,28 @@ test.describe('responsive login — fixture UI', () => {
     expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBe(TOKEN);
   });
 
-  test('existing native email validity and successful login remain unchanged', async ({ page }) => {
+  test('valid login opens guided permissions before the dashboard', async ({ page }) => {
     let requests = 0;
+    await page.addInitScript(() => {
+      const requests = { accuracy: [] as (boolean | undefined)[], camera: 0, stopped: 0 };
+      Object.defineProperty(window, '__setupRequests', { value: requests });
+      Object.defineProperty(navigator.permissions, 'query', { value: async () => ({ state: 'granted' }) });
+      navigator.geolocation.getCurrentPosition = (fix, reject, options) => {
+        requests.accuracy.push(options?.enableHighAccuracy);
+        if (options?.enableHighAccuracy) reject?.({ code: 3 } as GeolocationPositionError);
+        else fix({ timestamp: Date.now(), coords: { latitude: 10.77, longitude: 106.7, accuracy: 68 } } as GeolocationPosition);
+      };
+      navigator.mediaDevices.getUserMedia = async () => {
+        requests.camera++;
+        const canvas = document.createElement('canvas');
+        const stream = canvas.captureStream();
+        for (const track of stream.getTracks()) {
+          const stop = track.stop.bind(track);
+          track.stop = () => { stop(); requests.stopped++; };
+        }
+        return stream;
+      };
+    });
     await page.setViewportSize({ width: 320, height: 568 });
     await fixture(page, { login: (route) => { requests += 1; return json(route, 200, { user: USER, access_token: TOKEN }); } });
     await page.goto('/login');
@@ -215,7 +236,28 @@ test.describe('responsive login — fixture UI', () => {
     expect(requests).toBe(0);
     await emailField(page).fill(USER.email);
     await submit(page).click();
+    await expect(page).toHaveURL(/\/setup$/);
+    await expect(page.getByRole('heading', { name: 'Quyền vị trí' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Quyền camera' })).toHaveCount(0);
+    const devices = () => page.evaluate(() => (window as Window & { __setupRequests?: unknown }).__setupRequests);
+    expect(await devices()).toEqual({ accuracy: [], camera: 0, stopped: 0 });
+    await page.getByRole('button', { name: 'Cấp quyền vị trí' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'sai số khoảng ±68 m' })).toBeVisible();
+    await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Quyền camera' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Quyền vị trí' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cấp quyền camera' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Camera đã được đóng' })).toBeVisible();
+    expect(await devices()).toEqual({ accuracy: [true, false], camera: 1, stopped: 1 });
+    await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
+    const decisions = page.getByRole('main').getByRole('checkbox');
+    await expect(decisions).toHaveCount(2);
+    await expect(decisions.nth(0)).not.toBeChecked();
+    await expect(decisions.nth(1)).not.toBeChecked();
+    await decisions.nth(0).check();
+    await page.getByRole('button', { name: 'Lưu và tiếp tục', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
+    expect(await page.evaluate(id => JSON.parse(localStorage.getItem('novaway.journey-setup.v1:' + id)!), USER.id)).toEqual({ share: true, match: false });
     expect(requests).toBe(1);
     expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBe(TOKEN);
   });
@@ -238,7 +280,7 @@ test.describe('responsive login — fixture UI', () => {
     await reachable(submit(page));
     expect(await submit(page).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await finishInitialSetup(page);
   });
 
   test('touch/DPR2 fixture accepts input and submit taps after reduced-height emulation', async ({ browser, baseURL }) => {
@@ -262,7 +304,7 @@ test.describe('responsive login — fixture UI', () => {
       await textFits(page);
       await reachable(submit(page));
       await submit(page).tap();
-      await expect(page).toHaveURL(/\/dashboard$/);
+      await finishInitialSetup(page);
       expect(await page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY)).toBe(TOKEN);
     } finally {
       await context.close();

@@ -5,6 +5,17 @@ export const envValidationSchema = Joi.object({
     .valid('development', 'test', 'production')
     .default('development'),
   PORT: Joi.number().port().default(3000),
+  LOCAL_NAVIGATION_ENABLED: Joi.boolean().default(false).when('NODE_ENV', { is: 'production', then: Joi.boolean().valid(false) }),
+  LOCAL_NAVIGATION_GATEWAY_TOKEN: Joi.string().pattern(/^[a-f0-9]{64}$/).when('LOCAL_NAVIGATION_ENABLED', { is: true, then: Joi.required() }),
+  BIND_HOST: Joi.string().ip({ cidr: 'forbidden' }).default('0.0.0.0'),
+  VEHICLE_ACCESS_ENABLED: Joi.boolean().default(false).when('NODE_ENV', { is: 'production', then: Joi.boolean().valid(false) }),
+  VEHICLE_ACCESS_ENCRYPTION_KEY: Joi.string().pattern(/^[a-fA-F0-9]{64}$/),
+  VEHICLE_ACCESS_REVIEWER_IDS: Joi.string().allow('').pattern(/^$|^[a-fA-F0-9-]{36}(,[a-fA-F0-9-]{36})*$/).default(''),
+  VEHICLE_DOCUMENT_PYTHON: Joi.string(),
+  VEHICLE_DOCUMENT_WORKER: Joi.string(),
+  REQUIRE_LOCAL_DRIVER_MATCH: Joi.boolean().default(false)
+    .when('NODE_ENV', { is: 'production', then: Joi.boolean().valid(false) })
+    .when('LOCAL_FACE_ENABLED', { is: false, then: Joi.boolean().valid(false) }),
   DATABASE_URL: Joi.string()
     .uri({ scheme: ['postgres', 'postgresql'] })
     .required(),
@@ -28,6 +39,18 @@ export const envValidationSchema = Joi.object({
   // confirmed ToS/DPA opt-out of AWS's default video retention — stays
   // 'mock' until that's confirmed for whichever environment sets this.
   BIOMETRIC_PROVIDER: Joi.string().valid('mock', 'aws-rekognition').default('mock'),
+  // ID-B01: encrypted reference enrollment is an explicit local presentation capability.
+  LOCAL_FACE_ENABLED: Joi.boolean().default(false).when('NODE_ENV', {
+    is: 'production', then: Joi.boolean().valid(false),
+  }),
+  LOCAL_FACE_ENCRYPTION_KEY: Joi.string().pattern(/^[a-fA-F0-9]{64}$/).when('LOCAL_FACE_ENABLED', { is: true, then: Joi.required() }),
+  LOCAL_FACE_KEY_ID: Joi.string().pattern(/^[a-zA-Z0-9_-]{1,50}$/).default('local-v1'),
+  ACCOUNT_PROFILE_ENABLED: Joi.boolean().default(false).when('NODE_ENV', { is: 'production', then: Joi.boolean().valid(false) }),
+  ACCOUNT_PROFILE_ENCRYPTION_KEY: Joi.string().pattern(/^[a-fA-F0-9]{64}$/).when('ACCOUNT_PROFILE_ENABLED', { is: true, then: Joi.required() }),
+  ACCOUNT_PROFILE_KEY_ID: Joi.string().pattern(/^[a-zA-Z0-9_-]{1,50}$/).default('local-account-v1'),
+  LOCAL_FACE_PYTHON: Joi.string().when('LOCAL_FACE_ENABLED', { is: true, then: Joi.required() }),
+  LOCAL_FACE_WORKER: Joi.string().when('LOCAL_FACE_ENABLED', { is: true, then: Joi.required() }),
+  LOCAL_FACE_MODELS_DIR: Joi.string().when('LOCAL_FACE_ENABLED', { is: true, then: Joi.required() }),
   // Face Liveness is only available in a handful of AWS regions — see
   // https://docs.aws.amazon.com/rekognition/latest/dg/face-liveness.html
   // (region list current as of 07/2026: us-east-1, us-west-2, eu-west-1,

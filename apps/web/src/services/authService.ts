@@ -1,10 +1,12 @@
 import { apiClient, ApiError } from '@/lib/apiClient';
+import type { AccountOnboarding } from '@novaway/shared-types';
 
 const TOKEN_KEY = 'novaway_web_token';
 
 export interface AuthUser {
   id: string;
   email: string;
+  onboarding?: AccountOnboarding;
 }
 
 interface LoginResponse {

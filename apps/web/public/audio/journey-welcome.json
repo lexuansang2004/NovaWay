@@ -1,0 +1,28 @@
+{
+  "engine": "Piper 1.8.0 (offline authoring only; engine not distributed)",
+  "voiceRepository": "https://huggingface.co/rhasspy/piper-voices",
+  "revision": "b4e358ffcb232591bf73a540e70f7de528e4174a",
+  "sampleRate": 22050,
+  "channels": 1,
+  "sampleWidth": 2,
+  "gapFrames": 11025,
+  "segments": [
+    {
+      "text": "Chào bạn, chúc bạn có chuyến đi vui vẻ và an toàn.",
+      "startFrame": 0,
+      "frames": 54272,
+      "pcmSha256": "f75bc54b4d7e3d4d559eb34a0dfdfcba7edc598a6842560edb0e689fca1a5c76"
+    },
+    {
+      "text": "Hello! Have a pleasant and safe journey.",
+      "startFrame": 65297,
+      "frames": 56064,
+      "pcmSha256": "c1632ff7b6164a83d077eb6293b4219748a390f459864ae7caf139c4ef720b48"
+    }
+  ],
+  "sha256": "64731a8e8c2b702d30db12e1bdb8ce5f0c9fd90df5f13e550bdf69e5a4b66112",
+  "voiceModels": [
+    "vi_VN-vais1000-medium",
+    "en_US-ljspeech-medium"
+  ]
+}

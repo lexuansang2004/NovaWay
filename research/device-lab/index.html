@@ -1,0 +1,12 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaWay · Kiểm thiết bị thực</title><link rel="stylesheet" href="/lab.css">
+<main><h1>NovaWay · Kiểm thiết bị thực</h1><p>Chẩn đoán local. Không tạo chuyến đi, không gửi tọa độ vào lịch sử, không gọi HERE.</p>
+<section aria-label="Định vị thực"><h2>Vị trí và tốc độ thiết bị</h2><p id="capabilities">Đang kiểm tra trình duyệt…</p><p id="permission">Quyền vị trí: chưa xác định.</p>
+<div class="buttons"><button id="once">Lấy vị trí thực · tối đa 30 giây</button><button id="watch">Kiểm định vị liên tục · 60 giây</button><button id="stop" disabled>Dừng định vị</button></div>
+<p id="geo-status" role="status">Chưa chạy.</p><pre id="stats">Chưa có mẫu.</pre><button id="save-report" disabled>Lưu báo cáo tổng hợp không có tọa độ</button>
+<p>Máy đứng yên: chỉ đánh giá dao động và dữ liệu cảm biến trả về. Tốc độ chưa biết sẽ hiển thị “chưa xác định”; không tự thay bằng 0. Ngưỡng sai số sản phẩm vẫn là 50 m.</p></section>
+<section aria-label="Camera môi trường"><h2>Camera và ảnh môi trường</h2><p>Chỉ chụp cảnh không có người. Hai bộ phát hiện khuôn mặt kiểm từng khung trong RAM; sau đó xem lại ảnh trước khi lưu. Không dùng phần này để đăng ký tài xế.</p>
+<div class="buttons"><button id="open-camera">Mở camera môi trường</button><button id="check-frame" disabled>Kiểm tra khung hiện tại</button><button id="save-frame" disabled>Lưu ảnh môi trường đã kiểm</button><button id="close-camera" disabled>Đóng camera</button></div>
+<video hidden autoplay muted playsinline aria-label="Nguồn camera trong bộ nhớ"></video><img hidden id="preview" alt="Ảnh môi trường đã qua hai bước phát hiện khuôn mặt, cần kiểm tra lại bằng mắt">
+<p role="status" id="camera-status">Camera đang đóng. Chưa lưu ảnh.</p><p>Camera tự dừng sau 90 giây hoặc khi rời trang. Ba ảnh cùng một vị trí không chứng minh có độ sâu hoặc mesh 3D.</p></section>
+</main><script type="module" src="/lab.js"></script></html>

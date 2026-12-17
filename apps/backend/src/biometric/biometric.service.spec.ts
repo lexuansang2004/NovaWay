@@ -9,6 +9,7 @@ import { VehiclesService } from '../vehicles/vehicles.service';
 import { VehicleAuthorizationService } from '../vehicle-authorization/vehicle-authorization.service';
 import { Vehicle } from '../vehicles/vehicle.entity';
 import { VehicleAuthorization } from '../vehicle-authorization/vehicle-authorization.entity';
+import { ConfigService } from '@nestjs/config';
 
 describe('BiometricService', () => {
   let service: BiometricService;
@@ -44,6 +45,7 @@ describe('BiometricService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BiometricService,
+        { provide: ConfigService, useValue: { get: jest.fn(() => false) } },
         {
           provide: getRepositoryToken(BiometricVerification),
           useValue: { create: jest.fn((d) => d), save: jest.fn() },

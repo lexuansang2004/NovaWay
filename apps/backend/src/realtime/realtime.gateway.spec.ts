@@ -9,6 +9,8 @@ import { GpsEventsService } from './gps-events.service';
 import { GpsRateLimiterService } from './gps-rate-limiter.service';
 import { Trip } from '../trips/trip.entity';
 import { Vehicle } from '../vehicles/vehicle.entity';
+import { SessionAuthority } from '../auth/session-authority.service';
+import { FriendPresenceUpdates } from '../connections/friend-presence-updates';
 
 describe('RealtimeGateway', () => {
   let gateway: RealtimeGateway;
@@ -18,6 +20,7 @@ describe('RealtimeGateway', () => {
   let gpsEventsService: jest.Mocked<GpsEventsService>;
   let gpsRateLimiterService: jest.Mocked<GpsRateLimiterService>;
   let mismatchDetectionService: jest.Mocked<MismatchDetectionService>;
+  let friendPresenceUpdates: FriendPresenceUpdates;
 
   const TRIP_ID = '11111111-1111-4111-8111-111111111111';
   const CLIENT_EVENT_ID = '22222222-2222-4222-8222-222222222222';
@@ -69,7 +72,9 @@ describe('RealtimeGateway', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RealtimeGateway,
+        FriendPresenceUpdates,
         { provide: JwtService, useValue: { verify: jest.fn() } },
+        { provide: SessionAuthority, useValue: { authenticate: jest.fn(async (p) => ({ id: p.sub, email: 'qa@example.com' })), subscribe: jest.fn(() => () => {}) } },
         { provide: TripsService, useValue: { findById: jest.fn() } },
         { provide: VehiclesService, useValue: { findById: jest.fn() } },
         { provide: GpsEventsService, useValue: { recordEvent: jest.fn() } },
@@ -80,6 +85,7 @@ describe('RealtimeGateway', () => {
     }).compile();
 
     gateway = module.get(RealtimeGateway);
+    friendPresenceUpdates = module.get(FriendPresenceUpdates);
     jwtService = module.get(JwtService);
     tripsService = module.get(TripsService);
     vehiclesService = module.get(VehiclesService);
@@ -92,12 +98,29 @@ describe('RealtimeGateway', () => {
     gateway.server = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) } as never;
   });
 
+  it('subscribes only the authenticated user and sends a payload-free invalidation', async () => {
+    jwtService.verify.mockReturnValue({ sub: 'user-id' });
+    const client = buildSocket({ auth: { token: 'valid-token' } });
+    gateway.onModuleInit();
+    try {
+      await gateway.watchPresence(client as never);
+      expect(client.join).not.toHaveBeenCalled();
+      await gateway.handleConnection(client as never);
+      await gateway.watchPresence(client as never);
+      expect(client.join).toHaveBeenCalledWith('presence:viewer:user-id');
+      expect(client.emit).toHaveBeenCalledWith('presence:ready');
+      friendPresenceUpdates.publish(['user-id']);
+      expect(gateway.server.to).toHaveBeenCalledWith(['presence:viewer:user-id']);
+      expect(gateway.server.to('presence:viewer:user-id').emit).toHaveBeenCalledWith('presence:changed');
+    } finally { gateway.onModuleDestroy(); }
+  });
+
   describe('handleConnection', () => {
-    it('sets userId on the socket when the token is valid', () => {
+    it('sets userId on the socket when the token is valid', async () => {
       jwtService.verify.mockReturnValue({ sub: 'user-id' });
       const client = buildSocket({ auth: { token: 'valid-token' } });
 
-      gateway.handleConnection(client as never);
+      await gateway.handleConnection(client as never);
 
       expect(client.data).toEqual({ userId: 'user-id' });
       expect(client.disconnect).not.toHaveBeenCalled();

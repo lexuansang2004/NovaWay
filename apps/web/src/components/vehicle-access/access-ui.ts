@@ -1,0 +1,5 @@
+export const primary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-400 px-5 py-3 font-semibold text-slate-950 hover:brightness-110 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200';
+export const secondary='inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-cyan-300/25 bg-slate-900 px-4 py-2.5 font-medium text-cyan-100 hover:bg-cyan-400/10 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200';
+export const field='mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-slate-600 bg-slate-950 px-3 py-2 text-white focus:outline-2 focus:outline-cyan-300';
+export const panel='rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 sm:p-6';
+export const stateLabels:Record<string,string>={pending:'Chờ hai bên ký',review:'Chờ duyệt nội bộ',active:'Đã duyệt nội bộ',return_pending:'Chờ xác nhận trả xe',disputed:'Cần đối chiếu bàn giao',archived:'Đã đóng · Chỉ đọc',rejected:'Đã từ chối',withdrawn:'Đã rút đề nghị',revoked:'Đã thu hồi quyền mượn'};

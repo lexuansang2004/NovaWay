@@ -52,7 +52,9 @@ describe('VehicleAuthorizationService', () => {
         VehicleAuthorizationService,
         {
           provide: getRepositoryToken(VehicleAuthorization),
-          useValue: { find: jest.fn(), findOneBy: jest.fn(), create: jest.fn((d) => d), save: jest.fn() },
+          useValue: { find: jest.fn(), findOneBy: jest.fn(), create: jest.fn((d) => d), save: jest.fn(),
+            manager: { transaction: async (work: (manager: unknown) => unknown) =>
+              work({ findOne: async () => ({ id: 'owned' }), save: (_entity: unknown, value: VehicleAuthorization) => repo.save(value) }) } },
         },
         {
           provide: VehiclesService,

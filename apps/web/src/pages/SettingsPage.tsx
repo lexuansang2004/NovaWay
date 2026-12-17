@@ -1,12 +1,15 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useMotionPreference } from '@/contexts/motionPreferenceContext';
+import { useLocale } from '@/contexts/locale';
 import type { MotionChoice } from '@/services/motionPreference';
+import { version } from '../../package.json';
 
-const OPTIONS: { value: MotionChoice; label: string; description: string }[] = [
-  { value: 'system', label: 'Theo hệ thống', description: 'Dùng thiết lập giảm chuyển động của hệ điều hành.' },
+const OPTIONS: { value: MotionChoice; label: string; description: string; english: string; englishDescription: string }[] = [
+  { value: 'system', label: 'Theo hệ thống', description: 'Dùng thiết lập giảm chuyển động của hệ điều hành.', english: 'System', englishDescription: 'Use your operating system’s reduced motion setting.' },
   {
     value: 'reduced',
-    label: 'Giảm chuyển động',
+    label: 'Giảm chuyển động', english: 'Reduce motion',
+    englishDescription: 'Turn off decorative animations and unnecessary transitions. Map data and alerts continue updating.',
     description: 'Tắt hiệu ứng trang trí và chuyển cảnh không cần thiết trên NovaWay. Dữ liệu bản đồ và cảnh báo vẫn cập nhật bình thường.',
   },
 ];
@@ -19,16 +22,26 @@ const OPTIONS: { value: MotionChoice; label: string; description: string }[] = [
 export default function SettingsPage() {
   const { choice, osReduced, setChoice } = useMotionPreference();
   const id = useId();
+  const { t, language, setLanguage } = useLocale();
+  const [languageError, setLanguageError] = useState(false);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6 px-3 py-6 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-semibold text-white [overflow-wrap:anywhere]">Cài đặt</h1>
+      <h1 className="text-2xl font-semibold text-white [overflow-wrap:anywhere]">{t('Cài đặt', 'Settings')}</h1>
+      <fieldset className="min-w-0 space-y-2 rounded-2xl border border-cyan-400/20 bg-slate-900/50 p-4 sm:p-6">
+        <legend className="px-2 text-lg font-semibold text-white">{t('Ngôn ngữ hiển thị', 'Display language')}</legend>
+        {(['vi', 'en'] as const).map(value => <label key={value} className="flex min-h-11 items-center gap-3 text-white">
+          <input name={id+'-language'} type="radio" checked={language === value} onChange={() => setLanguageError(!setLanguage(value))} className="size-5 accent-cyan-400" />
+          <span lang={value}>{value === 'vi' ? 'Tiếng Việt' : 'English'}</span>
+        </label>)}
+        {languageError && <p role="alert">{t('Chưa lưu được ngôn ngữ.', 'Could not save your language.')}</p>}
+      </fieldset>
 
       <div className="min-w-0 rounded-2xl border border-cyan-400/20 bg-slate-900/50 p-4 sm:p-6">
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="text-lg font-semibold text-white [overflow-wrap:anywhere]">Hiệu ứng giao diện</legend>
+          <legend className="text-lg font-semibold text-white [overflow-wrap:anywhere]">{t('Hiệu ứng giao diện', 'Interface motion')}</legend>
           <div className="mt-2 flex min-w-0 flex-col gap-4">
-            <p className="text-sm text-slate-300 [overflow-wrap:anywhere]">Chỉ áp dụng cho tài khoản này trên trình duyệt này.</p>
+            <p className="text-sm text-slate-300 [overflow-wrap:anywhere]">{t('Chỉ áp dụng cho tài khoản này trên trình duyệt này.', 'Applies to this account in this browser only.')}</p>
             {OPTIONS.map((option) => {
               const descriptionId = `${id}-${option.value}`;
               return (
@@ -43,18 +56,19 @@ export default function SettingsPage() {
                       aria-describedby={descriptionId}
                       className="h-5 w-5 shrink-0 accent-cyan-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
                     />
-                    <span className="min-w-0">{option.label}</span>
+                    <span className="min-w-0">{t(option.label, option.english)}</span>
                   </label>
-                  <p id={descriptionId} className="pl-8 text-sm text-slate-400 [overflow-wrap:anywhere]">{option.description}</p>
+                  <p id={descriptionId} className="pl-8 text-sm text-slate-400 [overflow-wrap:anywhere]">{t(option.description, option.englishDescription)}</p>
                 </div>
               );
             })}
             {osReduced && (
-              <p className="text-sm text-cyan-100 [overflow-wrap:anywhere]">Hệ điều hành đang bật giảm chuyển động, nên hiệu ứng luôn được giảm.</p>
+              <p className="text-sm text-cyan-100 [overflow-wrap:anywhere]">{t('Hệ điều hành đang bật giảm chuyển động, nên hiệu ứng luôn được giảm.', 'Your operating system is set to reduce motion. Animation is reduced.')}</p>
             )}
           </div>
         </fieldset>
       </div>
+      <p className="text-sm text-slate-400">NovaWay {version}</p>
     </div>
   );
 }

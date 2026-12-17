@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // Trước khi có catch-all `path="*"` trong App.tsx, mọi URL không khớp route
 // nào render trang trắng hoàn toàn: không lỗi console, không Sidebar (route
@@ -18,7 +19,7 @@ test('unknown URL while logged in shows the 404 page with a way back', async ({ 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Mật khẩu').fill(password);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  await finishInitialSetup(page);
 
   await page.goto('/khong-ton-tai');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy trang' })).toBeVisible();

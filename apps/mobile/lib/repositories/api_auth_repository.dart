@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import '../services/lan_pairing.dart';
 import 'api_exception.dart';
 import 'auth_repository.dart';
 
@@ -9,9 +10,13 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<LoginResult> login(String email, String password) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/auth/login');
     final response = await http.post(
-      Uri.parse('${ApiConfig.baseUrl}/auth/login'),
-      headers: {'Content-Type': 'application/json'},
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        ...LanPairing.apiHeaders(uri),
+      },
       body: jsonEncode({'email': email, 'password': password}),
     );
 

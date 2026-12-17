@@ -17,7 +17,7 @@ const TRIPS = [
   { id: '00000000-0000-4000-8000-000000000053', vehicle_id: VEHICLES[0].id, status: 'active', started_at: '2026-01-03T00:00:00.000Z', ended_at: null, distance_km: 0, duration_minutes: 0, mismatch_warning_count: 0 },
 ];
 interface ApiCall { method: string; path: string; token?: string; body: string | null }
-const action = (page: Page) => page.getByRole('button', { name: 'Xem vị trí trực tiếp' });
+const action = (page: Page) => page.getByRole('button', { name: 'Bắt đầu chuyến đi' });
 const card = (page: Page, label: string) => page.getByRole('main').getByText(label, { exact: true }).locator('..').locator('..');
 
 async function fixture(page: Page, analytics = false) {
@@ -40,7 +40,7 @@ async function fixture(page: Page, analytics = false) {
 
 async function finishEntrance(page: Page) {
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
-  await expect.poll(() => page.getByRole('heading', { name: 'Vị trí trực tiếp', exact: true }).evaluate((el) => {
+  await expect.poll(() => page.getByRole('heading', { name: 'Chuyến đi', exact: true }).evaluate((el) => {
     const hero = el.parentElement?.parentElement;
     const style = hero && getComputedStyle(hero);
     return style ? { opacity: Number(style.opacity), transform: style.transform } : null;
@@ -135,7 +135,7 @@ test.describe('responsive dashboard — fixture UI', () => {
     authOnly(calls);
   });
 
-  test('keyboard action keeps the existing observation route and makes no write request', async ({ page }) => {
+  test('keyboard action enters vehicle preparation and makes no write request', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 180 });
     const calls = await fixture(page);
     await page.goto('/dashboard');
@@ -145,8 +145,10 @@ test.describe('responsive dashboard — fixture UI', () => {
     await expect(action(page)).toBeFocused();
     expect(await action(page).evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/start-trip$/);
-    await expect(page.getByText('Chưa có chuyến đi nào đang diễn ra', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/start-trip\?start=1$/);
+    const setup = page.getByRole('link', { name: 'Thiết lập thiết bị', exact: true });
+    await expect(setup).toHaveAttribute('href', '/setup?journey=1');
+    await expect(page.locator('video, .maplibregl-canvas')).toHaveCount(0);
     expect(calls.every((call) => call.method === 'GET' && call.body === null)).toBe(true);
   });
 
@@ -165,7 +167,7 @@ test.describe('responsive dashboard — fixture UI', () => {
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.width).toBeGreaterThanOrEqual(44);
       await action(page).tap();
-      await expect(page).toHaveURL(/\/start-trip$/);
+      await expect(page).toHaveURL(/\/start-trip\?start=1$/);
       expect(calls.every((call) => call.method === 'GET' && call.body === null)).toBe(true);
     } finally {
       await context.close();

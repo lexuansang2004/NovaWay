@@ -13,6 +13,8 @@ import {
   SlidersHorizontal,
   HelpCircle,
   LogOut,
+  Users,
+  KeyRound,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -25,14 +27,17 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { endLocalSession } from '@/services/authSession';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLocale } from '@/contexts/locale';
 import { cn } from '@/lib/utils';
+import { vehicleAccessEnabled } from '@/services/vehicleAccess';
 
 const MAIN_MENU = [
-  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { to: '/start-trip', label: 'Vị trí trực tiếp', Icon: MapPin },
-  { to: '/vehicles', label: 'Quản lý phương tiện', Icon: Car },
-  { to: '/trip-history', label: 'Lịch sử chuyến đi', Icon: History },
-  { to: '/offline-sync', label: 'Offline Sync', Icon: CloudUpload },
+  { to: '/dashboard', label: 'Dashboard', english: 'Dashboard', Icon: LayoutDashboard },
+  { to: '/start-trip', label: 'Chuyến đi', english: 'Journey', Icon: MapPin },
+  { to: '/vehicles', label: 'Quản lý phương tiện', english: 'Vehicles', Icon: Car },
+  ...(vehicleAccessEnabled?[{to:'/vehicle-access',label:'Mượn & Thuê',english:'Borrow & rent',Icon:KeyRound},{to:'/connections',label:'Danh bạ & QR',english:'Contacts & QR',Icon:Users}]:[]),
+  { to: '/trip-history', label: 'Lịch sử chuyến đi', english: 'Trip history', Icon: History },
+  { to: '/offline-sync', label: 'Đồng bộ ngoại tuyến', english: 'Offline sync', Icon: CloudUpload },
 ] as const;
 
 interface SidebarProps {
@@ -43,6 +48,7 @@ interface SidebarProps {
 export function Sidebar({ onNavigate, hideBrand = false }: SidebarProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useLocale();
   const menuRef = useRef<HTMLDivElement>(null);
   const menuFitFrame = useRef(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -97,12 +103,12 @@ export function Sidebar({ onNavigate, hideBrand = false }: SidebarProps) {
         </span>
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="text-sm font-semibold text-white">NovaWay</span>
-          <span className="text-[11px] text-cyan-200/50">Trợ lý định tuyến thông minh</span>
+          <span className="text-[11px] text-cyan-200/50">{t('Trợ lý định tuyến thông minh', 'Smart navigation assistant')}</span>
         </span>
       </div>}
 
-      <nav aria-label="Điều hướng chính" className="flex shrink-0 flex-col gap-1 px-2 py-2">
-        {MAIN_MENU.map(({ to, label, Icon }) => (
+      <nav aria-label={t('Điều hướng chính', 'Main navigation')} className="flex shrink-0 flex-col gap-1 px-2 py-2">
+        {MAIN_MENU.map(({ to, label, english, Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -117,18 +123,18 @@ export function Sidebar({ onNavigate, hideBrand = false }: SidebarProps) {
             }
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t(label, english)}</span>
           </NavLink>
         ))}
       </nav>
 
       <div className="mt-auto shrink-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <p className="mb-2 px-2 text-sm font-medium text-white [overflow-wrap:anywhere]">{user?.email ?? 'Tài khoản'}</p>
+        <p className="mb-2 px-2 text-sm font-medium text-white [overflow-wrap:anywhere]">{user?.email ?? t('Tài khoản', 'Account')}</p>
         <DropdownMenu open={menuOpen} onOpenChange={(next) => { setMenuShift(0); setMenuOpen(next); }}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={`Tài khoản: ${user?.email ?? 'NovaWay'}`}
+              aria-label={t('Tài khoản: ', 'Account: ') + (user?.email ?? 'NovaWay')}
               // Open after release: a viewport-fitted popup may overlap this trigger.
               onPointerDown={(event) => { if (event.button === 0 && !event.ctrlKey) event.preventDefault(); }}
               onClick={(event) => { event.currentTarget.focus(); setMenuShift(0); setMenuOpen((current) => !current); }}
@@ -140,29 +146,32 @@ export function Sidebar({ onNavigate, hideBrand = false }: SidebarProps) {
                 </AvatarFallback>
               </Avatar>
               <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="font-medium text-white [overflow-wrap:anywhere]">Tài khoản</span>
+                <span className="font-medium text-white [overflow-wrap:anywhere]">{t('Tài khoản', 'Account')}</span>
               </span>
               <ChevronsUpDown aria-hidden="true" className="h-[16px] w-[16px] shrink-0 text-slate-500" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent ref={attachAccountMenu} onAnimationEnd={(event) => { if (event.target === event.currentTarget) fitAccountMenu(); }} side="top" align="start" collisionPadding={8} style={{ maxHeight: 'calc(100dvh - 16px)', translate: `0 ${menuShift}px` }} className="z-[60] w-64 max-w-[calc(100vw-1rem)] [&_[role=menuitem]]:min-h-11 [&_[role=menuitem]]:whitespace-normal [&_[role=menuitem]]:[overflow-wrap:anywhere] [&_[role=menuitem]:focus]:outline-2 [&_[role=menuitem]:focus]:outline-offset-[-2px] [&_[role=menuitem]:focus]:outline-cyan-300">
-            <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('Tài khoản', 'Account')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => { onNavigate?.(); navigate('/account/profile'); }}>
-              <User className="h-4 w-4" /> Hồ sơ cá nhân
+              <User className="h-4 w-4" /> {t('Hồ sơ cá nhân', 'Profile')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { onNavigate?.(); navigate('/account/privacy'); }}>
-              <ShieldCheck className="h-4 w-4" /> Quyền riêng tư
+              <ShieldCheck className="h-4 w-4" /> {t('Quyền riêng tư', 'Privacy')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => { onNavigate?.(); navigate('/account/driver'); }}>
+              <ShieldCheck className="h-4 w-4" /> {t('Nhận diện tài xế', 'Driver verification')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { onNavigate?.(); navigate('/settings'); }}>
-              <SlidersHorizontal className="h-4 w-4" /> Cài đặt ứng dụng
+              <SlidersHorizontal className="h-4 w-4" /> {t('Cài đặt ứng dụng', 'App settings')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { onNavigate?.(); navigate('/help'); }}>
-              <HelpCircle className="h-4 w-4" /> Trợ giúp
+              <HelpCircle className="h-4 w-4" /> {t('Trợ giúp', 'Help')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={handleLogout}>
-              <LogOut className="h-4 w-4" /> Đăng xuất
+              <LogOut className="h-4 w-4" /> {t('Đăng xuất', 'Sign out')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

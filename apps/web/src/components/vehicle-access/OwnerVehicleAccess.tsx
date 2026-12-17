@@ -1,0 +1,19 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { Vehicle } from '@/services/vehiclesService';
+import { accessApi,accessError,type Introduction,type AgreementDetail } from '@/services/vehicleAccess';
+import { AccessDialog } from './AccessDialog';
+import { NewAgreementDialog } from './NewAgreementDialog';
+import { NovaWayQr } from './NovaWayQr';
+import { primary,secondary,panel } from './access-ui';
+export function OwnerVehicleAccess({vehicle}:{vehicle:Vehicle}){
+  const navigate=useNavigate();const [share,setShare]=useState(false),[intro,setIntro]=useState<Introduction|null>(null),[kind,setKind]=useState<'borrow'|'rent'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[copied,setCopied]=useState(false),[existing,setExisting]=useState<{id:string;expires_at:string;available:boolean}[]>([]);
+  async function show(){setShare(true);setError('');try{setExisting(await accessApi.get('/introductions?vehicle_id='+vehicle.id));}catch(e){setError(accessError(e));}}
+  async function create(){setBusy(true);setError('');try{const result=await accessApi.post<Introduction>('/introductions/rotate',{vehicle_id:vehicle.id});setIntro(result);setExisting([{...result,available:true}]);}catch(e){setError(accessError(e));}finally{setBusy(false);}}
+  async function revoke(id:string){setBusy(true);setError('');try{await accessApi.post('/introductions/'+id+'/revoke');setExisting(x=>x.map(i=>i.id===id?{...i,available:false}:i));if(intro?.id===id)setIntro(null);}catch(e){setError(accessError(e));}finally{setBusy(false);}}
+  function created(a:AgreementDetail,error?:string){setKind(null);navigate('/vehicle-access?agreement='+a.id,{state:{notice:error||'Đã gửi đề nghị. Mỗi bên cần ký xác nhận riêng.'}});}
+  return <><div className="mt-4 flex flex-wrap gap-2 border-t border-slate-700/60 pt-4"><button type="button" className={secondary} onClick={()=>void show()}>QR / mã giới thiệu xe</button><button type="button" className={secondary} onClick={()=>setKind('borrow')}>Mời mượn</button><button type="button" className={secondary} onClick={()=>setKind('rent')}>Mời thuê</button></div>
+    {share&&<AccessDialog title="Giới thiệu đúng phương tiện" description={vehicle.license_plate+' · QR này không cấp quyền dùng xe.'} busy={busy} onClose={()=>{setIntro(null);setShare(false);setCopied(false);}}><div className="space-y-4"><p>Chỉ bật khi muốn gửi cho người có nhu cầu. Mã có hiệu lực 24 giờ; đổi mã sẽ thu hồi toàn bộ mã cũ của xe.</p>{intro&&<><NovaWayQr payload={intro.qr_payload}/><p className="text-center text-sm text-slate-400">Hết hạn: {new Date(intro.expires_at).toLocaleString('vi-VN')}</p><button className={primary+' w-full'} onClick={()=>void navigator.clipboard.writeText(location.origin+'/vehicle-access#vehicle='+intro.code).then(()=>setCopied(true)).catch(()=>setError('Chưa sao chép được; hãy dùng QR.'))}>{copied?'Đã sao chép liên kết':'Sao chép liên kết giới thiệu'}</button><details className={panel}><summary className="cursor-pointer">Mã nhập thủ công</summary><p className="mt-3 break-all font-mono text-sm">{intro.code}</p></details></>}<button disabled={busy} className={secondary} onClick={()=>void create()}>{intro?'Đổi mã và thu hồi mã cũ':'Tạo QR / mã mới'}</button>{existing.filter(x=>x.available).map(x=><div className={panel+' flex flex-wrap items-center justify-between gap-3'} key={x.id}><span className="text-sm">Mã đang bật · {new Date(x.expires_at).toLocaleString('vi-VN')}</span><button className={secondary} disabled={busy} onClick={()=>void revoke(x.id)}>Thu hồi mã giới thiệu</button></div>)}{error&&<p role="alert" className="text-amber-200">{error}</p>}<p className="text-xs text-slate-400">Thu hồi mã không tự hủy đề nghị đã gửi, hồ sơ đã ký hoặc chuyến đang chạy.</p></div></AccessDialog>}
+    {kind&&<NewAgreementDialog source={{vehicle,kind}} onClose={()=>setKind(null)} onCreated={created}/>}
+  </>;
+}
