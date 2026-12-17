@@ -1,10 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VehiclesService } from '../vehicles/vehicles.service';
 import { UsersService } from '../users/users.service';
 import { toVehicleResponse } from '../vehicles/vehicle.response';
 import { VehicleAuthorization } from './vehicle-authorization.entity';
+import { Vehicle } from '../vehicles/vehicle.entity';
 import { CreateAuthorizationDto } from './dto/create-authorization.dto';
 import { deriveEffectiveStatus } from './authorization-status';
 
@@ -18,6 +20,7 @@ export class VehicleAuthorizationService {
     private readonly authorizationsRepository: Repository<VehicleAuthorization>,
     private readonly vehiclesService: VehiclesService,
     private readonly usersService: UsersService,
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   async grant(
@@ -25,6 +28,7 @@ export class VehicleAuthorizationService {
     ownerId: string,
     dto: CreateAuthorizationDto,
   ): Promise<VehicleAuthorization> {
+    this.assertLegacyEnabled();
     await this.vehiclesService.getOwnedVehicleOrThrow(vehicleId, ownerId);
 
     const borrower = await this.usersService.findByEmail(dto.borrower_email);
@@ -49,7 +53,13 @@ export class VehicleAuthorizationService {
     });
 
     try {
-      return await this.authorizationsRepository.save(authorization);
+      return await this.authorizationsRepository.manager.transaction(async manager => {
+        const vehicle = await manager.findOne(Vehicle, {
+          where: { id: vehicleId, userId: ownerId }, lock: { mode: 'pessimistic_write' },
+        });
+        if (!vehicle) throw new NotFoundException({ error_code: 'NOT_FOUND', message: 'Phương tiện không tồn tại.' });
+        return manager.save(VehicleAuthorization, authorization);
+      });
     } catch (error) {
       if (this.isExclusionViolation(error)) {
         throw new ConflictException({
@@ -67,6 +77,7 @@ export class VehicleAuthorizationService {
   }
 
   async revoke(vehicleId: string, authorizationId: string, ownerId: string): Promise<VehicleAuthorization> {
+    this.assertLegacyEnabled();
     await this.vehiclesService.getOwnedVehicleOrThrow(vehicleId, ownerId);
 
     const authorization = await this.authorizationsRepository.findOneBy({
@@ -116,5 +127,8 @@ export class VehicleAuthorizationService {
       error !== null &&
       (error as { code?: string }).code === POSTGRES_EXCLUSION_VIOLATION
     );
+  }
+  private assertLegacyEnabled():void{
+    if(this.config?.get<boolean>('VEHICLE_ACCESS_ENABLED')===true)throw new ConflictException({error_code:'AGREEMENT_FLOW_REQUIRED',message:'Hãy dùng hồ sơ Mượn & Thuê để hai bên ký, duyệt và quản lý quyền sử dụng.'});
   }
 }

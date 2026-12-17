@@ -1,10 +1,12 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, HttpStatus, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { Request } from 'express';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateOnboardingDto } from './dto/update-onboarding.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { id: string; email: string };
@@ -40,5 +42,17 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@Req() req: AuthenticatedRequest) {
     return this.authService.me(req.user.id);
+  }
+
+  @Put('onboarding') @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  updateOnboarding(@Req() req: AuthenticatedRequest, @Body() dto: UpdateOnboardingDto) {
+    return this.authService.updateOnboarding(req.user.id, dto);
+  }
+
+  @Post('password') @HttpCode(HttpStatus.NO_CONTENT) @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard, ThrottlerGuard)
+  changePassword(@Req() req: AuthenticatedRequest, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(req.user.id, dto.current_password, dto.new_password);
   }
 }

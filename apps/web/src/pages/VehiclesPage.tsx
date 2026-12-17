@@ -1,7 +1,11 @@
+import { VehicleProfileSummary } from '@/components/vehicles/VehicleProfileSummary';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Car, Bike, Plus, Pencil, Trash2, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { VehicleForm } from '@/components/vehicles/VehicleForm';
+import { vehicleAccessEnabled,selectAvailableVehicle,listAvailableVehicles } from '@/services/vehicleAccess';
+import { OwnerVehicleAccess } from '@/components/vehicle-access/OwnerVehicleAccess';
+import { BorrowedVehicles } from '@/components/vehicle-access/BorrowedVehicles';
 import {
   activateVehicle,
   createVehicle,
@@ -52,7 +56,8 @@ export default function VehiclesPage() {
     setLoading(true);
     setError(null);
     try {
-      setVehicles(await listVehicles());
+      if(vehicleAccessEnabled){const [owned,available]=await Promise.all([listVehicles(),listAvailableVehicles()]);setVehicles(owned.map(v=>({...v,is_active:available.find(a=>a.id===v.id)?.is_active===true})));}
+      else setVehicles(await listVehicles());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không tải được danh sách phương tiện.');
     } finally {
@@ -85,7 +90,7 @@ export default function VehiclesPage() {
       await reload();
     } catch (err) {
       if (deleteFocusIntent.current === focusIntent) deleteFocusIntent.current = null;
-      setActionError(err instanceof Error ? err.message : 'Không xoá được phương tiện.');
+      setActionError(err instanceof Error && !/internal server error/i.test(err.message) ? err.message : 'Chưa xóa được phương tiện. Hãy thử lại.');
     }
   }
 
@@ -93,6 +98,7 @@ export default function VehiclesPage() {
     setActionError(null);
     try {
       await activateVehicle(vehicle.id);
+      if(vehicleAccessEnabled)await selectAvailableVehicle(vehicle.id);
       await reload();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Không đặt được xe đang hoạt động.');
@@ -127,7 +133,7 @@ export default function VehiclesPage() {
       {error && <p className="text-sm font-medium text-red-400">{error}</p>}
 
       {!loading && !error && vehicles.length === 0 && formState.mode !== 'create' && (
-        <p className="text-sm text-slate-400">Chưa có phương tiện nào. Thêm phương tiện đầu tiên của bạn.</p>
+        <p className="text-sm text-slate-400">{vehicleAccessEnabled?'Bạn chưa đăng ký xe do mình quản lý. Xe mượn/thuê đủ quyền nằm ở phần bên dưới.':'Chưa có phương tiện nào. Thêm phương tiện đầu tiên của bạn.'}</p>
       )}
 
       <div className="flex flex-col gap-3">
@@ -150,7 +156,7 @@ export default function VehiclesPage() {
             <article
               key={vehicle.id}
               aria-label={`Phương tiện ${vehicle.license_plate}`}
-              className="flex min-w-0 flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur @min-[36rem]:flex-row @min-[36rem]:items-center @min-[36rem]:justify-between"
+              className={'flex min-w-0 flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur '+(vehicleAccessEnabled?'':'@min-[36rem]:flex-row @min-[36rem]:items-center @min-[36rem]:justify-between')}
             >
               <div className="flex min-w-0 flex-1 flex-wrap items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400/20 to-emerald-400/20 text-cyan-200">
@@ -229,10 +235,13 @@ export default function VehiclesPage() {
                   </Button>
                 </div>
               )}
+              {(vehicle.road_profile || vehicle.photo_kind) && <VehicleProfileSummary vehicle={vehicle} />}
+              {vehicleAccessEnabled&&<OwnerVehicleAccess vehicle={vehicle}/>}
             </article>
           );
         })}
       </div>
+      {vehicleAccessEnabled&&<BorrowedVehicles selectionKey={vehicles.find(v=>v.is_active)?.id||''} onSelected={()=>void reload()}/>}
     </div>
   );
 }

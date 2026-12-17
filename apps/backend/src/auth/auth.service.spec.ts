@@ -5,6 +5,10 @@ import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
+import { SessionAuthority } from './session-authority.service';
+import { NOVAWAY_TERMS_VERSION } from '@novaway/shared-types';
+
+const onboarding = { onboarding_seen_at: null, terms_version: null, terms_accepted_at: null };
 
 // `bcrypt` is a CJS native binding whose exports are non-configurable, so
 // jest.spyOn cannot wrap them — mock the module but delegate to the real
@@ -33,15 +37,30 @@ describe('AuthService', () => {
         AuthService,
         {
           provide: UsersService,
-          useValue: { findByEmail: jest.fn(), findById: jest.fn(), create: jest.fn() },
+          useValue: { findByEmail: jest.fn(), findById: jest.fn(), create: jest.fn(), replacePassword: jest.fn(), recordOnboarding: jest.fn() },
         },
         { provide: JwtService, useValue: { sign: jest.fn() } },
+        { provide: SessionAuthority, useValue: { revoke: jest.fn() } },
       ],
     }).compile();
 
     authService = module.get(AuthService);
     usersService = module.get(UsersService);
     jwtService = module.get(JwtService);
+  });
+
+  it('rejects out-of-date terms before writing onboarding state', async () => {
+    await expect(authService.updateOnboarding('user-id', { action: 'accept', terms_version: 'old' })).rejects.toThrow(ConflictException);
+    expect(usersService.recordOnboarding).not.toHaveBeenCalled();
+  });
+
+  it('records the current terms on the authenticated user and returns the persisted timestamp', async () => {
+    const now = new Date('2026-12-06T12:00:00.000Z');
+    usersService.findById.mockResolvedValue(buildUser({ onboardingSeenAt: now, termsVersion: NOVAWAY_TERMS_VERSION, termsAcceptedAt: now }));
+    await expect(authService.updateOnboarding('user-id', { action: 'accept', terms_version: NOVAWAY_TERMS_VERSION })).resolves.toEqual({
+      onboarding_seen_at: now.toISOString(), terms_version: NOVAWAY_TERMS_VERSION, terms_accepted_at: now.toISOString(),
+    });
+    expect(usersService.recordOnboarding).toHaveBeenCalledWith('user-id', NOVAWAY_TERMS_VERSION);
   });
 
   describe('register', () => {
@@ -83,10 +102,10 @@ describe('AuthService', () => {
 
       const result = await authService.login('driver@example.com', 'password123');
 
-      expect(jwtService.sign).toHaveBeenCalledWith({ sub: 'user-id', email: 'driver@example.com' });
+      expect(jwtService.sign).toHaveBeenCalledWith({ sub: 'user-id', email: 'driver@example.com', ver: 0 });
       expect(result).toEqual({
         access_token: 'signed-jwt',
-        user: { id: 'user-id', email: 'driver@example.com' },
+        user: { id: 'user-id', email: 'driver@example.com', onboarding },
       });
     });
 
@@ -120,7 +139,7 @@ describe('AuthService', () => {
 
       await expect(authService.login('driver@example.com', 'password123')).resolves.toEqual({
         access_token: 'signed-jwt',
-        user: { id: 'user-id', email: 'driver@example.com' },
+        user: { id: 'user-id', email: 'driver@example.com', onboarding },
       });
 
       await expect(authService.login('driver@example.com', 'wrong-password')).rejects.toThrow(
@@ -151,7 +170,7 @@ describe('AuthService', () => {
 
       const result = await authService.me('user-id');
 
-      expect(result).toEqual({ id: 'user-id', email: 'driver@example.com' });
+      expect(result).toEqual({ id: 'user-id', email: 'driver@example.com', onboarding });
     });
 
     it('rejects when the user no longer exists', async () => {

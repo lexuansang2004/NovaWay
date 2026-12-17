@@ -1,5 +1,21 @@
 # NovaWay — API Contract v0.1
 
+SAF-HERE01: POST `/api/navigation/routes` có thể trả `here_speed_limits` trong từng route. Mỗi mục gồm `from_offset` và `to_offset` là chỉ số điểm trên polyline, cùng `kmh` nguyên từ 1 đến 200. Khoảng bao gồm cạnh bắt đầu tại `from_offset` và kết thúc trước cạnh bắt đầu tại `to_offset`. Các khoảng theo thứ tự, không chồng lấp và có thể có đoạn khuyết. Khi HERE không có dữ liệu hợp lệ, trường này được lược bỏ. [Đặc tả tốc độ theo tuyến](web/HERE_ROUTE_SIGNS.md).
+
+QA-LANG01: POST `/api/navigation/routes` giữ request/success shape; nếu không còn route dùng được vì thiếu chỉ dẫn Việt thì 503 `NAV_INSTRUCTIONS_UNAVAILABLE`, message cố định tại [spec](web/HERE_VIETNAMESE_INSTRUCTIONS.md). Không trả raw response upstream, không tự retry hoặc đổi mode.
+
+NAV-POI01 (15/11/2026): POST `/navigation/destinations` thêm optional `at:{lat,lng}` nested finite/range, omit dùng geocode, có context dùng Discover; null/extra bị chặn. Request/response khác không đổi, không lưu dữ liệu; [spec](web/HERE_DESTINATION_SEARCH_REFINEMENT.md).
+
+NAV-W02/NAV-W03 (15/11/2026), theo yêu cầu chủ dự án: [đặc tả activation, đúng loại xe và voice ưu tiên](web/GUIDANCE_ACTIVATION_AND_VOICE_SPEC.md) bổ sung trước code. Hai branch/gate riêng; không đổi schema, HTTP/WS hoặc nâng mức phí. Chỉ tiến bước với GPS tốt; preference voice chỉ boolean theo tài khoản, không lưu vị trí/lời đọc.
+
+NAV-W01 local-only (15/11/2026): [contract đầy đủ](web/DESTINATION_NAVIGATION_SPEC.md#http-contract-bổ-sung) thêm GET `/api/navigation/status`, POST `/destinations` và `/routes` trong cùng prefix, JWT/no-store/validation/throttler. Shape, mode do server quyết và mã lỗi được ghi trước code ở spec; `/routes/preview` và WS không đổi.
+
+> VEH-ACCESS, 14/11: [contract bổ sung](web/VEHICLE_ACCESS_IMPLEMENTATION_SPEC.md) quy định API JWT thật theo từng step; status/error/field ở đó ưu tiên cho route mới. /auth/me giữ nguyên; không public vehicle search, không actor/time/verified do client tự đặt. Endpoint stage chưa triển khai không được coi là available.
+
+> **ACCOUNT-VEH00 (12/11/2026) — DESIGN CANDIDATE, NOT IMPLEMENTED.** [Ứng viên ACCOUNT-VEH00](web/ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN.md) §7 chỉ đề xuất boundary API hồ sơ/yêu cầu sử dụng/tài liệu. Chưa có endpoint này hoạt động, chưa thay contract hiện hành và không cho client tự gửi kết quả verified. DTO/status/error/ACL/transaction phải chốt theo từng micro-step trước code.
+
+> **ACCOUNT-P01:** contract GET/PUT/DELETE /api/account/profile, revision, consent, errors và no-store tại [ACCOUNT_PERSONAL_PROFILE_SPEC](web/ACCOUNT_PERSONAL_PROFILE_SPEC.md) §2–§3 được định nghĩa trước code theo lệnh triển khai của chủ dự án. Không thay /auth/me hoặc mở API người dùng khác.
+
 > Step D0.4. Cụ thể hoá `API_REQUIREMENTS.md` (D0.2) thành contract đủ chi tiết để backend/web/mobile code theo mà không phải đoán field. Không phải OpenAPI YAML chính thức (có thể sinh ra sau từ đây ở step `1.1`), nhưng đủ rõ để dùng làm nguồn tham chiếu duy nhất (single source of truth) cho request/response.
 
 ## 0. Conventions
@@ -339,3 +355,28 @@ Ghi chú: MVP sinh route mock bằng nội suy tuyến tính giữa `origin`/`de
 - ~~Payload cụ thể cho `POST /api/vehicles/:id/verify` phụ thuộc nhà cung cấp biometric đã chọn~~ — **Đã chốt (R2-6, 07/2026)**: `provider_payload` (opaque string) → `session_id` thật theo flow session của AWS Rekognition Face Liveness (`POST /verify/session` tạo session trước) — xem §4.
 - ~~Ngưỡng thời gian hợp lệ của `verification_id` trước khi bị coi là hết hạn để dùng cho `trips/start`~~ — **Đã chốt (07/2026, step `7.1`)**: 5 phút (`VERIFICATION_VALIDITY_MINUTES`, xem `apps/backend/.env.example`).
 - ~~Rate limit cụ thể theo endpoint~~ — **Đã triển khai (R1-4 + R2-2, 07/2026; R8-1, 09/2026)**: login (`POST /api/auth/login`, `@nestjs/throttler`, 5 lần/60s/IP), GPS event (`location:update` qua WebSocket, in-memory counter, 10 event/giây/user), batch sync (`POST /api/trips/sync`, §7, `@nestjs/throttler`, 20 request/60s/IP), và các `POST/PATCH/DELETE` của Vehicles, Trips, VehicleAuthorization (`ThrottlerGuard`, mặc định 5 lần/60s/IP cho từng route). Các ngưỡng là giá trị ban đầu, chưa qua benchmark tải thật; các `GET` trong ba controller sau không bị guard này giới hạn. Xem `docs/roadmap/OPEN_ITEMS_AFTER_MVP.md` §5 và `docs/roadmap/SPRINT_R8_ABUSE_AND_RELIABILITY_GAPS.md` §4.
+
+
+**ID-B01 — owner policy, 2026-11-02:** persistent encrypted derived driver reference, fixed30-day expiry and early deletion are explicitly selected by the owner. `docs/web/DRIVER_FACE_PROFILE_SPEC.md` is the authoritative schema/API/lifecycle and AC-PROFILE-01…07. This narrowly supersedes result-only/all-binary wording for encrypted derived references only; raw face image/video persistence remains prohibited. Enrollment is account-bound self-enrollment, not trusted initial identity vetting; matching/start is a separate dependency. Local presentation only, no paid fallback; backup/WAL erasure and production anti-spoof certification remain OPEN.
+
+
+GPS-W01 (owner request2026-11-02, hardware deferred): foreground continuous device position/speed/trail with explicit local-only start/stop is specified before code in `docs/web/LIVE_DEVICE_GPS_SPEC.md`, AC-GPSW-01…06. Separate from server trip GPS and verification; no GPS upload/schema/API change or ignition/terrain certification.
+
+ID-B02 (2026-11-02, owner-requested local software completion): docs/web/LOCAL_DRIVER_TRIP_START_SPEC.md AC-LOCALSTART-01…06 specifies atomic local matching/start before code, not production anti-spoof approval. Existing encrypted profile lock/expiry, no raw storage or paid fallback; owners only pending separate borrower track. No reusable matching proof. Partial unique index uniq_trips_active_per_vehicle, request UUID equals trip id; API/errors and idempotence are defined there. Hardware, physical GPS, terrain and independent/device gates remain separate.
+
+TRIP-W02 (2026-11-02): docs/web/WEB_DRIVER_TRIP_START_SPEC.md AC-WSTART-01…06 defines real-profile/active-vehicle/fresh-fix/consent gates, explicit RAM-only camera, atomic local start and exact uncertain-result reconciliation before code. Active ACK alone triggers greeting. No mock/AWS fallback, GPS upload, new schema or production anti-spoof claim.
+
+AUTH-W01 (owner request2026-11-03): docs/web/ACCOUNT_PASSWORD_SPEC.md AC-ACCOUNT-01…07 defines registration UI and authenticated POST /auth/password (current_password/new_password,204/no-store), atomic hash/version replacement, users.auth_version INTEGER default0/check>=0, versioned HTTP/WS authentication and single-process realtime revocation before code. Existing JWT missing ver is accepted only at account version0. No private face/account in shared QA; owner enters/confirms passwords; private local environment is a separate next step. Password change does not end trips or delete face references.
+
+ENV-OWNER01 (2026-11-03): docs/web/PRIVATE_LOCAL_OWNER_SPEC.md AC-OWNERENV-01…07 specifies a separate free loopback Docker/DB/API workspace with DPAPI-protected random secrets and no account/face seed. Operational marker schema is novaway_local_control.workspace_marker(id UUID primary key,purpose TEXT,created_at TIMESTAMPTZ default now()), admin-only. BIND_HOST defaults0.0.0.0; private runtime uses127.0.0.1. REQUIRE_LOCAL_DRIVER_MATCH defaultsfalse; private=true disables legacy provider/start paths with DRIVER_MATCH_REQUIRED before paid/mock calls or writes. Existing500-attempt HERE ledger unchanged, no public/LAN exposure or cloud/billing change. Owner enters their password; no real identity/terrain/device certification.
+
+GPS-W02 (2026-11-03): docs/web/TRIP_GPS_PUBLISHING_SPEC.md AC-GPSPUB-01…06 specifies foreground real device GPS to existing location:update after exact active-trip confirmation and sharing consent. Fresh known-speed samples only, volatile/no offline replay, stop on hidden/end/session/lifetime boundaries. Local presentation scope; raw retention/privacy/physical device/terrain gates remain OPEN. No schema/API change.
+
+ID-B01Q (2026-11-03): docs/web/DRIVER_CAPTURE_GUIDANCE_SPEC.md specifies fixed actionable quality messages under existing400 DRIVER_CAPTURE_INVALID. No field/status/schema or threshold change; worker reason tokens are allowlisted and contain no biometric measurements/raw data. Actual owner rejection is not identity/anti-spoof evidence.
+SAF-AHEAD01 mẫu17/11/2026: [contract](web/ROAD_SAFETY_SAMPLE_CONTRACT.md) không thêm endpoint/field HTTP hoặc WS; không dùng terrain bbox hiện có như nguồn biển1km. Chưa có real source/provider mới được kích hoạt.
+
+SAF-DATA03: [candidate import contract](web/ROAD_SAFETY_IMPORT_CONTRACT.md) defines normalization/QA bounds and tests before code; no DB/HTTP/WS schema, raw owner data or live-source promotion.
+
+SAF-VOICE01 user-approved17/11: [traffic sign voice contract](web/TRAFFIC_SIGN_VOICE_CONTRACT.md) specifies input/filter precedence, QCVN dictionary, shared local audio, RAM cooldown and five-case native acceptance before code; no DB/HTTP/WS changes.
+
+SAF-VOICE02 user-approved17/11: [journey sign integration](web/JOURNEY_SIGN_INTEGRATION.md) defines source/context gate, LiveMap HUD, independent safety voice preference and shared arbiter before implementation; RAM only, no DB/HTTP/WS or fee changes.

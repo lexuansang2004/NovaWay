@@ -1906,3 +1906,462 @@ Mục mới, append-only; không sửa §1–§67.
 - Vận hành: D-01/02/03/09/19, D-22.
 
 Kể cả khi PR này merge, **RET-1 chưa được bắt đầu** cho tới khi D-11b, D-12, D-23b và timeout tương ứng được chốt.
+
+## 69. MAP-H01 — HERE web basemap direction and implementation (2026-10-30)
+
+Append-only. The project owner explicitly requested HERE APIs and a more usable/attractive map on 30/10/2026. This authorizes the provider/UI implementation direction; it is not independent approval of this change or a release. The owner reported no HERE account or API key.
+
+Base `origin/develop` is `50f22cb732e0bfb75255a9c7d2670015223df9c2`. An isolated `feat/here-web-map` worktree was created. No changes to the main D: checkout, backend business logic/schema, Flutter, Apple account, Railway or existing databases.
+
+Specification was written before source: `docs/maps/HERE_MAP_INTEGRATION.md`, AC-MAPH-01…08. Keep MapLibre; replace Protomaps with HERE Raster Tile API v3 through an adapter. Add street/night/satellite modes, high-contrast marker/guidance, zoom/recenter, reduced-motion support, unavailable/error/retry states and dynamic supplier attribution. Missing key calls no HERE endpoint; no shared public demo key or hidden provider fallback. HERE copyright metadata is validated before tiles; supplier labels are escaped and selected by style, zoom and viewport.
+
+Current implementation and local evidence are under verification. Independent review, required PR checks and live HERE service acceptance remain pending. Unit/fixture results must be recorded separately from actual HERE imagery. Account creation, persistent credentials, payment and service activation are for the owner. Local setup: `docs/maps/HERE_LOCAL_SETUP.md`.
+
+The laptop RGB camera experiment requested in the same turn stays outside Git. Windows Camera's photo directory resolves to OneDrive, so its shutter was not used. A separate local capture path was prepared; no camera image is used to claim HERE map quality or a completed terrain mesh.
+
+## 70. MAP-H01 — local verification and free-only account gate (2026-10-30)
+
+Append-only update to §69. The owner subsequently registered a HERE account and required free usage only, without billing changes or usage charges. Read-only browser inspection found no apps and inconsistent subscription summary/table. The app-registration dialog offered only unlinked/default pricing with a usage-charges warning. The dialog was cancelled before app/key creation. Paid support offers were viewed but not selected. No HERE service request or account/billing mutation was made. This does not establish the account's free entitlement or spending cap.
+
+Final local root gates: lint/build/test exit 0; web 153/153 and backend 174/174. Final full Playwright: 277 passed, retries 0, using a local backend for the existing integration cases and intercepted synthetic HERE transport for map fixtures. The evidence and preserved failures are described in `docs/maps/HERE_VERIFICATION.md`. There is no live HERE PASS, no independent approval and no native-installation claim. The ignored local HERE key remains blank. Existing main-checkout Flutter changes remain untouched.
+
+Independent review/required checks, account-specific no-cost access and live map acceptance remain pending. MAP-H01 is not marked complete, and MAP-H02 has not started. Three additional owner-provided room photos were processed locally in a separate external R&D spike; matches and an uncalibrated exploratory sparse cloud do not establish a terrain mesh or product acceptance.
+
+## 71. MAP-H01 — real HERE connection and explicit device lookup (2026-11-01)
+
+Append-only continuation; §69–§70 retain their historical claims. The owner explicitly authorized project/app/key creation, suitable naming, local configuration and real execution within free usage. Project NovaWay, app NovaWay Web and one Enabled key were created. No subscription, paid add-on, billing/payment change or advanced-service activation. The real key is in ignored server-side configuration; the managed frontend contains a public placeholder only. Direct official-origin mode remains available for a separately approved deployment.
+
+The official pricing widget data shows Raster Tile 0–30,000 monthly transactions free (public schedule, not a real-time account quota guarantee). The external local gateway initially allowed 100 outbound attempts; exact exhaustion and local 429 were recorded. The agent then selected a fixed total of 500 for continued local use, preserving 100 already used. There is no automatic reset. Failures count; unknown paths/styles/options and malformed ledger fail closed; provider directives govern bounded memory caching. Gateway checks: 7/7 with fake transport, no provider calls. Other account activity is outside this cap.
+
+Actual HERE copyright and standard explore day/night/satellite tiles returned 200, with correct PNG/PNG/JPEG signatures. The real UI displayed all three. Live testing exposed an attribution lifecycle defect: async metadata/style changes did not update the control. The delayed-metadata test reproduced it before the fix; remounting on attribution change corrected it, including the real Maxar satellite label.
+
+The owner additionally asked to correct inaccurate personal position. The earlier QA marker was synthetic, not device location. Specification AC-MAPH-10/11 was written before implementation: explicit one-shot browser lookup with accuracy/freshness/error handling, distinct device marker/uncertainty area and vehicle recenter label; no GPS upload/position overwrite/storage. No-trip map browsing requires explicit opening and shows no invented vehicle/speed. Native Chrome returned a fix with reported accuracy about 68 m; ground truth NOT_VERIFIED. The in-app browser timed out. No personal coordinates were persisted in evidence. No Windows privacy setting was changed. Explicit map jumps use duration 0 to avoid intermediate-region tile requests. The synthetic QA trip was ended; its history remains.
+
+Implementation-author results: targeted map fixture 24/24; full Playwright 284/284, retries 0, two workers, installed Chrome, five existing backend integration cases. Root gates and final bundle evidence are recorded in `docs/maps/HERE_VERIFICATION.md`. Setup failure (missing managed browser) and the initial exact-text locator failure are retained separately. No independent approval, merge, native acceptance or terrain-mesh claim. MAP-H02, Privacy Content Gate, retention implementation and device gates remain separate. Main-checkout Flutter change remains untouched.
+
+## 72. MAP-H01 — retain the map across trip end and failed retry (2026-11-01)
+
+Append-only follow-up to the owner report. The observed UI had returned to the initial empty state after the agent ended the synthetic QA trip. `LiveMapPage` now remembers that browsing was shown during the route visit and retains the map when the trip ends; vehicle/speed are removed. No trip lifecycle/API change.
+
+Retry previously removed/replaced the raster source and used metadata loading state to blank the source. A diagnostic using public MapLibre refreshTiles on failed raster tiles caused unhandled undefined-texture render errors in installed 5.24.0. Functional-only checks initially showed 2/2 but were insufficient; the added page-error oracle failed. That approach was rejected. Final retry retains the prior raster below one candidate, promotes it only after error-free loading, and bounds sources to two. Copyright freshness is checked; expired data does not authorize new tiles. No private library internals, package changes or removed assertions.
+
+The two new visual/lifecycle regressions passed three repeats (6/6). Removing the retained source as a temporary mutant was caught by the canvas pixel comparison; original bytes restored. Final full Playwright: 286/286, retries 0, Chrome 156.0.8078.76, two workers. The final run used secondary QA API 3018 / web 5174 against the existing synthetic QA DB so the visible localhost:5173 preview could remain running; no new DB. Final root lint/build/test exit 0: web 166/166, backend 174/174; existing warnings only. The managed build was refreshed and its actual map observed through computer use. Key scan found zero real-key occurrences in changed source/bundle.
+
+Evidence and provenance: `docs/maps/HERE_VERIFICATION.md`; external retry/staging/mutation/root/full logs and restored-map screenshot. §69–§71 remain unchanged. No independent approval, PR checks, merge or device/terrain certification. QA trip remains ended; no demo coordinate is claimed as personal location.
+
+
+## 73. TRIP-W01 — journey entry, automatic map positioning/schedule and fixed greeting (2026-11-02)
+
+Owner requested hands-on implementation/testing and continued work toward the full product. Specification `docs/web/WEB_TRIP_ENTRY_SPEC.md` was written before source changes, with the subsequent real-browser speech refinement documented before integrating the bundled asset. This local branch is based on MAP-H01 snapshot `8ea9352`; neither branch is implicitly independently approved or merged.
+
+Dashboard/menu now enter Chuyến đi preparation. Registered vehicles are checked before an automatic one-shot device lookup; no vehicles lead to registration. Selection does not activate a vehicle. Device position remains separate from trip GPS, with accuracy/freshness/denied/timeout handling and manual retry. Fixed Vietnam time selects road day from 06:00 inclusive to 17:30 exclusive, night otherwise; satellite is a separate content choice. Previous raster is retained beneath the replacement so a failed change/retry does not remove the map. No real-key exposure or budget increase.
+
+Static backend review confirms the AWS adapter reads liveness Status/Confidence but has no enrolled-driver comparison. Preflight therefore keeps consent unchecked initially and blocks identity/start even after consent, rather than calling mock verification to fabricate driver identity. No raw-face capture/storage, backend/schema or API-contract change. App open/close is not treated as real ignition. Proposed next dependencies (TRIP-ID00/ID01/LIFE01/SIM-IGN01) are recorded without claiming implementation or policy approval.
+
+Actual computer use: QA login and start preparation worked; HERE rendered. IAB automatic location timed out, so no claim of a correct personal fix. A runtime copy defect was corrected: preparation now shows unavailable after map lookup failure. Native voice availability was insufficient; a fixed Vietnamese-then-English greeting was synthesized offline from public stock models and the exact requested text. Only WAV/provenance are shipped, no runtime TTS engine or paid call. The final real IAB media reached ended and displayed completion; physical loudspeaker audibility/subjective pronunciation remain unverified.
+
+Final author-run gates: root lint/build/test exit 0, web 189/189 and backend 174/174; full Playwright 302/302, two workers, retries 0. Five existing real-backend integration cases still use the QA mock provider and do not prove real biometric identity. Preserved failures, changed test oracles, audio provenance, acceptance trace and NOT_RUN limits are in `docs/web/WEB_TRIP_ENTRY_VERIFICATION.md`. Independent review/required remote checks/merge pending. Main-checkout Flutter change remains untouched. Existing QA trip remains ended; no new database or paid service. HERE local counter checked at 217/500, no automatic reset/increase.
+
+
+## 74. TRIP-LIFE00 — end existing trips and reconcile uncertainty (2026-11-02)
+
+Owner requested continued end-to-end development. `docs/web/WEB_TRIP_END_SPEC.md` preceded code. The web can now confirm end of an existing trip even before GPS arrives. It posts once without a body, reconciles the exact trip after an uncertain response, preserves active/unknown on failure, and invalidates older polls/realtime callbacks after confirmed end. Loading/lookup failure/no trip/active without GPS are distinct. No new start/verification, GPS sender, physical ignition or schema change.
+
+Final author gates: root lint/build/test exit 0, web202/backend174; target80/80 before adding the real deadline case; full315/315 retries0, two workers. First full314/315 failed an existing Dashboard-at-390px setup; diagnostic5/5 and full rerun315/315 passed without modifying that test. Root cause NOT_VERIFIED, preserved in `WEB_TRIP_END_VERIFICATION.md`. Actual Chrome auto lookup returned reported accuracy65m, not ground-truth certification. Actual end UI completed a synthetic QA trip, and API afterward confirmed ended plus summary. Mock setup is not driver-identity evidence. QA trip ended; no private coordinate screenshot, face capture, paid activation, new database or main-checkout mutation.
+
+Owner separately chose persistent encrypted derived references (not RAM-only) and then a fixed 30-day expiry with early deletion. This is recorded as input for the next identity design; no biometric profile store is implemented in TRIP-LIFE00. Independent review/remote checks/merge remain pending.
+
+
+## 75. ID-B01 — owner-selected encrypted derived reference lifecycle (2026-11-02)
+
+Owner async answers explicitly selected persistent encryption and then30-day fixed expiry with early deletion. DRIVER_FACE_PROFILE_SPEC was written before source/schema. It narrowly supersedes prior result-only/all-binary wording; raw frames/video remain prohibited. Self-enrollment reauthenticates the account; it is not proof of independently vetted driver identity. Local free CPU adapter only; matching/start/proof revocation are next step dependencies. No independent approval, production/privacy closure or recognition quality claim. Implementation/test evidence will be appended after actual checks.
+
+Implementation-author evidence: root lint/build/test exit0 web202/backend193; full329/329 retries0. New19backend unit,14browser fixture,9guarded QA DB,7actual HTTP,5real worker checks. DRIVER_FACE_PROFILE_VERIFICATION.md records provenance, initial selector failures, current synthetic QA reference and interrupted native UI verification. No actual owner face, production/liveness approval, paid call or main-checkout mutation. New borrower eligibility/request/cooldown changes are separate dependencies; this step does not claim them implemented.
+
+
+## 76. GPS-W01 — foreground real device movement/speed (2026-11-02)
+
+Owner deferred hardware and asked for real GPS/speed/map movement and terrain work. LIVE_DEVICE_GPS_SPEC precedes implementation. This step enables local foreground measurements without fabricating a trip or sending GPS before start consent/identity; it does not certify physical accuracy, background tracking, ignition or terrain mesh. Actual evidence will follow. Main checkout unchanged.
+
+Author evidence: root lint/build/test exit0 web217/backend193; full341/341 before the final timer-generation refinement, then final target26/26 retries0.15 calculation/transport unit cases;13 final UI cases. Initial fixture-contract and cleanup-timing failures preserved in LIVE_DEVICE_GPS_VERIFICATION.md. Actual IAB timed out; no physical fix/speed PASS. iPhone11Pro USB pairing confirmed separately, no signing certificate revoked. No GPS upload, paid activation, budget reset, new DB or main-checkout change. Review/remote checks/merge and actual motion remain pending.
+
+## 77. ID-B01F — real vehicle wrapper correction (2026-11-02)
+
+DRIVER_FACE_PROFILE_SPEC AC-PROFILE-F01/02 preceded code. Enrollment UI and fixture previously assumed a bare array, conflicting with the actual `{vehicles:[...]}` contract. Both mount/refresh now unwrap and validate through the existing token/abort/deadline guard. Root lint/build/test exit0 web228/backend193,11 service contract tests and16 fixture cases pass. Actual IAB with API3017 confirmed enrollment prerequisites/load/refresh, then explicitly deleted the disposable public-image synthetic QA reference. No owner's face or camera was used. Screenshot/evidence outside Git; DRIVER_FACE_PROFILE_VERIFICATION.md distinguishes this from prior interrupted Chrome observation. No API/schema/backend change, new DB, paid activation, independent approval or full device test.
+
+## 78. ID-B02 — atomic local matching/start specification (2026-11-02)
+
+Owner requested continued software completion, hardware deferred. LOCAL_DRIVER_TRIP_START_SPEC preceded implementation; uses the selected30-day encrypted reference, local free CPU adapter, atomic consumed proof and exact-request reconciliation. Production cannot enable it; uncalibrated similarity is not liveness. Actual evidence follows after checks. No paid service or raw-face persistence. Borrower/terrain/native device gates remain separate.
+
+Author evidence: root exit0 web228/backend219, target53/53, full344/344 retries0,12 real isolated QA DB and10 actual HTTP/local-worker sanity checks. Historical duplicate active mock QA trips made the migration precheck fail; separate exact-id authenticated end reconciliation preserved both histories before migration. No automatic data rewrite. New synthetic test trips ended and profile absent after checks. LOCAL_DRIVER_TRIP_START_VERIFICATION.md separates synthetic vector transactions, same-public-image sanity and missing physical/anti-spoof evidence. No new DB, paid provider, signing revocation, personal face or main-checkout mutation. Independent review/remote checks/merge pending.
+
+## 79. WEB-RMF01 — baseline reduced-motion corrective dependency (2026-11-02)
+
+TRIP-W02 implementation is stashed and unfinished, not marked passed. Its full run362/363 exposed a pre-existing mid-flight Dashboard frame failure;3/5 diagnostic, then unchanged parentc004bbe reproduced1/5 after stashing every TRIP-W02 change. MOTION_ENTRANCE_FIX_SPEC preceded source. Targeted native CSS plus layout-effect finalization is proposed to meet existing WEB-D13 without weakening test assertions or resetting global motion. Actual evidence follows.
+
+Author actual after correction: unchanged mid-flight Login/Dashboard20/20 across10 repeats, settings-motion50/50, retries0/two workers; root exit0 web228/backend219. Only Entrance plus targeted CSS changed; no test/assertion/dependency/lockfile modification. Native OS and independent review remain pending. TRIP-W02 remains unfinished until restored and its own complete regression passes. No external merge/push/PR or main-checkout mutation.
+
+## 80. TRIP-W02 — camera to confirmed local journey (2026-11-02)
+
+WEB_DRIVER_TRIP_START_SPEC preceded code under the owner's software-completion request. Existing profile/ID-B02 contracts, RAM-only frames, no shared-QA personal enrollment. Exact request-id reconciliation and parent-owned greeting; actual evidence follows. No GPS publishing or production/device/terrain completion implied.
+
+Author final gates completed November2 and verified November3: root exit0 web242/backend219; full363/363 retries0 after corrective dependency ae85d53.14 service tests,19 final fixture cases and one actual built UI/API/DB/worker/media-ended/end-summary check using a public same-image reference plus synthetic GPS/camera, traces/video/screenshots OFF. QA trip ended and public reference removed. This is not live-driver/physical-speed/anti-spoof evidence. WEB_DRIVER_TRIP_START_VERIFICATION preserves the initial362/363 failure, baseline reproduction and dedicated fix provenance. Owner now requests a private account, password change and real face enrollment; no real face enters shared QA, and private-account setup is a separate next step. No independent approval, external push/merge or main-checkout mutation.
+
+## 81. AUTH-W01 — owner private account/password request (2026-11-03)
+
+Owner asks for a separate account, real face enrollment and password change. ACCOUNT_PASSWORD_SPEC precedes code. Passwords are entered by the owner; real face stays outside shared QA. Add registration/change UI, expected-hash/version atomic update, HTTP/WS revocation for this local single-process backend. No automatic physical-trip end or face-reference deletion. Private environment and actual owner interaction remain separate. Evidence follows after checks.
+
+Author final gates: root lint/build/test exit0 web252/backend245; full379/379 retries0/two workers, account/profile/login target53/53.26 added backend cases/10 client tests;9 actual guarded QA HTTP/socket/DB checks and1 actual registration/password UI→API check. New accounts/passwords are synthetic only, with no owner face/trip. Actual old sockets disconnect and old JWT/password reject; concurrent expected-version updates yield one winner. ACCOUNT_PASSWORD_VERIFICATION records initial47/53 failures and fixes, legitimate profile-link test adjustment, single-process/in-flight limits and pending private owner setup. Only auth_version migration applied to the existing QA DB; no new DB/container, paid service, private credential/face, main-checkout change or independent approval/remote merge.
+
+## 82. ENV-OWNER01 — private local owner prerequisite (2026-11-03)
+
+PRIVATE_LOCAL_OWNER_SPEC preceded provisioning/code. Owner requests private account/password and later real face; QA public secrets cannot be used for that. Dedicated loopback container/volume/database, non-superuser app, external CurrentUser DPAPI secrets, marker/manifest guards, local-only matching mode and unchanged HERE cap. No owner credential/account/face or vehicle is seeded, no cloud/payment or existing-data mutation. Actual evidence follows.
+
+Author final gates: root exit0 web252/backend248, including3 private guards/config cases. Actual dedicated setup and read-only verification PASS: loopback bindings, exact marker/labels, non-superuser app, DPAPI reload, health200/anonymous401, users/faces/vehicles0 before owner interaction. Actual browser registration form prepared; no owner credential/account/face/vehicle created by agent. HERE221/500 unchanged. Initial target TypeScript stub-cast failure retained, then corrected and full suite passed. PRIVATE_LOCAL_OWNER_VERIFICATION records provenance and limits; independent review, owner input, physical motion/native/terrain/privacy gates remain pending. Main checkout unchanged; no cloud/payment/push/merge.
+
+## 83. GPS-W02 — foreground publishing specification (2026-11-03)
+
+TRIP_GPS_PUBLISHING_SPEC precedes code. Owner requests real GPS/speed/map movement, hardware deferred. Extends consent/confirmed local start to foreground existing realtime transport; no queue/replay or speed invention. Owner private workspace remains untouched by synthetic tests. Raw-retention, physical device, signing, terrain and privacy gates remain OPEN. Actual evidence follows after checks.
+
+Author final gates: root lint/build/test exit0 web274/backend248; full393/393 retries0/two workers/Chrome156.22 service and14 new browser GPS cases, existing start fixture now checks watch-after-ACK, map movement assertion retained. One actual UI/socket/Postgres/broadcast/end run PASS with6 checkpoints, synthetic GPS and mock-only QA setup; trip ended, history preserved, owner workspace untouched. Initial duplicate React sibling keys and first-fix world-scale framing defects were corrected; prior failed logs retained. Actual harness session-field/origin setup errors corrected without weakening backend CORS. Final source/limits/failure provenance in TRIP_GPS_PUBLISHING_VERIFICATION. No private owner credential/face/location, physical motion, native signing, terrain or privacy certification; HERE cap unchanged, no paid/cloud/public/LAN action, push/merge or main-checkout mutation.
+
+## 84. ID-B01Q — observed capture rejection feedback (2026-11-03)
+
+Actual private account/vehicle registered by owner; agent selected the requested vehicle. Owner entered consent/current password, agent collected3RAM frames without screenshots/video, owner personally submitted final enrollment. Existing quality gate rejected; no profile success is asserted. DRIVER_CAPTURE_GUIDANCE_SPEC precedes a fixed reason/message allowlist with unchanged thresholds. RND-PH01 draft is stashed separately, official tools remain outside Git. Evidence follows; no private raw capture saved or QA enrollment.
+
+Author gates: Python10 quality/release tests,14 fixed-message backend cases,2 actual pinned-worker RAM/public-image sanity checks PASS; root lint/build/test exit0 web274/backend262; affected profile/start35/35 retries0. Synthetic cleanup assertions exposed an unnecessary float32 copy; copy=False preserves numerical behavior and allows existing finally cleanup to clear that output buffer. Actual first owner enrollment stays rejected; reason UNKNOWN from old generic protocol, no template success asserted. Private API restarted with same DPAPI key/volume/account, health200; no owner data overwrite. DRIVER_CAPTURE_GUIDANCE_VERIFICATION records evidence limits. Independent review and actual owner retry remain pending.
+
+## 85. ID-CAM01 — camera preview orientation (2026-11-05)
+
+Owner requests correcting the reversed preview while retaining their enrolled reference. DRIVER_CAMERA_PREVIEW_SPEC precedes code. Horizontal selfie mirror with an accessible toggle affects preview CSS only; no capture transform or persistence/schema/model change. The RND-PH01 draft is preserved separately, not marked complete. Prior owner-submitted enrollment succeeded; today a read-only marker-guarded metadata check confirms one encrypted profile, expected envelope lengths and fixed30-day expiry without decryption or identifier output. Service restart preserves keys/DB. Browser/physical movement tests remain separate.
+
+Author evidence: root lint/build/test exit0 web274/backend262;40/40 profile/start browser tests retries0, including5 new asymmetric-pixel/orientation/keyboard tests. No weakened lifecycle assertions. Backend root test emitted force-exit warning, tracked in verification rather than concealed. Private auto GPS and explicit watch timed out12s in IAB; no owner trip or private GPS write. Camera visual confirmation remains separate. No raw face recording, key/DB change or expiry extension.
+
+Follow-up diagnostic: backend262/262 --runInBand --detectOpenHandles exited0 without open-handle report; initial parallel force-exit cause NOT_VERIFIED. Current private web deployed source5fe0684, IAB profile still registered/same expiry/camera off. No owner reenrollment or real GPS success implied.
+
+## 86. RND-PH01 — resume RGB mesh experiment (2026-11-05)
+
+Original preimplementation draft preserved across owner camera fixes; resumed on parentd1bf1b1. Separate official COLMAP4.2.1 experiment outside apps. Public input sparse11/11,4376 points,0.728196px; initial mesh zero vertices/faces is failed, not success despite process exit0. Separate explicit trim5 diagnostic now requires full validation. Owner3-photo input remains to run under the same sparse gate. No change to original8.x LiDAR/RTK requirement, source images or private enrollment.
+
+Author evidence:15/15 synthetic parser/gate/cleanup/export tests; root lint/build/test exit0 web274/backend262. Frozen-source public pipeline TOOLCHAIN_PASS:11/11 views,4388 sparse points,0.728815px,74470 dense points;177349 vertices/353137 cleaned triangles after explicitly removing288 exactly degenerate faces. Initial empty output and early degenerate failures preserved, including the early non-frozen CLI provenance limitation. Final owner3-photo run INCONCLUSIVE/no sparse model;1 verified pair with69 inliers, other pairs0; dense/mesh NOT_RUN. No lowered thresholds or fabricated room. Local WebGL2 viewer inspected with CUA, final source/mesh hashes recorded in PHOTO_MESH_PIPELINE_VERIFICATION. This is offline RGB feasibility, not real-time/metric/road/device completion. No new apps/backend/mobile change in this RND commit, independent review pending.
+
+## 87. QA-DEVICE01 — local real-device checks (2026-11-05)
+
+Owner explicitly authorizes actual laptop location/camera checks with no people; laptop stationary. LOCAL_DEVICE_VALIDATION_SPEC precedes tooling. No coordinate persistence, paid/HERE request, OS setting change, product auth bypass or claim that stationary jitter is travel. Actual permission/provider failures remain inconclusive. Environment capture requires RAM face screens before any file write; no face enrollment. Native browser confidence barrier must not be bypassed.
+
+Author evidence:10/10 Node/synthetic UI +5/5 Python guard/path tests; root lint/build/test exit0 web274/backend262. Actual Windows provider WiFi69m/speednull;5 queries14.083s but only1 unique timestamp, no travel or0km/h proof. IAB60s/30s comparison0 fixes/timeout3/permissionprompt; exact host provider cause unverified. Actual native DirectShow/Tkinter3 screened/visually inspected environment JPEGs640x480, camera released and window closed. Static2D displacement<0.4px is not mesh/depth. Early headless-GUI/cleanup failure and diagnostic MIME/test-await corrections preserved; combined launch/public sanity command rejected by automatic review, safer standalone launch used, public-face sanity NOT_RUN. Source/metadata provenance and remaining gates in LOCAL_DEVICE_VALIDATION_VERIFICATION. Final lab frozen run-2, no owner credential/profile/trip/GPS history, paid/HERE/OS settings or main-checkout mutation. Chrome operator setup and real physical movement remain pending, no independent approval.
+
+## 88. QA-DEVICE01 — actual Chrome comparison after owner setup (2026-11-05)
+
+Owner confirmed the exact lab page opened in Chrome. CUA selected its unique returned window and verified both address bar/document URL before acting; no workaround of the prior URL-confidence block. Actual 60.0062s watch returned4 valid-at-observation fixes, reported accuracy65–73m,0 meeting50m gate,0 usable native speeds,4.3203m relative jitter; permissiongranted, errors0/0/0, final age1861ms. UI completion and saved aggregate observed; watch ended and camera off. Export SHA-256724deba858171ae7a7aa2cc451007e774dc27b26ecfd99fada978fdd1fcf69ea. No coordinate/credential/face export, trip/HERE request, Windows/browser privacy setting change or physical movement. Aggregate speed filtering does not prove all raw speeds null; distinct timestamps and browser version unmeasured. Earlier pending statement is historical, IAB exact cause still unverified. Tooling source unchanged, earlier test gates apply; this commit adds evidence/plan only. Accuracy/real travel/owner mesh and independent review remain pending.
+
+## 89. Flutter tiếp tục chuyến đã xác nhận (2026-11-11)
+
+Đặc tả MOBILE_CONFIRMED_TRIP_SPEC có trước code. Màn hình chọn xe mở đúng chuyến đang hoạt động qua API hiện có. Mỗi lượt chia sẻ cần người dùng đồng ý, quyền định vị, trạng thái active được kiểm tra lại và socket đã xác thực. GPS dừng khi tạm dừng, mất kết nối, đổi phiên, chuyển nền hoặc xác nhận kết thúc. Lỗi khi kết thúc được đối chiếu bằng GET đúng chuyến.
+
+Kết quả kiểm thử gồm 57/57 Flutter, analyze sạch, root lint/build/test đạt với web 274 và backend 262. Computer Use kiểm luồng Flutter chạy trên trình duyệt qua API mẫu trong RAM. Một lần tra chuyến và một lần kết thúc đã được ghi nhận. Kiểm socket loopback với server thử nghiệm ghi 0 mẫu trước xác thực và 1 mẫu đúng timestamp sau xác thực. Lệnh dựng backend QA bị xét duyệt tự động chặn theo chính sách. Kiểm thử socket với backend thật, GPS di chuyển, Android/iOS và review độc lập còn mở. Web và API riêng được khởi động lại trên loopback, bộ đếm HERE ở 225/500.
+
+## 90. TRIP-W03 — thiết lập thiết bị và bắt đầu chuyến từng bước (2026-11-11)
+
+Đặc tả [luồng bắt đầu chuyến trên web](web/WEB_GUIDED_JOURNEY_SPEC.md) có trước mã. Từng thẻ ưu tiên một thao tác, chỉ báo bước dùng lại được. Thiết lập vị trí, camera và lựa chọn chia sẻ được đặt trước Dashboard khi đăng nhập lần đầu. Khi trình duyệt biết quyền bị chặn hoặc chưa cấp, luồng chuyến chỉ hướng về thiết lập. Không tự đồng ý quyền hay chuyển dữ liệu ở bước kiểm thiết bị.
+
+Sau khi chọn xe, nút xác thực mở camera trước và tự thu ba khung tạm cho API đối chiếu hiện hành; bỏ điều kiện chờ GPS khỏi thao tác xác thực. Kết quả hợp lệ cho đúng yêu cầu và xe mới mở bản đồ và phát lời chào tiếng Việt rồi tiếng Anh một lần. Sai số vị trí thực được hiển thị, thử nguồn định vị thường khi cần và không gửi dữ liệu thiếu tiêu chí. Menu di động đóng/mở có chuyển động và tôn trọng cài đặt giảm chuyển động.
+
+Local QA: lint/build/test đạt; web 275 và backend 262. Chrome cài sẵn với API, bản đồ, camera, âm thanh và GPS giả lập: 380/380 fixture, không retry. Màn thực ở localhost kiểm bằng Computer Use: thấy thẻ chuẩn bị, menu đóng/mở và trả focus, mở được bước cấp quyền vị trí. Bản web cục bộ phục vụ HTML và bundle mới; health API riêng và tài nguyên lời chào trả HTTP 200. Không dùng mẫu khuôn mặt thật, dữ liệu vị trí thật hoặc phát loa thật trong lượt này. Thử GPS di chuyển, đối chiếu người dùng thật, thiết bị iOS/Android, E2E với backend thật và review độc lập còn mở. Kiểm thử không phát sinh request HERE.
+
+## 91. WEB-PERM01 — Chrome thực và giữ kết quả kiểm quyền (2026-11-12)
+
+Chrome trên máy người dùng nhận được vị trí, sai số khoảng ±72 m. Chủ dự án tự đăng nhập và cấp quyền camera; NovaWay báo mở/đóng thành công, lần kiểm lại không hiện hộp thoại quyền. Chọn camera vật lý là xác nhận của chủ dự án, không phải phép kiểm kê thiết bị độc lập. Không lưu tọa độ hay ảnh khuôn mặt. Chia sẻ vẫn là lựa chọn riêng; không tự bật.
+
+Phát hiện và sửa thông báo hoàn tất bị ghi đè khi trang bị ẩn. Trước sửa 4/7 fixture lỗi đúng lý do, sau sửa 60/60 fixture liên quan đạt, không retry. Lint/build/test đạt, web 275/backend 262. Bản sửa đã được đưa lên gateway cục bộ. Kiểm giao diện sau cập nhật bị công cụ dừng vì không xác định chắc URL Chrome; không coi đó là kiểm chứng giao diện cuối. Sai số GPS chưa đạt ngưỡng gửi 50 m; tốc độ di chuyển và nhận diện thật trong chuyến còn chưa kiểm. Không push/merge, không đổi API/schema hoặc Flutter.
+
+## 92. MAP-W02 — HERE gateway và bản đồ chuyến toàn vùng (2026-11-12)
+
+Đặc tả WEB_IMMERSIVE_TRIP_MAP có trước mã, dựa trên ảnh và phác thảo của chủ dự án. Tái hiện gateway trả 400 cho mã giữ chỗ cũ; đúng mã công khai nhận metadata và tile 200. Parser sản phẩm đọc được metadata thật. Chọn mã gateway trong hàm tạo URL, không đổi key/account/allowlist hoặc trần 500.
+
+Canvas phủ viewport, sidebar chuyển drawer trên route Chuyến đi, tốc độ bên trái dưới và nút kết thúc ở giữa dưới. Chi tiết chuyển sang thẻ mở theo yêu cầu; component GPS vẫn được mount. Không đổi API kết thúc, xác nhận hoặc đối chiếu yêu cầu không rõ. Fixture đo cả vùng chạm, không chồng hai HUD, giữ canvas, focus/Escape và không tự ghi chuyến.
+
+Gate cuối: lint/build/test đạt (web 278/backend 262), 391/391 fixture với Chrome, bốn worker, không retry. Đã chạy kiểm resize container và chữ gấp đôi, sửa giới hạn chiều cao main và kích thước HUD. Các lượt phát triển hoặc bị ngắt không được dùng làm gate. Bản web cục bộ đã được nạp, có bản dist cũ để hoàn nguyên. Bằng chứng và giới hạn ở WEB_IMMERSIVE_TRIP_MAP_VERIFICATION. Giao diện Chrome trực tiếp kiểm riêng sau đóng gói; không tuyên bố GPS di chuyển, nhận diện thật hoặc device gate đạt. Không push/PR/merge, không sửa backend, schema hoặc Flutter.
+
+## 93. ACCOUNT-VEH00 — ứng viên hồ sơ và quan hệ sử dụng xe (2026-11-12)
+
+Chủ dự án yêu cầu bổ sung hồ sơ như thông tin căn cước, xe chính chủ/mượn/thuê và chụp hợp đồng thuê. ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN là ứng viên, chưa phê duyệt và chưa triển khai. Khảo sát tại d7dfaa5 chỉ đọc mã/tài liệu: users chưa có trường hồ sơ; tài khoản tạo xe chưa được kiểm tra sở hữu pháp lý; grant hiện tại có hiệu lực ngay; chưa request/cooldown/rental. Luồng local match/start và enrollment vẫn yêu cầu xe riêng, nên badge borrower không đủ để mở chuyến.
+
+Không đồng nhất tự khai, đối chiếu mẫu mặt tự đăng ký, duyệt nội bộ và xác minh qua nguồn chính thức. Không lưu ảnh căn cước có chân dung, không tự tạo quyền API nhà nước hoặc dịch vụ có phí. Tách quan hệ xe khỏi active; hai chiều đề nghị cần bên còn lại đồng ý; thuê cần tài liệu đúng phiên bản, ACL và policy giữ/xóa. Cooldown 24h là yêu cầu đã được chủ dự án nêu trước, chưa có trong implementation. Các lựa chọn mới vẫn PROPOSED.
+
+Đã hỏi chủ dự án hai quyết định: AV-D04 (duyệt nội bộ có nhãn riêng hay chờ nguồn chính thức), AV-D08 (thời hạn và xóa hợp đồng). Chưa có câu trả lời trong lúc soạn; người duyệt nội bộ và policy hồ sơ cũng còn OPEN. Các ghi chú tích hợp ở tám tài liệu không thay contract/schema hoặc AC hiện hành. Mọi actual AC-AV-01…14 là NOT_RUN. Kiểm source/đường dẫn/tài liệu không phải kiểm chứng căn cước, hợp đồng hoặc production privacy. Không thao tác DB, camera, giấy tờ thật, cloud, HERE, commit/push/PR/merge trong bước này.
+
+Cập nhật cùng lượt sau câu trả lời của chủ dự án: AV-D04 đã chọn duyệt trong NovaWay với nhãn “Đã duyệt nội bộ”, xác minh Bộ Công an để sau. Thời hạn thuê/điều kiện chấm dứt do hai bên thỏa thuận; không dùng thu hồi mượn để chấm dứt thuê. Chủ dự án bác 90 ngày lưu ảnh, yêu cầu bổ sung biên bản, ảnh tình trạng, số km/nhiên liệu, video và chứng từ thanh toán. AV-D08 vẫn chưa có thời hạn lưu trên app; không suy thành 3 năm hay vĩnh viễn. Spec cập nhật AC-AV-01…17, mọi test mới NOT_RUN. Tra nguồn chính thức xác nhận Điều 474 là thời hạn thuê, Điều 428 về đơn phương chấm dứt và Điều 429 có mốc biết/phải biết bị xâm phạm; quy định vận tải hành khách theo hợp đồng không được tự áp cho mọi thuê xe. Video/PDF/cloud và cơ chế portrait vẫn là dependency, chưa mở thu dữ liệu.
+
+Docs QA cuối đạt; bản xem trước độc lập ngoài Git kiểm ba màn/bốn chiều rộng, không tràn ngang, không request HTTP(S) hoặc page error. ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN_VERIFICATION ghi rõ đây là kiểm bản thiết kế, không phải nghiệm thu app/API/DB. Lint/test/build sản phẩm mới không chạy trong bước tài liệu; không mượn PASS của bước cũ. Bản xem trước chỉ dùng dữ liệu tổng hợp và không có chức năng lưu/upload thật. Lịch sử §1–§92 giữ nguyên nội dung, branch tài liệu chưa commit hoặc push.
+
+## 94. ACCOUNT-P01 — triển khai hồ sơ tự khai có mã hóa (2026-11-12)
+
+Sau bản xem trước và lời đề nghị làm hồ sơ trước, chủ dự án trả lời “hãy triển khai”, sau đó yêu cầu tiếp tục. ACCOUNT_PERSONAL_PROFILE_SPEC có trước mã trong commit6be0952; đây là phê duyệt phạm vi hồ sơ, không chốt thay policy hợp đồng hoặc tự cấp reviewer role. API riêng và schema account_profiles, AES-GCM với HKDF domain riêng, no-store, advisory lock và revision tombstone; UI ba bước với consent riêng, che số giấy tờ, giữ bản nháp trong RAM và đối chiếu kết quả ghi chưa rõ. Chỉ self_declared; không upload ảnh hoặc tự xác minh căn cước/chủ xe.
+
+Root lint/build/test đạt, web278/backend297;35 unit mới.38 fixture mục tiêu và410 full fixture cuối đạt, không retry. PostgreSQL16.4/Nest HTTP15/15; lượt browser nối API/DB thật16/16 gồm15 ca và flow UI cuối, dữ liệu tổng hợp; hai DB QA có manifest/marker được dọn đúng phạm vi. Các lượt lỗi công cụ/selector/env đã được ghi riêng trong ACCOUNT_PERSONAL_PROFILE_VERIFICATION, không tính PASS hoặc thay oracle để che lỗi.
+
+Đã áp đúng migration additive vào runtime owner có marker và cấp quyền bảng mới cho app. Trước/sau giữ số lượng một tài khoản, một xe, một mẫu face và ba trip; hash secret DPAPI không đổi; không tạo hồ sơ thay chủ dự án. Bundle mới có backup, API health200, profile anonymous401/no-store, trang web200. Khôi phục lock gateway chỉ khi PID cũ đã chết; sửa launcher local ngoài Git cho hai loopback và public document navigation, vẫn chặn HERE/budget khác nguồn;321/500 giữ nguyên khi kiểm. Không phí/cloud/gói dịch vụ mới.
+
+Chrome trực tiếp chưa xác nhận UI cuối: người dùng nhấn Escape vật lý dừng Computer Use; không thao tác Chrome thêm. Flow UI/API thật đã PASS ở headless QA là nguồn riêng, không dùng thay kiểm tài khoản thật. Chưa review độc lập/CI/push/PR/merge; không bắt đầu VEH-OWN/SHARE/RENT, không đóng privacy/device gate.
+
+## 95. ACCOUNT-PUI01 — calendar và các lối tắt tài khoản (2026-11-12)
+
+Chủ dự án yêu cầu bảo vệ thông tin vừa nhập, dùng lịch chọn ngày và bỏ các link gạch chân trông như nút chưa hoàn thiện; sau đó chỉ ra Về hồ sơ cá nhân còn sót. Spec §7 có trước mã. Calendar Dialog tiếng Việt dùng date-only helpers và primitive đã có; không đổi API date hoặc validation. Card Nhận diện/Đổi mật khẩu và AccountNavigationLink đồng bộ các lối tắt trong flow tài khoản; giữ href, onClick/auth và camera. Không dependency/backend/schema/policy mới.
+
+Author QA: root lint/build/test exit0 web283/backend297. Calendar helpers5 ca; target45/45, full429/429 retries0 trước bổ sung links phụ; target98/98 sau bổ sung, gồm login/credentials/driver/profile; built-app Chrome tổng hợp xác nhận back link không gạch chân, border1px, cao46px, có icon và về đúng route. Các lỗi popover, enlarged text, oracle regex/copy, navigation landmark và cấu hình build HERE được giữ/đính chính trong ACCOUNT_PROFILE_UI_VERIFICATION; không đổi test menu cũ hoặc nới guard HERE để che lỗi.
+
+Chủ dự án tự lưu hồ sơ. Kiểm native trước reload chỉ xuất boolean saved-state; kiểm DB read-only chỉ envelope/schema, không giải mã hay xuất giá trị cá nhân. Final Computer Use bị URL-confidence guard dừng, input đã dừng ngay; built-headless QA không được gọi thay kiểm native đó. Bundle local sau follow-up đã nạp, backup bundle trước còn nguyên; API/DB/khóa/mẫu mặt không đổi, HERE321/500 không tăng. Không tự lưu hoặc đổi mật khẩu trong tài khoản thật. REVIEW_NOTES §1–§94 giữ nguyên; review độc lập/remote CI/device vẫn pending, không push/merge hoặc mở phạm vi xe mượn/thuê.
+
+## 96. VEH-UX01 — kiểm lại hồ sơ và thiết kế Phương tiện/Thuê xe (2026-11-13)
+
+Chủ dự án chấp nhận UI hồ sơ, yêu cầu kiểm lại đầy đủ rồi tiếp tục thiết kế phương tiện và thuê xe. Sản phẩm tại 2c48829 không đổi source trong branch docs/vehicle-rental-ux. Root lint/build/test mới exit 0, web 283/backend 297; full Chrome fixture/hook 429/429, retries 0/bốn worker. PostgreSQL/Nest HTTP + Chrome nối API thật 16/16 trên DB QA tổng hợp mới, có manifest/marker; flow dùng cả bốn lịch và đối chiếu ISO date sau reload. DB QA được dọn sau kiểm marker, không ghi hoặc giải mã hồ sơ chủ tài khoản. ACCOUNT_PROFILE_UI_VERIFICATION ghi nguồn riêng của lần kiểm lại, không gọi author QA là review độc lập hoặc CI.
+
+Quyết định chủ dự án ngày 13/11: giữ bộ hợp đồng/chứng từ thêm 3 năm sau kết thúc thuê và hoàn tất trả xe; cả chủ xe và người thuê Read & Export chỉ đọc. Hai bên không sửa/xóa/thay bytes của phiên bản được duyệt/đã đóng. Duyệt nội bộ bởi Admin/Compliance độc lập với người gửi/các bên; UI chung chỉ ghi Đã duyệt nội bộ, audit được kiểm soát có actor/thời điểm/IP. AV-D08/09 và AC-AV-18…21 cập nhật theo quyết định; không tự cấp role thật. Căn cứ và phần dữ liệu được giữ sau đóng tài khoản, cách tiếp cận bản lưu, audit/IP retention và mốc kỹ thuật expiry vẫn cần baseline. Không kéo dài mẫu khuôn mặt 30 ngày hoặc policy GPS theo hợp đồng.
+
+VEHICLE_RENTAL_UX_SPEC là ứng viên, không phải contract/schema đã duyệt. Bản tương tác ngoài Git có ba góc nhìn mẫu: chủ xe, người sử dụng, reviewer; card/bubble, đề nghị hai chiều, phiên bản, chấm dứt khác bàn giao, bản lưu đã che và readonly. 18/18 kiểm prototype PASS, bốn chiều rộng và chữ gấp đôi, không request ngoài/page error/storage/capture thật. Lỗi bất đồng một bên có thể xóa của bên kia và ghi đè quyền đang hiệu lực đã sửa trong bản mẫu; kiểm hồi quy đạt. Timer cooldown, export và expiry chỉ minh họa, không chứng minh server ACL hoặc cleanup. Artifact/hashes và các lượt lỗi được phân biệt trong VEHICLE_RENTAL_UX_VERIFICATION.
+
+Khởi động lại đúng dịch vụ local có sẵn sau khi Docker chưa chạy; gateway chỉ phục hồi lock đã xác minh PID cũ chết, không reset ledger. HERE vẫn 321/500 trong kiểm cuối trước thao tác Chrome; không tăng trần, không cloud/phí hoặc tài liệu thật mới. Nghiệp vụ sở hữu/mượn/thuê mới, integration chuyến, file storage và device/privacy gate chưa đạt; API/DB/storage mới NOT_RUN. Chưa push/PR/merge; REVIEW_NOTES đến hết §95 giữ nguyên bytes.
+
+## 97. VEH-UX01 — Computer Use và lựa chọn phương tiện trong bản mẫu (2026-11-13)
+
+Chủ dự án yêu cầu tiếp tục Computer Use. Chrome có URL NovaWay xác định mở được bản xem trước local, zoom 100%. Đã thao tác wizard bốn bước, gate tài liệu/consent, người gửi không tự chấp thuận và bên còn lại đồng ý đúng phiên bản; kiểm ba góc nhìn mẫu, reviewer bị khóa tự duyệt. Escape đóng bubble và focus hiển thị lại ở nút mở. Đây là prototype RAM, không tạo hợp đồng/role hay lưu tài liệu thật.
+
+Native tìm thấy badge Đang chọn kế thừa sai giữa chủ xe và người thuê chưa đủ quyền. Test bổ sung fail trên HTML trước sửa. Bản mẫu đã tách lựa chọn theo actor, kiểm đủ quyền khi chọn/hiển thị và bỏ lựa chọn mất hiệu lực; role khác không ghi đè lựa chọn cũ. Harness cuối 19/19 PASS, không request ngoài/page error; native xác nhận lại lựa chọn và quay về chủ xe vẫn giữ lựa chọn riêng. Báo cáo trước/sau và hash mới ở VEHICLE_RENTAL_UX_VERIFICATION §6; lịch sử 18 ca và hash cũ giữ làm provenance.
+
+Source sản phẩm, API/schema, DB tài khoản riêng và HERE không đổi trong lượt này; không gọi root gate cũ là mới chạy lại. Chưa triển khai nghiệp vụ xe mượn/thuê thật, chưa đóng privacy/device gate hoặc push/merge. REVIEW_NOTES đến hết §96 giữ nguyên bytes.
+
+## 98. VEH-UX02 — danh bạ, QR, lịch và ký xác nhận hai bên (2026-11-13)
+
+Chủ dự án phản hồi bốn màn prototype: cần chọn bạn đã kết nối hoặc QR riêng tài khoản; lịch chọn ngày; thông báo chuẩn bị hợp đồng trước cả mượn/thuê, Hủy; ký xác nhận riêng. Sau câu hỏi làm rõ, chủ dự án chọn bắt đầu không trong quá khứ, cho bắt đầu/trả tương lai. Sau đó làm rõ danh bạ NovaWay tìm nhau bằng email hoặc số điện thoại đăng ký rồi kết bạn hai chiều, không tích hợp danh bạ thiết bị. VEHICLE_PARTNER_CONSENT_UX_SPEC ghi trước bản mẫu; AC-AV-22…27 và precedence được bổ sung, không tự đổi API/schema.
+
+Bản mẫu ngoài Git có exact lookup email/số mẫu, lời mời/chấp nhận/từ chối/chặn, QR tạo/đọc local, đối tác chưa kết bạn qua QR, lịch tiếng Việt/date-only, preflight cả bốn entry point, rút pending khác kết thúc active. Tên Chưa chốt ngày trả cần điều khoản báo trước/trả xe rõ. Mỗi bên vẽ nét ký hoặc nhập tên và xác nhận riêng; version/đối tác/ngày/tài liệu thay đổi cần ký lại. QR và chữ ký client không là auth, chứng thực chữ ký số hoặc quyền dùng xe. Đã ký lịch tương lai khác đã đến ngày đủ quyền chọn xe.
+
+Author browser QA cuối 35/35, không external HTTP(S) request/page error/browser persistence. Hai lượt 34/34 trước guard camera generation giữ riêng. Camera dùng MediaStream chứa QR tổng hợp: phát hiện stream của lần mở cũ có thể sống lại; targeted trước sửa FAIL, sau sửa 1/1 PASS và full 35/35. Không camera vật lý hoặc chữ ký/hợp đồng thật. Các lỗi locator phát triển, reflow chữ gấp đôi và rút gọn phần kiểm tra trước ký ghi trong VEHICLE_PARTNER_CONSENT_UX_VERIFICATION. QR assets pin version, kiểm integrity và giữ license ngoài Git; không dependency/lockfile sản phẩm mới.
+
+Root/app/backend/DB integration/device/review độc lập chưa chạy cho nghiệp vụ mới. Policy lưu chữ ký/biên bản mượn, nguồn phone xác minh/discoverability, registry/rate limit/rotation, server authority/concurrency và kho/redaction vẫn cần baseline riêng. Giữ 3 năm cho hồ sơ thuê theo quyết định cũ; không kéo dài face/GPS hoặc coi chữ ký client là nghĩa vụ pháp lý đã đáp ứng. Repo chỉ docs, không sửa runtime riêng/HERE/gói phí/Flutter, không push/merge. REVIEW_NOTES đến hết §97 giữ nguyên bytes.
+
+## 99. VEH-UX02 — Computer Use và sửa lỗi bản nháp/hồ sơ (2026-11-14)
+
+Chủ dự án yêu cầu tiếp tục Computer Use, sau đó mở sẵn Chrome. Kiểm trong trình duyệt ứng dụng: kết bạn hai chiều, QR chọn đúng đối tác, lịch/tài liệu và từng bên ký độc lập; hồ sơ đạt 2/2. Native Chrome kiểm exact email và QR mẫu, chưa kiểm đầy đủ lịch/ký do input bị ngắt khi cửa sổ nhận thao tác khác. Không thay kiểm native bằng kết quả headless; bằng chứng ở VEHICLE_PARTNER_CONSENT_UX_VERIFICATION §7.
+
+Spec bổ sung trước sửa prototype: bản nháp qua ngày mới phải được báo rõ, về Thời gian, giữ tài liệu và ký nháp lại; cả trước/sau hash cần kiểm ngày. Targeted trước sửa FAIL, sau sửa PASS. Computer Use còn phát hiện đối tác hiện Tài khoản không khả dụng ở hồ sơ đã ký; sửa theo bên đang xem, có targeted FAIL trước/PASS sau. Thu gọn hồ sơ/nhãn che, tách dòng tên và trạng thái danh bạ.
+
+Chrome headless bản mẫu tổng hợp trên bytes cuối 38/38 PASS, không retry, 0 external HTTP(S)/page error/browser persistence. Đây là author UI QA, không phải API/DB hoặc review độc lập. Không dữ liệu/tài liệu/nét ký thật, không camera vật lý, không phát sinh HERE/gói phí. Repo chỉ ba tài liệu follow-up; source sản phẩm tại 2c48829 không đổi. Các gate server, privacy, storage và thiết bị vẫn mở. REVIEW_NOTES tới hết §98 giữ nguyên bytes; chỉ nối §99. Không push/PR/merge.
+
+## 100. VEH-UX03 — giới thiệu xe trước đề nghị mượn/thuê (2026-11-14)
+
+Chủ dự án chỉ ra người mượn không thể tự biết xe của người khác và chấp thuận ba đường: chủ gửi lời mời, QR phương tiện, liên kết/mã giới thiệu. VEHICLE_DISCOVERY_UX_SPEC được viết trước prototype; AC-AV-28…35. Bỏ xe gắn sẵn và seed quyền mượn mặc định; friendship/history không tự mở xe. QR tài khoản khác QR xe; chủ được khóa theo xe. Đề nghị/Đang mượn-thuê/Lịch sử phân nhóm; chỉ xe đủ quyền trong kỳ hạn vào Phương tiện.
+
+Chủ bật giới thiệu mặc định tắt, mã tổng hợp 24 giờ có đổi/thu hồi; giá trị minh họa chưa thành TTL production. Chỉ metadata mã xe tổng hợp lưu key fixture riêng cho link đa tab cùng browser/profile/origin; chữ ký/tài liệu/thỏa thuận RAM, không dữ liệu thật. Kiểm nguồn preview/start/send và sau hash; thu hồi mã không tự xóa proposal/hợp đồng cũ; pending trùng bị chặn. Server registry/auth/ACL/concurrency vẫn NOT_RUN.
+
+Base targeted FAIL đúng vì người mượn mới thấy 2 xe. Author QA cuối Chrome headless: 28/28 discovery và 38/38 regression, không retry, external HTTP(S)/page error 0. Giữ riêng các lỗi harness Close/hidden locator/context.newPage; không bỏ assertion. Regression đổi các giả định visibility/tab/seed/storage đã bị requirement mới thay, giữ ký/lịch/trả xe/cooldown/camera lifecycle. Root lint/build/test exit0, web283/backend297; chỉ warning Fast Refresh/chunk-size cũ. Không dùng root gate chứng minh API mới chưa triển khai.
+
+Computer Use trong trình duyệt ứng dụng xác minh màn trống, bật chia sẻ, link mở tab mới, QR mẫu decode, chủ cố định, 1/2 ký chưa hiện xe và 2/2 ký chuyển tab hiệu lực. Có ảnh tổng hợp; không gọi native Chrome/camera vật lý. Gộp màn trống tránh lặp panel/CTA thấp. Bằng chứng và hash trong VEHICLE_DISCOVERY_UX_VERIFICATION. Iteration-2 giữ nguyên; iteration-3 ngoài Git ở loopback5200. Repo chỉ docs; không HERE/gói phí, DB tài khoản thật, mẫu mặt, Flutter, push/PR/merge. REVIEW_NOTES tới hết §99 giữ nguyên bytes, chỉ nối §100.
+
+## 101. VEH-CON01 — kết nối tài khoản ở backend (2026-11-14)
+
+Chủ dự án yêu cầu triển khai prototype vào dự án; VEHICLE_ACCESS_IMPLEMENTATION_SPEC viết trước code và chia bốn bước. Xác nhận mới: biên bản/chữ ký mượn miễn phí giữ cùng policy thuê 3 năm sau kết thúc và trả xe; đây là policy sản phẩm. QR tài khoản ngẫu nhiên, tên công khai riêng, exact email lookup có discoverability, lời mời recipient-only và block ở PostgreSQL. Không dùng private profile phone làm số đã xác minh; phone lookup chưa hỗ trợ. Default feature tắt, production không cho bật.
+
+Author QA dùng database QA mới trên loopback5433, có manifest/marker trước ghi; 8/8 nhóm integration PostgreSQL + Nest HTTP thật PASS. JWT, no-store, tìm exact/ẩn email/QR, lời mời đảo chiều không tự accept, người gửi/người ngoài không được reply, DTO cấm actor giả và block/unblock đều kiểm. Database tổng hợp giữ để review, không đụng dữ liệu riêng5434 hoặc dev. Root lint/test/build exit0: web283, backend300; hai cảnh báo Fast Refresh và chunk-size có sẵn. Không xem các kiểm này là review độc lập hoặc acceptance của ba bước sau. Chưa UI thật mới, chưa push/merge; REVIEW_NOTES §1–100 giữ nguyên.
+
+## 102. VEH-DISC01 — registry giới thiệu xe và receipt server (2026-11-14)
+
+QR xe có namespace riêng và entropy 192 bit, token chỉ trả lúc tạo/đổi, database giữ SHA256. Owner-only tạo/list/đổi/thu hồi; preview chỉ thông tin tối thiểu đã che và card công khai. Receipt gắn JWT subject, mã, owner/xe và thời hạn; kiểm lại sau khóa row xe. Hết hạn đúng biên, block, owner/self, mã khác namespace/đã thu hồi đều bị từ chối. Thu hồi không tự xóa proposal hay trip.
+
+Author SQL/API QA trên DB mới có marker: 18/18 nhóm PASS gồm 8 nhóm connections và 10 nhóm discovery; hai request rotate đồng thời tuần tự hóa chỉ còn mã cuối hiệu lực. Root lint/test/build exit0, web283/backend303, warning cũ. Mỗi lượt test giữ DB tổng hợp riêng để review, không đụng DB riêng5434/main checkout. Token không vào route path/query log. Chưa gọi kết quả này là kiểm thỏa thuận/signature/UI; các bước đó còn phía trước. Chưa push/merge; REVIEW_NOTES §1–101 giữ nguyên.
+
+## 103. VEH-AGR01 — thỏa thuận, ký riêng và duyệt độc lập (2026-11-14)
+
+Contract §4.1 bổ sung trước code. Snapshot/evidence/signature/review/audit AES256-GCM với AAD theo case/version/item; không key trong DB. Signed version không sửa bytes; đổi nội dung tạo revision mới và cần cả hai ký lại. JWT actor, reauth, server time/hash, independent reviewer allowlist + case assignment. Hai chữ ký chỉ sang review; duyệt độc lập mới tạo grant, có khóa xe và overlap DB. Không cho old grant/revoke bypass khi feature bật. Hết hạn đọc theo DB clock, cleanup theo batch có log số lượng/lỗi không PII. Hai loại quan hệ giữ 3 năm lịch sau đóng/trả xe; logical expiry không hứa physical backup/WAL. Thông báo kết thúc thuê không đơn phương revoke; trả xe đủ2 mới đóng. Mượn revoke cần lý do, cooldown24h ổn định cả request/invite, không end active trip.
+
+Author integration cuối 33/33 nhóm PostgreSQL + compiled Nest HTTP PASS: gồm18 nhóm trước và15 nhóm mới. Dữ liệu tổng hợp, processor Python/OpenCV thật cho PNG tổng hợp không người và file hỏng; không cloud/phí. Kiểm crypto cross-case/revision, recipient ACL, stale hash, hai chữ ký, self-review, assignment, review đồng thời chỉ một grant, revoke/cooldown/mã mới, thuê chưa chốt ngày trả, dispute, readonly/TTL/purge. Portrait detector không chứng nhận phát hiện mọi ảnh; nhận diện portrait thực tế trên tập dữ liệu và giấy tờ người thật NOT_RUN; UI phải chỉ nhận bản đã che, không raw original/portrait. Full UI/start integration ở APP01 chưa chạy.
+
+Các lượt agreements-1…3 fail do đọc sai UPDATE RETURNING ở TypeORM ([rows,count]); claim đã UPDATE nhưng detail nhận nhầm array nên404 và transaction rollback. Sửa cả reply connection và revoke introduction, bổ sung assertion response id/state/timestamp bắt buộc. Vì thế các dòng PASS cũ của hai response đó không đủ chứng minh contract response: chúng từng so undefined bằng nhau; các assertion mạnh mới đã đạt trong33 nhóm cuối. Không sửa lịch sử §101/102. Lỗi regex lint mới đã sửa bằng kiểm codepoint.
+
+Root lint/test/build exit0 trên cây cuối: web283/backend306; warning Fast Refresh/chunk-size cũ. DB QA mới có marker/manifest, giữ để review; không dữ liệu tài khoản riêng, face thật hoặc checkout chính. Chưa independent review/push/merge/production; REVIEW_NOTES §1–102 giữ nguyên.
+
+## 104. VEH-APP01 — UI thật, quyền xe và runtime owner (2026-11-14)
+
+Nối vào React các trang Danh bạ & QR, Mượn & Thuê, QR/link/mã xe đúng namespace, owner invite và driver request, wizard bốn bước/preflight/lịch/tài liệu đã che, ký riêng và reviewer server. Bỏ dữ liệu mẫu/role switch/registry localStorage trong ứng dụng. Chọn xe theo account, enrollment chỉ có xe được mượn và local start ghi authorization; kiểm lại quyền sau capture trong transaction. Chặn old biometric/trip-start khi feature mới bật. Thông báo kết thúc thuê không đơn phương revoke, bản lưu readonly và các gate cũ giữ riêng.
+
+Author QA cuối: root lint/test/build exit0 (web286/backend306, hai warning Fast Refresh và chunk-size có sẵn); SQL/API41/41 nhóm thật, chỉ FaceExtractor trong ca start dùng descriptor tổng hợp (không chứng minh nhận diện người thật), document worker pinned chạy thật với ảnh tổng hợp không người. Browser API thật10/10, supplemental5/5 (kết bạn/chọn friend/preflight cả mượn/thuê/camera late-stream/focus); không external request/page error trong10 nhóm. Hồi quy Chrome119/119, retries0, hai worker, feature cũ tắt rõ ở config riêng. Không cộng các layer thành một số test sản phẩm hoặc dùng prototype66 thay API.
+
+Lỗi mới phát hiện/sửa: cùng document đổi hash link chưa mở preview -> effect theo router location; AccessDialog không có Trigger làm Escape mất focus -> lưu opener/restore khi đóng. Giữ các lượt fail và lỗi harness riêng: initScript about:blank SecurityError, status locator mơ hồ và fixture đã kết bạn khi retry. Chi tiết trong VEHICLE_ACCESS_IMPLEMENTATION_VERIFICATION. Computer Use native trên cửa sổ QA riêng xác nhận bubble, sai namespace bị chặn, tab hiệu lực, danh bạ/QR; bootstrap QA qua API được ghi rõ, không thao tác login/camera hay ký giấy tờ thật. Một lượt input báo window bounds changed được quan sát lại trước tiếp tục.
+
+Runtime owner: migrate allowlist đúng3migration mới và grant app-role, fingerprint dữ liệu cũ users/vehicles/face/profile/trips giống trước/sau; key access DPAPI riêng, không thay khóa/JWT/face/profile cũ. API3019 và web5173 đã mở lại; HERE giữ gateway cap500/used321, không reset ledger, không external HERE call từ QA. Gateway startup gặp stale lock của PID đã chết; chỉ move đúng lock cũ sau xác minh, giữ ledger/counter. Không bật reviewer cho owner; case thực cần tài khoản độc lập được quản trị cấu hình. Phone lookup, portrait thật, thiết bị, cross-device/HTTPS, vận hành3năm/backup và review độc lập vẫn chưa nghiệm thu; production flag không mở. Checkout D: ở a963562 với đúng Swift thay đổi sẵn có, không bị chạm. Chưa push/PR/merge; REVIEW_NOTES §1–103 giữ nguyên.
+
+## 105. VEH-APP02 — điều hướng wizard trong viewport thấp (2026-11-14)
+
+Computer Use trên Chrome của chủ dự án, zoom110%, xác nhận wizard chọn đối tác làm khuất hàng nút dưới. Spec §8 viết trước sửa; footer của wizard được tách khỏi vùng cuộn, lỗi validation đi cùng hàng nút. Regression trước sửa FAIL, sau16/16 Chrome fixture PASS cho bốn hướng invite/request × borrow/rent và bốn viewport. Không đổi actor/quyền/API/storage, không tự ký hoặc gửi fixture vào tài khoản riêng.
+
+Root lint/test/build exit0 web286/backend306; build local mới đã nạp, HERE giữ321/500. Native sau sửa vẫn pending do Reload bị công cụ chặn URL confidence; không dùng ảnh trước sửa hoặc fixture làm chứng minh đã kiểm native sau sửa. Lượt tiếp chủ dự án cho kiểm giữa hai tài khoản thật, phát hiện lỗi phản hồi đóng hồ sơ còn thiếu timestamps dù DB đã ghi; tách thành lỗi backend riêng, không sửa trong APP02. Các lỗi harness/giới hạn ghi ở verification §5; REVIEW_NOTES §1–104 giữ nguyên. Không push/merge hoặc công bố toàn bộ dự án hoàn tất.
+
+## 106. Hai tài khoản, VEH-API02 và tiếp tục runtime (2026-11-14)
+
+Chủ dự án chỉ định hai tài khoản và cho kiểm tương tác; mật khẩu/token không ghi file hoặc repo. Chủ xe thao tác trên Chrome, phụ dùng phiên JWT/API local riêng. Tài liệu QA tổng hợp không người, không giấy tờ thật; terms ghi rõ không giao/cấp quyền thực tế. Kết bạn, receipt, request mượn/thuê, version/evidence/reauth, stale command và readonly/ACL đã kiểm. Run đầu37 đạt,2 assertion chỉ ra response withdraw thiếu timestamps dù DB đúng; giữ lỗi gốc, tách5 giả định harness sai khỏi finding. Không lấy số lớp này cộng vào các suite cũ.
+
+Spec §9 trước code, branch fix/vehicle-agreement-response-state. Dismiss và reviewer reject trả row UPDATE RETURNING để không dùng timestamps cũ. Regression HTTP/DB trước sửa FAIL, sau44/44 nhóm PASS, gồm3 nhóm mới đối chiếu response đầu/GET/DB/retry. Root lint/test/build exit0 web286/backend306. Không migration/quyền/key mới. Trong lúc chủ dự án yêu cầu pause, bộ chạy đang dừng đã trả44 PASS; dừng mọi thao tác tiếp cho tới khi được nhắn tiếp tục.
+
+Resume: API3019/web5173 được mở lại với marker và khóa cũ, chỉ move lock gateway của PID đã xác minh chết, không đổi ledger.6 smoke trên tài khoản phụ sau fix PASS; receipt metadata được đọc bằng helper SQL read-only, không giả quyền hoặc sửa source/DB để qua gate. Chrome đã đăng nhập chủ xe, native110% xác nhận footer cả mượn/thuê, chọn đúng friend bằng bàn phím sau popup Chrome Legacy; Lịch sử3, pending0/active0. Không ký chủ xe hoặc duyệt hồ sơ thật. Ba record QA được giữ lại, không xóa.
+
+Fingerprint9 bảng cũ và2 file khóa khớp trước/sau, không export dữ liệu riêng. HERE resume343/500 trước/sau giữ nguyên; mức321 ở §104/105 thuộc lượt trước. Main checkout không chạm, không cloud/phí/push/merge. Giới hạn và provenance đầy đủ ở VEHICLE_ACCESS_IMPLEMENTATION_VERIFICATION §5–6; review độc lập, quyền reviewer thật, thiết bị/GPS/camera/terrain vẫn chưa nghiệm thu. REVIEW_NOTES §1–105 giữ nguyên.
+
+## 107. DRIVER-W03 — hướng dẫn chờ xác thực (2026-11-15)
+
+Chủ dự án báo thông báo framework khi nhiều lần đối chiếu. Spec DRIVER_RETRY_FEEDBACK viết trước code, 429 được diễn giải tiếng Việt trong adapter nhận diện; giữ mã HTTP/rate guard, không xem 429 là khuôn mặt sai. Retry-After có giới hạn và fallback60giây; camera không mở trong thời gian chờ, không tự gửi lại. Khung RAM được giải phóng và thông báo hoàn tất không bị ghi đè khi đổi cửa sổ. Kết quả mơ hồ vẫn giữ đúng mã lệnh/GET, không tạo chuyến mới.
+
+Root lint/test/build exit0 web294/backend306; Chrome fixture22/22 retries0 với camera/cảnh/GPS tổng hợp, không khóa tài khoản thật. Lượt trước đã dừng theo yêu cầu người dùng, root gate bị ngắt nên không được tính PASS; resume15/11 chạy lại đầy đủ. Chưa nạp runtime ở bước này, chưa push/merge. REVIEW_NOTES §1–106 giữ nguyên.
+
+## 108. GPS-W03 — endpoint đúng và kiểm Chrome thực (2026-11-15)
+
+Chủ dự án báo thiết bị đã cấp quyền nhưng chuyến báo lỗi máy chủ. Spec TRIP_REALTIME_RECOVERY viết trước code: HTTP local3019 nhưng cả hai client Socket.IO mặc định3000. Dùng chung cấu hình endpoint, rỗng WS override suy ra origin API; giữ HTTPS/relative/explicit override. Viewer chờ ready authenticated=true mới join/báo connected, phân biệt session rejected và ngừng retry. Chú thích nút tâm ngắm theo phương tiện, mũi tên tìm thiết bị; không đổi gate GPS50m/15s/tốc độ biết hoặc quyền thiết bị.
+
+Root gates exit0 web303/backend306, Chrome fixture109/109 retries0; nhãn kết nối cuối được kiểm lại GPS16/16 và đủ root gates. Probe thật3000 unavailable,3019 nhận transport và chặn JWT sai. Bundle nạp qua gateway cũ, key thật không vào client; backend không restart/migrate. Lượt Reload bị URL-confidence block được ghi đúng là chưa xác nhận. User yêu cầu thử tiếp Computer Use: snapshot Chrome đã có bundle mới, mở thông tin xác nhận kết nối authenticated thật. Bật chia sẻ nhận vị trí69–70m, thiếu tốc độ nên không phát mẫu; dừng đúng, tìm vị trí mới cập nhật timestamp. Mở xác nhận kết thúc rồi Giữ chuyến đi; menu mở/Escape đóng, canvas còn toàn vùng. Không ép429 bằng khuôn mặt thật.
+
+Fingerprint9 bảng và2 key files khớp baseline mới, giữ chuyến thứ4 đã có; HERE416/500 trước/sau. Không export tọa độ/hồ sơ/credential, không thay checkout D: hoặc ngân sách/gói phí. Đây là khắc phục kết nối và UI, không nghiệm thu tốc độ/GNSS thực địa, nhận diện người thật, terrain hay toàn dự án. Chi tiết provenance/giới hạn tại TRIP_REALTIME_RECOVERY; REVIEW_NOTES §1–107 giữ nguyên. Chưa push/PR/merge.
+
+## 109. JRN-MINI01 — persistent surface, code gate (2026-11-15)
+
+Spec PERSISTENT_JOURNEY_MAP trước code; một JourneyWorkspace theo phiên giữ viewer/canvas/GPS RAM qua điều hướng, responsive mini và bubble. PiP mở từ thao tác người dùng, cùng host qua document, trở về/cleanup khi đóng/ended/logout. Foreground mở rộng tới PiP do app mở còn hiển thị, ẩn cả hai vẫn pause, không tự resume; camera nhận diện không đổi. Tốc độ mini có timestamp/freshness clock theo visible surface, không gán0 hoặc giữ giá trị cũ như realtime.
+
+Root gates exit0 web308/backend306, Chrome140/140 retries0, hai ca end/logout sau chỉnh cleanup2/2 cùng root gates. Trước có3 assertion thứ tự bàn phím và1 assertion Settings về GET cũ; sửa expectation theo requirement. ResizeObserver loop được xử lý bằng RAF resize có cleanup, không suppress lỗi; sau không tái hiện và pageerror assertions đạt. Chi tiết/provenance trong spec; không cộng chồng số suite. Chưa gọi HERE/nạp runtime và native acceptance chờ lượt chung sau NAV-W01 theo yêu cầu chủ dự án. Không push/merge hoặc tuyên bố cả hai tính năng PASS. REVIEW_NOTES §1–108 giữ nguyên.
+
+## 110. NAV-W01 và nghiệm thu desktop JRN-MINI01 (2026-11-15)
+
+Spec NAV trước code và link trong tài liệu nền; adapter HERE riêng, không mock fallback/đổi endpoint preview cũ. Backend JWT kiểm trip active/quyền xe trước và sau provider, mode theo motorbike/car, scooter tránh cao tốc và loại tuyến critical. Chọn địa chỉ hoặc điểm trên map, tối đa3 tuyến, geometry/hướng rẽ thật; tiến độ chiếu bảo thủ chỉ dùng mẫu tốt, off-route nhiều mẫu và tính lại bằng tay, đến đích không kết thúc trip. Route/đích ở RAM theo phiên, giữ qua menu/PiP và xóa theo vòng đời chuyến.
+
+Giữ ledger500, thêm NAV/search20 cùng tổng, reserve trước outbound và không hoàn timeout; internal HKDF token không vào browser, server key chỉ ở gateway, strict allowlist/no redirect, không traffic/time-aware/toll/speed-limit, không autosuggest/auto retry. Đọc Base Plan thật và geocode bậc miễn phí; không thay gói hoặc thanh toán. Probe hai điểm công cộng thật xác nhận scooter3 tuyến/car2 tuyến, không lưu private origin/response.
+
+Root gate cuối exit0 web312/backend321; Chrome151/151 retries0 sau cập nhật fixture read-only cho GET status mới và sửa lỗi clock mẫu GPS đến trước UI tick. Native ban đầu bị URL-confidence stop, không vượt chặn; người dùng resume, kiểm đúng URL và tài khoản Chrome thật. Tìm địa chỉ công cộng, HERE trả tuyến xe máy4,1km/10phút/43 bước; map toàn vùng. GPS69m nên chặn chỉ dẫn thật đúng yêu cầu. Giữ tuyến khi đổi menu, bubble mở/thu, PiP trên Paint, trả về tab đúng canvas/tuyến. Không kết thúc hoặc tạo chuyến, không đụng bản vẽ hoặc dữ liệu định danh.
+
+API/gateway restart có marker, giữ DPAPI/DB/ledger; bundle kiểm không có key thật, backup assets/index theo thứ tự.21 bảng và2 key files trước/sau khớp; ledger451→453 probe→468 sau native, NAV4/20, không reset/tăng. Phạm vi PASS là code/desktop chọn-xem tuyến và mini/PiP; chưa nghiệm thu GPS/tốc độ/chỉ dẫn di chuyển, mobile/khóa màn hình hoặc toàn hệ thống. Chi tiết và provenance tại DESTINATION_NAVIGATION_VERIFICATION.md. REVIEW_NOTES §1–109 giữ nguyên; chưa push/merge, checkout D: không chạm.
+
+## 111. NAV-W02 — bắt đầu định vị và kiểm loại xe (15/11/2026)
+
+Spec GUIDANCE_ACTIVATION_AND_VOICE_SPEC trước code. Nút start trước chỉ nhìn sample có sẵn, không mở watch: nay chuyển chờ/định vị local với socket null, tái dùng watch publisher nếu đã chia sẻ, không tự bật chia sẻ. Giữ GPS50m/15s, thiếu tốc độ không thành0; pause/permission/lifecycle không bị vượt. Backend buộc transport.mode đúng từng section và loại notice vi phạm vehicle/access cả severity info. Không hứa kiểm giờ cấm/chiều rộng xe: miễn phí planning bỏ phần time-aware, có nhãn giới hạn trên UI, không bật API tính phí. Root313/325 và Chrome37/37 đạt; native chờ tích hợp voice. Không thay dữ liệu cá nhân, DB/schema/ledger, không push/merge.
+
+## 112. NAV-W03 và xác minh tích hợp NAV-W02 (15/11/2026)
+
+Theo spec trước code: voice Việt cục bộ qua SpeechPort, arbiter một luồng ưu tiên terrain/ngắt lời chỉ đường, chỉ tiếp tục cue mới còn đúng sau cảnh báo. Setting chỉ đường riêng, mặc định tắt, lưu boolean theo tài khoản; mute không tắt cảnh báo. GPS thiếu/cũ/ngoài tuyến, ẩn cả main/PiP, đổi route/phiên/end dừng âm đúng vòng đời. Chưa có bộ instruction tiếng Anh nên chỉ dùng local voice Việt; thiếu giọng thì giữ chữ và thông báo, không cloud TTS. Web chưa có terrain producer thật: priority được kiểm qua adapter, không nhận tích hợp cảm biến PASS.
+
+Root gate cuối lint/test/build exit0 web323/backend325; Chrome154/154 không retry, voice unit10 nằm trong323. Native Chrome QA tách biệt với banner GPS/API tổng hợp, local TTS thực: một click start tự watch, chờ→110m→20m rẽ→90m bước kế, mute giữ chữ. Computer Use phát hiện footer start dưới vùng cuộn, đã sửa và kiểm320/390/1280. Tab owner nạp bundle mới và thử voice được nhận, preference để tắt; không giả GPS/mặt hoặc sửa hồ sơ để vượt gate. Đây không phải nghiệm thu loa hay lái xe thật.
+
+API3019 đã restart, web5173 nạp asset mới; gateway/DB/keys giữ nguyên. Fingerprint21 bảng và2 keys khớp baseline. Ledger tổng487→500 do raster, NAV4 không đổi; không gọi geocode/routing mới, không nâng/reset500/20 hoặc thay billing/gói. Đây là trần local, không gọi là HERE tháng đã hết miễn phí. GPS laptop69m, HERE mới/chạy đường/real terrain giữ NOT_RUN. Báo cáo GUIDANCE_ACTIVATION_AND_VOICE_VERIFICATION ghi cả nguồn, lỗi trước sửa và giới hạn giờ cấm/kích thước xe. REVIEW_NOTES §1–111 giữ nguyên; checkout D: không chạm, chưa push/PR/merge.
+
+## 113. NAV-W04 — phát âm tên và giới hạn local rõ ràng (15/11/2026)
+
+Theo phản hồi người dùng, bổ sung spec trước code. Giọng Việt trước nhận nguyên tên tiếng Anh; nay gợi âm riêng trong SpeechPort, không đổi NovaWay trên UI/dữ liệu. Không nhận đã kiểm âm bằng tai từ onend/status. Theo mã NAV_BUDGET_EXHAUSTED, UI bỏ lời hứa chờ, giữ trạng thái/khóa request qua dialog/đổi đích; rate-limit khác không gán cap. Cho thử giọng khi chưa có tuyến hoặc hết cap, không gọi HERE.
+
+Root324/325,lint/test/build exit0; Chrome156/156 không retry. Computer Use owner đã nạp asset mới/thử local voice, lấy mẫu69m/chọn điểm/tính tuyến nhận cap thật và khóa button, thử voice sau cap vẫn được nhận. QA riêng có banner GPS tổng hợp kiểm110m→20m→90m và mute, đã đóng. Ledger500/500,NAV4/20 trước/sau; cap giữ từ01/11 và tính cả raster/metadata, không phải500 lần chỉ đường hoặc quota tháng HERE. Không nâng/reset, không cloud TTS, không sửa billing/DB/server/gateway. Fingerprint21 bảng và2 key files khớp baseline. Chỉ web deploy; nghe thính giác/HERE mới/chạy đường giữ NOT_RUN. Báo cáo GUIDANCE_ACTIVATION_AND_VOICE_VERIFICATION §NAV-W04; REVIEW_NOTES §1–112 giữ nguyên. Không push/PR/merge, checkout D: không chạm.
+
+## 114. MAP-LOC02 — loading định vị (15/11/2026)
+
+Spec DEVICE_LOCATION_LOADING trước code; TripMap giữ một trạng thái lookup, báo parent cho dialog. Mũi tên đổi vòng loading và nền nhận thao tác; dialog có spinner/chữ, busy/disabled đồng bộ. Giảm chuyển động không quay; thành công/denied/fallback/deadline/external fix/cleanup hết busy. Không sửa GPS/quyền/API/schema hoặc upload.
+
+Root lint/test/build exit0 web324/backend325, Chrome160/160 không retry; sửa3 selector strict trùng sr-only bằng scope đúng vùng hiển thị rồi chạy lại đủ160. Native sau khi user mở Usage: reload NovaWay, nhìn spinner và khóa nút khi chờ thật, nhận vị trí/nút thường trở lại; không fake owner GPS. Chi tiết/provenance trong DEVICE_LOCATION_LOADING. API/web đã bật lại với DB/keys/ledger cũ;21 bảng và2 key files khớp, HERE500/NAV4 giữ nguyên bước này. Chưa nghiệm thu chạy đường, không push/merge, checkout D: không chạm; §1–113 giữ nguyên.
+
+## 115. NAV-BUD02 — giữ phần chỉ đường trong trần local (15/11/2026)
+
+Sau yêu cầu sửa giới hạn, spec trước code và kiểm lại Usage/subscription qua Computer Use. Usage tháng0USD với500 giao dịch khớp ledger; bậc miễn phí scooter5.000 và car/geocode/raster30.000 được đọc lại trong gói hiện có. Policy v2 chỉ nhận fixed1000/map950/nav50, legacy500/20 không tự nâng. Migration có khóa/backup/expected counters giữ500/nav4/createdAt/keyHash; không reset theo tháng, không đổi billing hoặc service. Marker cap local tách429 upstream, UI không khóa budget vì rate limit của provider.
+
+Root lint/test/build exit0 web324/backend331,6 ca mới v2/migration/invalid/restart/2lane/marker; frontend Chrome160 đạt ở MAP-LOC02 vẫn giữ. Native sau restart chọn địa chỉ cụ thể, GPS68m, HERE trả scooter4,1km/10phút/43 bước. Start mở toàn map và tự watch local, giữ chờ GPS tốt; không fake owner GPS/hạ gate/upload/end. NAV4→7,còn43, tổng525/1000 tại mẫu cuối, không tăng cap lần nữa.21 bảng và2 key files khớp, không push/merge, checkout D: không chạm. Geocode theo tên trường trả locality sai, đã không chọn và không xem là PASS; sửa riêng sau bước budget. Chạy đường/terrain vẫn chưa nghiệm thu. Chi tiết HERE_RESERVED_NAVIGATION_BUDGET; §1–114 giữ nguyên.
+
+## 116. NAV-POI01 — tìm tên địa điểm và nghiệm thu UI thật (15/11/2026)
+
+Từ lỗi tên trường ở native, spec/contract optionalat trước code; Discover context qua adapter/gateway, một click một call, cùng cap50, không auto fallback/retry. No-context nói rõ tìm địa chỉ, geocode bỏ score thấp/sai kiểu. Giữ country/position/id bounds, entrance và label tên+địa chỉ, không lưuquery/context/route. Đọc subscription Discover0–5.000USD0 trước kích hoạt; không đổi billing hoặc nâng budget thêm.
+
+Root cuối lint/test/build exit0 web325/backend335;52Chrome liên quan đạt. Sau user tự reload vì guard URL chặn thao tác Reload, Computer Use bản thật trả4POI, thấy nhãn trùng đã sửa giữ address đầy đủ và thêm unit rồi chạy đủ root. Chọn cơ sở Gò Vấp đúng địa chỉ, HERE2 tuyến scooter4,1km/10phút và4,3km/11phút; đổi tuyến cập nhật summary không thêm request, danh sách38 bước. Start full map/watch local chờ GPS68–69m đúng gate, thử voice local được nhận/hoàn tất; không giả tiến bước hoặc âm đã nghe được bằng tai. Fingerprint21 bảng/2 key files khớp; NAV7→10/50,còn40,total535/1000 tại mẫu cuối. Không end trip/ghi hồ sơ/đụng checkout D:, không push/merge. Chạy đường/terrain/thính giác vẫn NOT_RUN. Báo cáo HERE_DESTINATION_SEARCH_VERIFICATION ghi provenance/giới hạn; §1–115 giữ nguyên.
+
+
+## 117. NAV-LOC01 — dùng lại GPS chuyến đi khi tính tuyến (15/11/2026)
+
+Chủ dự án phản ánh đã định vị lúc bắt đầu nhưng planner khóa nút sau khi mẫu cũ và bắt lấy GPS thủ công. Spec REUSE_JOURNEY_LOCATION trước code; hook chờ dùng chung map lookup/watch, dùng mẫu hợp lệ ngay, nếu cũ thì một click tự cập nhật rồi route đúng một lần. Spinner/disabled, bounded timeout, hủy close/change/hide/trip/unmount; giữ điểm trên map trong lúc cập nhật. Không đổi API/DB/gate150m30s và50m15s/chia sẻ/ledger.
+
+Root lint/test/build exit0 web325/backend335; Chrome62/62 cuối không retry. Lượt đầu60/62 và trung gian9/10 do thao tác test clock/overlay, đính chính trong REUSE_JOURNEY_LOCATION_VERIFICATION, không bỏ gate. Native Computer Use sau owner tự reload: một bấm tính tuyến từ mẫu cũ → spinner tự định vị → HERE scooter4,1km/10phút, GPS73m; không bấm lấy GPS riêng. Asset index-DbOc6kd3 đã nạp, API/web200; native2NAV, ledger786→788/1000,NAV12→14/50; không reset cap/billing. Fingerprint21bảng/2key khớp, rawGPS0 giữ nguyên. Chạy đường vẫn NOT_RUN; không push/merge, checkout D: không chạm. §1–116 giữ nguyên.
+
+
+## 118. SAF-00 — đề xuất cảnh báo1km và chỉ dẫn trực quan (16/11/2026)
+
+Chủ dự án đưa ảnh tham khảo và yêu cầu chốt lại tính năng trước khi đưa vào danh sách triển khai. ROAD_SAFETY_GUIDANCE_PROPOSAL ghi F1–F6, thiết kế header/full-map/speed pod, sự kiện phía trước<=1km theo tuyến/chiều/xe/hiệu lực, các biển sát nhau, dữ liệu unknown, lane recommendation khác lane xe hiện tại, và tách RGB perception khỏi terrain mesh. Tham chiếu tài liệu HERE/Google chính thức16/11; chưa xác nhận entitlement/giá/coverage mới, không bật API/SDK hoặc tăng/reset cap. Backlog7bước có branch/commit/gate, scope mới chờ chủ dự án chốt; không gọi là baseline mới đã duyệt hoặc implementation PASS.
+
+Đây chỉ là bước tài liệu theo đúng yêu cầu: không sửa apps/API/DB/runtime/key/consent, không chụp camera hoặc vận hành Chrome. Chỉ kiểm docs diff/link/table/thuật ngữ; không chạy lại root app tests cho thay đổi tài liệu và không mượn kết quả NAV-LOC01 để nghiệm thu tính năng mới. Nguyên trạng checkout D: được giữ. §1–117 không thay đổi.
+
+
+## 119. SAF-01 — đối chiếu bài nghiên cứu cộng đồng/camera/định vị (16/11/2026)
+
+Chủ dự án gửi tổng hợp Internet/AI về geofence1,2km, HMM, cộng đồng3–5 người, FCD, dead reckoning và hai pipeline nhận diện. ROAD_SAFETY_EVIDENCE_REFINEMENT ghi phần giữ/đính chính: confidence và uncertainty, không ép mọi GPS vào route, báo cáo cộng đồng cần kiểm chứng/TTL/thu hồi, không suy giới hạn từ FCD, camera không tự thay dữ liệu hiệu lực, pose/timestamp khi định vị biển, measured khác estimated, latency end-to-end theo thiết bị. Kiểm nguồn chính W3C/TomTom/Waze và nghiên cứu đa tác vụ; không nhận blanket tiêu chuẩn bắt buộc<30ms/hai mạng/30–60FPS từ bài chưa dẫn chuẩn.
+
+Bổ sung backlog có điều kiện LOC-MM01/SAF-COM01/LOC-DR01/SAF-FCD01, giữ NAV-HUD/data pilot ưu tiên và CV riêng. Chưa coi scope mới đã duyệt, không thêm phần điều khiển xe/FCW đã nghiệm thu, không đổi HERE/fee/cap hoặc collect GPS/camera. Lượt này chỉdocs: link/table/ID/thuật ngữ/diff checks, không root/code/Chrome/road gate; các gate sản phẩm mới NOT_RUN. §1–118 giữ nguyên; checkout D: không đổi.
+
+
+## 120. QA-CUR01 — checklist và audit rộng bằng Chrome (16/11/2026)
+
+Chủ dự án yêu cầu lập list việc cần làm, khởi động lại và Computer Use kiểm từng chức năng đã làm; owner tự đăng nhập. Runtime API3019/web5173 đã lên, archive lock của PID9560 đã chết sau xác nhận không process/listener, không reset ledger. Chỉ docs/runtime restart/QA, không sửa apps hay nghiệp vụ. CURRENT_FEATURE_VERIFICATION_20261116 có C01–C18 và10mục phát triển mới NOT_IMPLEMENTED, giữ SAF-00/01 chưa tự thành baseline được duyệt.
+
+Root lint/test/build exit0 web325/backend335. Chrome fixture rộng381/461,80lỗi,0skip/0retry; access-enabled riêng16/16. Triage73kỳ vọng/giả lập API cũ,2locator message trùng,2main/portal cần rà,2analytics bị mini cản và1hidden-camera không tái hiện khi chạy đơn1/1; không cộng rerun hoặc xóa lỗi lượt rộng. Không gọi toàn bộ regression PASS. Native sky32ghi nhận: owner login, full map/autoGPS68–76m/realtime connected, HERE2tuyến scooter/search/one-click origin refresh, PiP/return/menu/collapse, draft rental/calendar, hồ sơ đã lưu/driver mẫu còn, password form/settings/help/history. Native thấy English maneuver sentences và mini che form; profileNext cần cuộn ở110%; các điểm được đưa vào queue sửa, chưa sửa trong audit này. Final write/password/camera/face/end trip owner không thực hiện; physical movement/terrain NOT_RUN.
+
+Fingerprint21bảng và2keys khớp trước/sau; rawGPS0,trips5,agreements3 giữ nguyên. Ledger801→854/1000,NAV14→16/50,không nâng/reset gói/cap hoặc gọi dịch vụ mới; không coi ledger local là hóa đơn. Native-result không chứa rawprofile/GPS/token/ảnh mặt. API/web200 giữ ở Dashboard với pill chuyến đang hoạt động; không push/merge, checkout D: không chạm. Các bằng chứng JSON và phạm vi tại tài liệu audit; §1–119 giữ nguyên.
+
+
+## 121. SAF-PLAN01 — checklist triển khai bổ sung (16/11/2026)
+
+Chủ dự án yêu cầu tiếp tục lập list cho hướng bản đồ/cộng đồng/camera đã thảo luận. ROAD_SAFETY_IMPLEMENTATION_CHECKLIST liên kết SAF-00/01, giữ ID cha, tách sửa lỗi QA hiện có khỏi tính năng mới. Thứ tự đề xuất: QA-LANG01 và thanh NAV-HUD01; data/cost/contract/pilot gate; matcher có mức chắc chắn, cảnh báo theo tuyến 1 km, biển/tốc độ/voice chung; làn/nhánh/cầu khi có nguồn. Giai đoạn sau là báo cáo cộng đồng có duyệt/TTL/thu hồi; CV/matching nâng cao/DR/FCD thuộc nghiên cứu riêng, phần cứng vẫn hoãn.
+
+Checklist có đầu ra/phụ thuộc, ma trận T01–T10 và lớp bằng chứng unit, Chrome Computer Use, pilot di chuyển thật, integrity/cost. Định nghĩa measured/estimated, unknown/conflict, hiệu lực/loại xe/tầng đường được giữ; không tự đặt schema/endpoint hoặc dùng số báo cáo để xác nhận quy định. Các feature mới chưa triển khai; T01–T10 NOT_RUN. Lượt tài liệu không phải yêu cầu chạy Chrome hoặc thu camera/GPS; không thay apps/runtime/key/DB/gói/cap HERE. Branch docs/road-safety-implementation-checklist, commit docs: plan road safety implementation steps; kiểm diff, liên kết, bảng và thuật ngữ trước commit. Không mượn root/Chrome PASS từng phần ở §120 để nghiệm thu phần mới; không merge/push, checkout D: không chạm. §1–120 giữ nguyên.
+
+
+## 122. QA-LANG01 — triển khai instruction Việt, gate native còn mở
+
+Chủ dự án yêu cầu bắt đầu checklist; đặc tả HERE_VIETNAMESE_INSTRUCTIONS trước code. Routing adapter/gateway dùng exact lang=vi, kiểm section language và instruction, trả lỗi503 có kiểm soát nếu thiếu chỉ dẫn Việt; không tạo câu đi thẳng khi nguồn thiếu thao tác rẽ. Không đổi mode/GPS/budget/DB hoặc dùng cloud dịch/TTS. Root cuối lint/build đạt, web326/backend357; Chrome29/29; probe HERE công cộng một route/bốn bước vi, đúng một NAV, tổng886→887 và NAV18→19, giữ cap1000/950/50. Các lỗi test harness Response/path và lint finally đã sửa trước gate cuối; không tính các lượt fail thành PASS.
+
+Native chưa đạt: helper replay có thể dựng tuyến nhưng thao tác bị tải lại/input và sau restart công cụ dừng vì URL-confidence; không dùng helper1/1 để nói người dùng đã kiểm hết. User báo black screen, probe bundle local thấy Unsupported HERE endpoint configuration do cấu hình build sai; fix bootstrap là prerequisite, chưa chuyển sang HUD. Giữ trạng thái QA-LANG01 implementing, lưu code theo commit đã định; không merge/push hoặc tuyên bố toàn suite regression đã xanh. Data21bảng/2keys khớp qua restart, rawGPS0; không lưu/mô tả lại mật khẩu user. §1–121 giữ nguyên.
+
+
+## 123. ENV-WEB02 — sửa bootstrap và hoàn tất gate native ngôn ngữ
+
+User báo đen /login và cho kiểm tài khoản thật. Đối chứng Chrome bắt Unsupported HERE endpoint configuration khi import trước React; agent build sai VITE_HERE_BASE_URL, không phải mật khẩu/HERE quota. Tool build-web.cjs cố định /here + API/WS loopback/placeholder, Chrome smoke trên chính dist trước nạp, không nới provider allowlist. Root lint/test/build đạt326/357, syntax/helper smoke đạt. Asset DHwLbD0z/hash tại MANAGED_LOCAL_WEB_BUILD. Login form native đã thấy sau activate đúng window; một ảnh ban đầu bị occlusion không dùng làm bằng chứng, đã reobserve ở foreground. Native owner reload/login thật, black screen hết. Test real login và11route chỉ đọc đạt13ghi nhận; block rasters riêng trong test đó, không claim mọi nút hoặc map đã đạt chỉ từ route-open.
+
+Native owner sau đó Dashboard→map HERE→Discover một lần→route một lần,2scooter routes4,1/4,2km,38chặng Việt; voice test local speaking→ready, start full map chờ GPS70m. Không ép gate hoặc thêm mẫu giả vào account. QA-LANG01 đạt có phạm vi ngôn ngữ desktop; chạy đường/loa/terrain vẫn NOT_RUN. HERE887→924/1000,NAV19→21/50,map868→903/950; giữ cap, không bật API mới hoặc trả phí. Fingerprint21bảng/2keys khớp, rawGPS0, dữ liệu owner không reset; giữ server chạy, không merge/push. §1–122 là lịch sử trước fix, không sửa lại thành đã đạt ở thời điểm đó.
+
+## 124. NAV-HUD01 — thanh chỉ dẫn và kiểm GPS/zoom local
+
+Spec JOURNEY_GUIDANCE_HUD trước code; presenter dùng cùng bước/tiến độ với summary, arrow từ action/direction có cấu trúc, bước kế tiếp khi gap0–150m, không tạo dữ liệu lane/biển. Header full phía trên, voice cạnh riêng; waiting/off-route không giữ mũi tên/met cũ, arrival không tự kết thúc trip, mini/PiP dùng summary gọn. Kiểm phát hiện landscape câu dài đụng nút kết thúc do block/clamp, native110% chữ phụ khó đọc; đã sửa và kiểm lại sau chỉnh cuối.
+
+Root lint/test/build exit0,web339/backend357; Chrome38/38 cuối,0retry; native fixture có banner kiểm110m→20m→90m, stale/voice/details/menu/mini/return và zoom110%. Không cộng helper đóng cửa sổ thành test sản phẩm hoặc xóa lịch sử35/36. Native owner một route HERE scooter với2alternatives, start header chờ76m đúng gate; finalfont kiểm QA/artifact, giữ tuyến RAM owner. GPS laptop không được ép thành5m hoặc coi đủ quyền là đủ độ chính xác; Windows chưa liệt kê thiết bị GPS/GNSS. Physical movement/biển1km/lane/terrain giữ NOT_RUN, audit rộng80lỗi chưa được sửa hết.
+
+Web final asset UkyE-E8H/hash trong báo cáo, managed artifact smoke0errors/0external requests; API/gateway không restart. Fingerprint21bảng/2keys khớp, ledger931/1000,NAV22/50,map909/950; không nâng/reset hoặc thêm dịch vụ/billing, fixture cuối không thêm request. Không ghi ảnh mặt/raw GPS owner/credentials vào evidence, không thay checkout D:, không merge/push. §1–123 giữ nguyên.
+
+## 125. QA-SAF02 — kiểm lại9mục và ghi phương án GPS làm sau
+
+User yêu cầu chạy mẫu lại checklist và kiểm cả biển/giới hạn khu vực. MOBILE_GPS_TEST_LATER ghi quyết định laptop UI/điện thoại ngoài trời qua HTTPS, chưa mở mạng hoặc thu camera mới. ROAD_SAFETY_RECHECK_20261116 ghi root339/357,lint/build0; Chrome112/120,8lỗi analytics gồm6allowlist request cũ và2mini chặn thao tác. Không sửa app/test để đổi kết quả trong audit.
+
+Native17/11 có nhãn tổng hợp kiểm timeout→resume→110m→20m→90m, voice/menu/profile/password/collapse/bubble/full giữ route; mini che card và field/button là FAIL thực. Không nhập mật khẩu. Runtime khởi động lại với ledger931/NAV22/map909 và fingerprint21bảng/2keys khớp; không thêm dịch vụ HERE. Biển1km/giới hạn hiện tại-sắp tới/khu vực/lane/cộng đồng còn chưa có trong app; Unity25–120m và mesh/devicelab không thay các feature đó. Source capability/license được ghi có giới hạn; pilot công cộng mới là ứng viên chưa khảo sát. Chủ dự án hỏi rõ feature chưa làm nên đã đính chính, không nhận số112/120 là kiểm biển báo thành công. Không merge/push, không đổi checkout D:; §1–124 giữ nguyên.
+
+## 126. SAF-AHEAD01 — engine và preview tiếp cận biển mẫu
+
+Contract trước code cho engine thuần/source interface/catalog gắn đúng route/điều kiện áp dụng/giới hạn current-upcoming; mode live không nhận fixture. Preview QA tách entry mặc định, không dùng HERE/camera/GPS/account thật. Root lint/test/build exit0,web370/backend357,31unit mới và12Chrome cuối; cùng12ca trên artifact5198 đạt. Native quan sát1001→1000, ba biển780/840/900, qua40 thành current40 và upcoming30, lọc chiều/tầng/xe. Sửa kéo giãn layout và caption unknown sau quan sát, kiểm lại sau chỉnh cuối; hai warning Fast Refresh QA mới được ghi rõ. ROAD_SAFETY_SAMPLE_VERIFICATION lưu giới hạn và evidence; kết quả không thay8lỗi audit hoặc nghiệm thu LiveMap/camera/voice/pilot. Ledger931/NAV22/map909 và fingerprint21bảng/2keys giữ nguyên; không merge/push hoặc đổi checkout D:. §1–125 là lịch sử trước bước này.
+
+## 127. SAF-DATA02 — đối chiếu nguồn biển báo
+
+User gửi ba phương án Mapillary/Overpass/Vietmap và yêu cầu tìm hiểu thêm. ROAD_SAFETY_SOURCE_EVALUATION đối chiếu nguồn chính thức17/11: Mapillary FAQ ghi miễn phí nhưng ToU/API FAQ yêu cầu đăng nhập qua web tool, quyền cache/phân phối/kết hợp và coverage pilot chưa chốt; OSM ODbL và public Overpass có giới hạn, cần cả geometry/semantics way/area và chuẩn hóa hướng mặt biển; Vietmap Route sign là maneuver, Driving Alert Off mặc định Trial, không bật vì ràng buộc free. Đề xuất giữ HERE, chỉ nhập ứng viên rồi đối chứng/duyệt qua source interface, không nhận bearing30° là đủ nhận làn hay hứa port TS nguyên bản sang Flutter. Checklist ghi gate quyền/hiệu lực/pilot/tích hợp và replay/thực địa; chưa tự đặt schema/endpoint, không gọi data API/tạo token/nâng gói hoặc đổi runtime. Docs-only kiểm diff/liên kết/thuật ngữ; không mượn test SAF-AHEAD01 để công nhận real source. §1–126 giữ nguyên.
+
+## 128. SAF-DATA03 — nhập ứng viên, replay và source failure
+
+User đồng ý đề xuất và yêu cầu thử/đổi cách nếu không đạt. Contract trước code cho OSM/Mapillary candidate riêng, không promote catalog, normalize units/geometry/hướng và bounds. OSM metadata edit không phải survey, observedAt=null; browser snapshot same-origin/SHA256/deadline10s, không polling. Preview thêm replay50km/h/pause/reset/hidden. Ba đường POST tới hai public hosts/transport đều timeout35s, web GET inaccessible; không có snapshot/coverage thật, đổi sang đầu vào snapshot local để tách dependency, không sang paid/token demo. Root cuối396/357,lint/build0,26unit mới/18Chrome; native user-resumed kiểm replay1001→888/pause806/reset1200/current40-30/cụm780-840-900/source-error-retry. Lượt15/17 lỗi test interception/assertion được giữ lịch sử, không coi là PASS; metadata/deadline bổ sung đã kiểm root/Chrome cuối, không nhận native đã kiểm response treo. ROAD_SAFETY_IMPORT_VERIFICATION ghi limits; ledger931/NAV22/map909 và21bảng/2keys giữ nguyên, owner5173/D: không thay, không merge/push. §1–127 giữ nguyên.
+
+## 129. SAF-VOICE01 — lọc biển, TTS cục bộ và năm ca Computer Use
+
+User cung cấp input/policy/câu đọc và yêu cầu native5/5 trong cùng lượt; TRAFFIC_SIGN_VOICE_CONTRACT được viết trước code. Đối chiếu phụ lục QCVN chính thức403trang/ba trang render;68mapping tường minh +P127 động,không wildcard sai biến thể. Đã ghi rõ ngoại lệ dưới15km/h chỉ giữ no-entry/matching-turn,câu user ngắn ưu tiên hơn target8–15từ,W225 không tự chứng minh trường học. Filter/cache45giây/RAM/ack tại onstart; shared arbiter thêm sign urgent/normal và callbacks,hủy/expiry/replacement;localService Vietnamese,không cloud.
+
+Root lint/test/build exit0,web430/backend357,34unit mới;Chrome simulator6/6 cuối và3/3voice chỉ đường hồi quy,0skip/retry. Lỗi fixture/locator các lượt trước giữ trong verification. Native lượtA thao tácTC5 sau186giây nênFAIL đúng;không nới45giây. Sau pause/resume,lượtB từTC1 đếnTC5 không reset/sửa code,Microsoft An thật:TC1silent,TC2beginner,TC3xi-nhan,TC4hai câu,TC5cooldown sau một giây. Chrome báo3start/3end/0error và5/5PASS;không nhận đã đo âm học loa/micro. TRAFFIC_SIGN_VOICE_VERIFICATION ghi timestamp,câu đọc,evidence và giới hạn.
+
+Simulator riêng5199,không thêm QA menu vào account,không HERE/data/camera/GPS. Ledger931/NAV22/map909 giữ nguyên;integrity21bảng/protectedKeys khớp,checkoutD: không thay. Chưa nối real source/LiveMap,hành trình thật/camera/coverage và các ô checklist tích hợp vẫn mở;không nâng fixture thành catalog verified. Không merge/push. §1–128 giữ nguyên.
+
+## 130. SAF-VOICE02 — tích hợp LiveMap, nguồn và công tắc an toàn
+
+User yêu cầu tích hợp vào dự án và kiểm hoạt động. JOURNEY_SIGN_INTEGRATION trước code;context/source interface mặc định unavailable,kiểm route/shape/xe/chiều/tầng/progress/hiệu lực trước HUD/voice,không bịa link/layer từ HERE. LiveMap thêm current/upcoming/card/danh sách;một arbiter dùng chung,công tắc an toàn độc lập nav,mode/preference user-scoped,không mã/GPS/log vào storage. Module thêm valid-context/prefix cho biển phía trước;đổi tuyến/hidden/end/hết điều kiện hủy lời,cache45giây theo chuyến giữ qua mini.
+
+Sửa active-limit tại0m bị đọc thành phía trước và layout ngang che HUD;thêm gate QA trước giả GPS,không đưa preview vào main build. Root438/357,lint/build0 sau xử lý lượt song song thiếu tài nguyên;Chrome59/59,15integration sau guard và1artifact5173. Native tìm/chọn/tính/start,1001→1000m,current60/upcoming50,real TTS start/end/cooldown,mute/terrain/sai tầng đạt có phạm vi;không đo âm học hoặc chạy đường. Hết thời gian helper/geometry popup là vấn đề harness được ghi riêng,không tính PASS sản phẩm.
+
+Managed build/bootstrap và nạp local asset DGLe6a6P/hash tại JOURNEY_SIGN_VERIFICATION,backup trước nạp;không QA data/private key trong bundle. Owner API/HERE được chặn hoặc fixture trong artifact smoke;fingerprint21bảng/protectedKeys vàledger931/NAV22/map909 giữ nguyên. Chưa có catalog thật/matcher được duyệt hoặc camera,main hiển thị unknown đúng;không nhận đã nghiệm thu biển ngoài đường. Không merge/push,checkoutD: giữ nguyên. §1–129 giữ lịch sử.

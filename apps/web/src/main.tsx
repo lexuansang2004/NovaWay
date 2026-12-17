@@ -7,6 +7,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import './index.css'
 import App from './App.tsx'
+import { DocumentLanguage } from '@/contexts/locale'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
         <TooltipProvider>
           <AuthProvider>
             <ErrorBoundary>
+              <DocumentLanguage />
               <App />
             </ErrorBoundary>
           </AuthProvider>

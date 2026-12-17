@@ -83,7 +83,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     items: [
       {
         id: 'H-12',
-        text: 'Trang Vị trí trực tiếp chỉ dùng để xem chuyến đi đang diễn ra. Trang web không có nút bắt đầu hay kết thúc chuyến đi; việc bắt đầu và kết thúc chuyến đi thuộc ứng dụng NovaWay trên điện thoại.',
+        text: 'Trang Chuyến đi hiển thị chuyến đi đang diễn ra và có bước chuẩn bị khi bạn chọn “Bắt đầu”. Nếu đã đăng ký xe, trang tự yêu cầu vị trí thiết bị. Chuyến đi chưa thể bắt đầu khi chưa có dịch vụ đối chiếu khuôn mặt tài xế đã đăng ký. Với chuyến đang hoạt động, chọn “Kết thúc chuyến đi”, rồi “Xác nhận kết thúc”; trang chỉ báo thành công sau khi máy chủ xác nhận hoặc được kiểm tra lại.',
       },
       {
         id: 'H-13',
@@ -95,14 +95,14 @@ export const HELP_SECTIONS: HelpSection[] = [
       },
       {
         id: 'H-15',
-        text: 'Nếu trang báo “Chưa có chuyến đi nào đang diễn ra”, có thể chưa có chuyến nào đang chạy, chuyến đã bắt đầu nhưng vị trí chưa được gửi tới, hoặc trang chưa tải được dữ liệu chuyến đi. Thông báo này không chắc chắn rằng không có chuyến đi.',
+        text: 'Trang phân biệt chưa có chuyến đi, đang kiểm tra trạng thái, lỗi kiểm tra và chuyến đang chạy nhưng chưa có vị trí. Khi chưa kiểm tra được trạng thái, không coi đó là bằng chứng chuyến đi đã kết thúc.',
       },
       {
         id: 'H-16',
         text: 'Nếu thấy “Mất kết nối trực tiếp — đang thử kết nối lại...” hoặc “Không kết nối được máy chủ — đang thử lại...”, vị trí trên bản đồ có thể chưa phải mới nhất trong lúc trang tự kết nối lại.',
       },
     ],
-    link: { to: '/start-trip', label: 'Mở Vị trí trực tiếp' },
+    link: { to: '/start-trip', label: 'Mở Chuyến đi' },
   },
   {
     id: 'lich-su',

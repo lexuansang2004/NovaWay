@@ -1,0 +1,810 @@
+{
+  "fixtureVersion": 1,
+  "policyVersion": "rdr-03a-simulation-v1",
+  "baseline": "bb2dbee738c8804b0ef6d752effb76969cb49c92",
+  "provenance": "synthetic-test-fixture",
+  "coordinateSystem": "WGS84 latitude/longitude degrees",
+  "speedUnit": "km/h",
+  "distanceUnit": "m",
+  "headingUnit": "degrees clockwise from true north",
+  "timeUnit": "simulation ms",
+  "nonFiniteNumberEncoding": "A single $number key wraps NaN, Infinity or -Infinity.",
+  "cases": [
+    {
+      "id": "band-0", "operation": "speedPolicy",
+      "args": [0,360],
+      "expected": {"effectiveSpeedKmh":0,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50}
+    },
+    {
+      "id": "band-39.99", "operation": "speedPolicy",
+      "args": [39.99,360],
+      "expected": {"effectiveSpeedKmh":39.99,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50}
+    },
+    {
+      "id": "band-40", "operation": "speedPolicy",
+      "args": [40,360],
+      "expected": {"effectiveSpeedKmh":40,"totalFovDeg":30,"visualThresholdM":150,"voiceThresholdM":80}
+    },
+    {
+      "id": "band-59.99", "operation": "speedPolicy",
+      "args": [59.99,360],
+      "expected": {"effectiveSpeedKmh":59.99,"totalFovDeg":30,"visualThresholdM":150,"voiceThresholdM":80}
+    },
+    {
+      "id": "band-60", "operation": "speedPolicy",
+      "args": [60,360],
+      "expected": {"effectiveSpeedKmh":60,"totalFovDeg":30,"visualThresholdM":250,"voiceThresholdM":120}
+    },
+    {
+      "id": "band-60.01", "operation": "speedPolicy",
+      "args": [60.01,360],
+      "expected": {"effectiveSpeedKmh":60.01,"totalFovDeg":20,"visualThresholdM":250,"voiceThresholdM":120}
+    },
+    {
+      "id": "band-80", "operation": "speedPolicy",
+      "args": [80,360],
+      "expected": {"effectiveSpeedKmh":80,"totalFovDeg":20,"visualThresholdM":250,"voiceThresholdM":120}
+    },
+    {
+      "id": "band-80.01", "operation": "speedPolicy",
+      "args": [80.01,360],
+      "expected": {"effectiveSpeedKmh":80.01,"totalFovDeg":15,"visualThresholdM":450,"voiceThresholdM":200}
+    },
+    {
+      "id": "band-360", "operation": "speedPolicy",
+      "args": [360,360],
+      "expected": {"effectiveSpeedKmh":360,"totalFovDeg":15,"visualThresholdM":450,"voiceThresholdM":200}
+    },
+    {
+      "id": "speed-policy-null", "operation": "speedPolicy",
+      "args": [null,360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-string", "operation": "speedPolicy",
+      "args": ["60",360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-negative", "operation": "speedPolicy",
+      "args": [-1,360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-nan", "operation": "speedPolicy",
+      "args": [{"$number":"NaN"},360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-infinity", "operation": "speedPolicy",
+      "args": [{"$number":"Infinity"},360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-over-max", "operation": "speedPolicy",
+      "args": [360.001,360],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-zero-max", "operation": "speedPolicy",
+      "args": [35,0],
+      "expected": null
+    },
+    {
+      "id": "speed-policy-infinite-max", "operation": "speedPolicy",
+      "args": [35,{"$number":"Infinity"}],
+      "expected": null
+    },
+    {
+      "id": "distance-coincident", "operation": "distance",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": 0
+    },
+    {
+      "id": "bearing-coincident", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "distance-quarter-earth", "operation": "distance",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":90}],
+      "expected": 10007543.398010284
+    },
+    {
+      "id": "bearing-quarter-earth", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":90}],
+      "expected": 90
+    },
+    {
+      "id": "distance-near-dateline", "operation": "distance",
+      "args": [{"latitude":0,"longitude":179.999},{"latitude":0,"longitude":-179.999}],
+      "expected": 222.3898532929275
+    },
+    {
+      "id": "bearing-near-dateline", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":179.999},{"latitude":0,"longitude":-179.999}],
+      "expected": 90
+    },
+    {
+      "id": "distance-near-dateline-reversed", "operation": "distance",
+      "args": [{"latitude":0,"longitude":-179.999},{"latitude":0,"longitude":179.999}],
+      "expected": 222.3898532929275
+    },
+    {
+      "id": "bearing-near-dateline-reversed", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":-179.999},{"latitude":0,"longitude":179.999}],
+      "expected": 270
+    },
+    {
+      "id": "distance-near-southern-hemisphere", "operation": "distance",
+      "args": [{"latitude":-10,"longitude":-20},{"latitude":-10,"longitude":-19.999}],
+      "expected": 109.5056258552771
+    },
+    {
+      "id": "bearing-near-southern-hemisphere", "operation": "bearing",
+      "args": [{"latitude":-10,"longitude":-20},{"latitude":-10,"longitude":-19.999}],
+      "expected": 90.00008682411669
+    },
+    {
+      "id": "distance-antipodal", "operation": "distance",
+      "args": [{"latitude":45,"longitude":0},{"latitude":-45,"longitude":180}],
+      "expected": 20015086.79602057
+    },
+    {
+      "id": "bearing-antipodal", "operation": "bearing",
+      "args": [{"latitude":45,"longitude":0},{"latitude":-45,"longitude":180}],
+      "expected": null
+    },
+    {
+      "id": "distance-same-place-dateline", "operation": "distance",
+      "args": [{"latitude":0,"longitude":-180},{"latitude":0,"longitude":180}],
+      "expected": 1.5604449514735575e-9
+    },
+    {
+      "id": "bearing-same-place-dateline", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":-180},{"latitude":0,"longitude":180}],
+      "expected": null
+    },
+    {
+      "id": "distance-polar-origin", "operation": "distance",
+      "args": [{"latitude":90,"longitude":20},{"latitude":89,"longitude":20}],
+      "expected": 111194.92664455874
+    },
+    {
+      "id": "bearing-polar-origin", "operation": "bearing",
+      "args": [{"latitude":90,"longitude":20},{"latitude":89,"longitude":20}],
+      "expected": null
+    },
+    {
+      "id": "distance-invalid-latitude", "operation": "distance",
+      "args": [{"latitude":91,"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "bearing-invalid-latitude", "operation": "bearing",
+      "args": [{"latitude":91,"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "distance-invalid-longitude", "operation": "distance",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":-181}],
+      "expected": null
+    },
+    {
+      "id": "bearing-invalid-longitude", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":-181}],
+      "expected": null
+    },
+    {
+      "id": "distance-nan-latitude", "operation": "distance",
+      "args": [{"latitude":{"$number":"NaN"},"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "bearing-nan-latitude", "operation": "bearing",
+      "args": [{"latitude":{"$number":"NaN"},"longitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "distance-infinite-longitude", "operation": "distance",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":{"$number":"Infinity"}}],
+      "expected": null
+    },
+    {
+      "id": "bearing-infinite-longitude", "operation": "bearing",
+      "args": [{"latitude":0,"longitude":0},{"latitude":0,"longitude":{"$number":"Infinity"}}],
+      "expected": null
+    },
+    {
+      "id": "distance-invalid-map", "operation": "distance",
+      "args": [[],{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "bearing-invalid-map", "operation": "bearing",
+      "args": [[],{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "distance-missing-coordinate", "operation": "distance",
+      "args": [{"latitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "bearing-missing-coordinate", "operation": "bearing",
+      "args": [{"latitude":0},{"latitude":0,"longitude":0}],
+      "expected": null
+    },
+    {
+      "id": "angle-north", "operation": "angle",
+      "args": [0,0],
+      "expected": 0
+    },
+    {
+      "id": "angle-wrap", "operation": "angle",
+      "args": [359,1],
+      "expected": 2
+    },
+    {
+      "id": "angle-reverse-wrap", "operation": "angle",
+      "args": [1,359],
+      "expected": 2
+    },
+    {
+      "id": "angle-359-vs-0", "operation": "angle",
+      "args": [359,0],
+      "expected": 1
+    },
+    {
+      "id": "angle-opposed", "operation": "angle",
+      "args": [90,270],
+      "expected": 180
+    },
+    {
+      "id": "angle-out-of-domain", "operation": "angle",
+      "args": [360,0],
+      "expected": null
+    },
+    {
+      "id": "angle-negative", "operation": "angle",
+      "args": [-1,0],
+      "expected": null
+    },
+    {
+      "id": "angle-non-finite", "operation": "angle",
+      "args": [0,{"$number":"-Infinity"}],
+      "expected": null
+    },
+    {
+      "id": "boundaries-0", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":0,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00021716949132209682,"longitude":0.000058190389828847144},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913241281,"longitude":0.00005819038982126649},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913236203,"longitude":0.000058190389823161656},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0004496608029593653,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0004496608074559733,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00044966082094579735,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0008993216059187306,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0008993216104153386,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0008993216239051626,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":0,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":15.000000001999979,"angularDifferenceDeg":15.000000001999979,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"fov-edge","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15,"angularDifferenceDeg":15,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"fov-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15.000000000499995,"angularDifferenceDeg":15.000000000499995,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":100.000002,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"visual-edge","type":"STATIC_OBSTACLE","geographicDistanceM":100,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"visual-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":100.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":50.000001999999995,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-edge","type":"STATIC_OBSTACLE","geographicDistanceM":50,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"voice-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":50.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "boundaries-40", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":40,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00021716949132209682,"longitude":0.000058190389828847144},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913241281,"longitude":0.00005819038982126649},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913236203,"longitude":0.000058190389823161656},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0007194572847349845,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0007194572892315924,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0007194573027214165,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0013489824088780957,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0013489824133747037,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.001348982426864528,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":40,"totalFovDeg":30,"visualThresholdM":150,"voiceThresholdM":80,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":15.000000001999979,"angularDifferenceDeg":15.000000001999979,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"fov-edge","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15,"angularDifferenceDeg":15,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"fov-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15.000000000499995,"angularDifferenceDeg":15.000000000499995,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":150.000002,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"visual-edge","type":"STATIC_OBSTACLE","geographicDistanceM":149.99999999999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"visual-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":150.00000049999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":80.000002,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-edge","type":"STATIC_OBSTACLE","geographicDistanceM":80,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"voice-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":80.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "boundaries-60", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":60,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00021716949132209682,"longitude":0.000058190389828847144},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913241281,"longitude":0.00005819038982126649},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0002171694913236203,"longitude":0.000058190389823161656},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859271024767,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859315990846,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859450889087,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.002248304014796826,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0022483040192934345,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0022483040327832583,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":60,"totalFovDeg":30,"visualThresholdM":250,"voiceThresholdM":120,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":15.000000001999979,"angularDifferenceDeg":15.000000001999979,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"fov-edge","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15,"angularDifferenceDeg":15,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"fov-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":15.000000000499995,"angularDifferenceDeg":15.000000000499995,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":250.00000199999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"visual-edge","type":"STATIC_OBSTACLE","geographicDistanceM":249.99999999999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"visual-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":250.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":120.00000200000001,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-edge","type":"STATIC_OBSTACLE","geographicDistanceM":120,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"voice-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":120.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "boundaries-60.01", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":60.01,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00022141472248865895,"longitude":0.00003904138950899439},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0002214147224900217,"longitude":0.00003904138950126555},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.000221414722489681,"longitude":0.00003904138950319777},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859271024767,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859315990846,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0010791859450889087,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.002248304014796826,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0022483040192934345,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0022483040327832583,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":60.01,"totalFovDeg":20,"visualThresholdM":250,"voiceThresholdM":120,"halfFovDeg":10,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":10.000000001999979,"angularDifferenceDeg":10.000000001999979,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"fov-edge","type":"STATIC_OBSTACLE","geographicDistanceM":24.99999999999999,"bearingDeg":10,"angularDifferenceDeg":10,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"fov-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":10.000000000499995,"angularDifferenceDeg":10.000000000499995,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":250.00000199999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"visual-edge","type":"STATIC_OBSTACLE","geographicDistanceM":249.99999999999997,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"visual-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":250.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":120.00000200000001,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-edge","type":"STATIC_OBSTACLE","geographicDistanceM":120,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"voice-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":120.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "boundaries-80.01", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":80.01,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00022290694622660796,"longitude":0.00002934625620837741},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0002229069462276323,"longitude":0.000029346256200596484},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"fov-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.00022290694622737625,"longitude":0.000029346256202541716},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0017986432118374611,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0017986432163340689,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0017986432298238931,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.004046947226634287,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.004046947231130895,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.004046947244620719,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":80.01,"totalFovDeg":15,"visualThresholdM":450,"voiceThresholdM":200,"halfFovDeg":7.5,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"fov-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":7.500000001999979,"angularDifferenceDeg":7.500000001999979,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"fov-edge","type":"STATIC_OBSTACLE","geographicDistanceM":24.99999999999999,"bearingDeg":7.5,"angularDifferenceDeg":7.5,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"fov-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":7.500000000499995,"angularDifferenceDeg":7.500000000499995,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"visual-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":450.0000019999999,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"visual-edge","type":"STATIC_OBSTACLE","geographicDistanceM":450,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"visual-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":450.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":200.000002,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"voice-edge","type":"STATIC_OBSTACLE","geographicDistanceM":200,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"voice-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":200.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "independent-range", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":70,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"range-edge","type":"STATIC_OBSTACLE","position":{"latitude":0.0006295251241431113,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"range-inside-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0006295251286397195,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"range-beyond-epsilon","type":"STATIC_OBSTACLE","position":{"latitude":0.0006295251421295434,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":70,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"range-beyond-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":70.000002,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":false,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_DETECTION_RANGE"},
+        {"entityId":"range-edge","type":"STATIC_OBSTACLE","geographicDistanceM":69.99999999999999,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"range-inside-epsilon","type":"STATIC_OBSTACLE","geographicDistanceM":70.0000005,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null}
+      ]}
+    },
+    {
+      "id": "evaluate-near-dateline", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":179.999},"speedKmh":60,"heading":{"degrees":90,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"over-date-line","type":"STATIC_OBSTACLE","position":{"latitude":0,"longitude":-179.999},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":60,"totalFovDeg":30,"visualThresholdM":250,"voiceThresholdM":120,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"over-date-line","type":"STATIC_OBSTACLE","geographicDistanceM":222.3898532929275,"bearingDeg":90,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null}
+      ]}
+    },
+    {
+      "id": "heading-359-wrap-and-rear", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":359,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"east-of-north","type":"STATIC_OBSTACLE","position":{"latitude":0.00022479615872054664,"longitude":0.0000039238315461011835},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"behind","type":"STATIC_OBSTACLE","position":{"latitude":-0.00022479615872054664,"longitude":0.000003923831546101167},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"north","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"behind","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":179,"angularDifferenceDeg":180,"insideFov":false,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_FOV"},
+        {"entityId":"east-of-north","type":"STATIC_OBSTACLE","geographicDistanceM":24.999999999999996,"bearingDeg":1,"angularDifferenceDeg":2,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"north","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":1,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "geometry-only-and-types", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"z-dynamic","type":"DYNAMIC_OBJECT","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"a-sign","type":"TRAFFIC_SIGN","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"b-road-hazard","type":"ROAD_HAZARD","position":{"latitude":0.0005845590438471749,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"a-static","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"coincident","type":"STATIC_OBSTACLE","position":{"latitude":0,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"out-of-visual","type":"STATIC_OBSTACLE","position":{"latitude":0.0008993305991347898,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"a-sign","type":"TRAFFIC_SIGN","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"TRAFFIC_SIGN_GEOMETRY_ONLY"},
+        {"entityId":"a-static","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"b-road-hazard","type":"ROAD_HAZARD","geographicDistanceM":65,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":false,"warning":"VISUAL","reason":null},
+        {"entityId":"coincident","type":"STATIC_OBSTACLE","geographicDistanceM":0,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"BEARING_UNDEFINED"},
+        {"entityId":"out-of-visual","type":"STATIC_OBSTACLE","geographicDistanceM":100.001,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"OUTSIDE_WARNING_THRESHOLD"},
+        {"entityId":"z-dynamic","type":"DYNAMIC_OBJECT","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "empty-entities", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+
+      ]}
+    },
+    {
+      "id": "speed-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-null", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":null,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-string", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":"35","heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-negative", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":-1,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-nan", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":{"$number":"NaN"},"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-infinite", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":{"$number":"Infinity"},"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_SPEED"}
+      ]}
+    },
+    {
+      "id": "speed-above-policy", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":360.001,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"SPEED_OUT_OF_POLICY_RANGE","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"SPEED_OUT_OF_POLICY_RANGE"}
+      ]}
+    },
+    {
+      "id": "heading-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"HEADING_UNAVAILABLE","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"HEADING_UNAVAILABLE"}
+      ]}
+    },
+    {
+      "id": "heading-degrees-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"HEADING_UNAVAILABLE","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"HEADING_UNAVAILABLE"}
+      ]}
+    },
+    {
+      "id": "heading-360", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":360,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_HEADING","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_HEADING"}
+      ]}
+    },
+    {
+      "id": "heading-nan", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":{"$number":"NaN"},"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_HEADING","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_HEADING"}
+      ]}
+    },
+    {
+      "id": "heading-unavailable", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"unavailable"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"HEADING_UNAVAILABLE","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"HEADING_UNAVAILABLE"}
+      ]}
+    },
+    {
+      "id": "heading-quality-unknown", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"unknown"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"HEADING_QUALITY_INSUFFICIENT","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"HEADING_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "heading-quality-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_HEADING_METADATA","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_HEADING_METADATA"}
+      ]}
+    },
+    {
+      "id": "heading-timestamp-mismatch", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":99999,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"HEADING_SAMPLE_MISMATCH","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"HEADING_SAMPLE_MISMATCH"}
+      ]}
+    },
+    {
+      "id": "heading-stale", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":84999,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"STALE_HEADING","severity":"insufficient"},{"code":"HEADING_SAMPLE_MISMATCH","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"STALE_HEADING"}
+      ]}
+    },
+    {
+      "id": "heading-future", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":101001,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_HEADING_METADATA","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_HEADING_METADATA"}
+      ]}
+    },
+    {
+      "id": "position-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_VEHICLE_POSITION","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_VEHICLE_POSITION"}
+      ]}
+    },
+    {
+      "id": "position-latitude-too-large", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":90.001,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_VEHICLE_POSITION","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_VEHICLE_POSITION"}
+      ]}
+    },
+    {
+      "id": "position-quality-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_POSITION_QUALITY","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_POSITION_QUALITY"}
+      ]}
+    },
+    {
+      "id": "position-accuracy-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation"}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_POSITION_QUALITY","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_POSITION_QUALITY"}
+      ]}
+    },
+    {
+      "id": "position-accuracy-too-large", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":50.01}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"POSITION_QUALITY_INSUFFICIENT","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"POSITION_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "position-unknown-source", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"unknown","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"POSITION_QUALITY_INSUFFICIENT","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"POSITION_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "gps-only-with-no-entities", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"geolocation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"geolocation","status":"simulation","accuracyM":5}},"entities":[]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"POSITION_QUALITY_INSUFFICIENT","severity":"insufficient"},{"code":"HEADING_QUALITY_INSUFFICIENT","severity":"insufficient"}]},"quality":"insufficient","entities":[
+
+      ]}
+    },
+    {
+      "id": "stale-position", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":84999,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"STALE_POSITION","severity":"insufficient"},{"code":"HEADING_SAMPLE_MISMATCH","severity":"insufficient"}]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"STALE_POSITION"}
+      ]}
+    },
+    {
+      "id": "position-time-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_VEHICLE_TIMESTAMP","severity":"invalid"},{"code":"HEADING_SAMPLE_MISMATCH","severity":"insufficient"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_VEHICLE_TIMESTAMP"}
+      ]}
+    },
+    {
+      "id": "position-time-future", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":101001,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_VEHICLE_TIMESTAMP","severity":"invalid"},{"code":"HEADING_SAMPLE_MISMATCH","severity":"insufficient"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_VEHICLE_TIMESTAMP"}
+      ]}
+    },
+    {
+      "id": "time-infinite", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":{"$number":"Infinity"},"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":null,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_TIME","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_TIME"}
+      ]}
+    },
+    {
+      "id": "policy-invalid", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":-1,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":null,"evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_POLICY","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_POLICY"}
+      ]}
+    },
+    {
+      "id": "policy-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":null,"evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_POLICY","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_POLICY"}
+      ]}
+    },
+    {
+      "id": "scope-non-simulation", "operation": "evaluate",
+      "args": [{"scope":"live","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"UNSUPPORTED_SCOPE","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"UNSUPPORTED_SCOPE"}
+      ]}
+    },
+    {
+      "id": "scope-unknown", "operation": "evaluate",
+      "args": [{"scope":"unknown","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"UNSUPPORTED_SCOPE","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"UNSUPPORTED_SCOPE"}
+      ]}
+    },
+    {
+      "id": "scope-missing", "operation": "evaluate",
+      "args": [{"nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"UNSUPPORTED_SCOPE","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"UNSUPPORTED_SCOPE"}
+      ]}
+    },
+    {
+      "id": "entities-not-array", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":{}}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":false,"issues":[{"code":"INVALID_ENTITIES","severity":"invalid"}]},"quality":"invalid","entities":[
+
+      ]}
+    },
+    {
+      "id": "entity-identity-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":null,"type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-blank-identifier", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":" ﻿","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":null,"type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-type-unknown", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"OTHER","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":null,"geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-position-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_POSITION"}
+      ]}
+    },
+    {
+      "id": "entity-invalid-longitude", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":181},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_POSITION"}
+      ]}
+    },
+    {
+      "id": "entity-coordinate-infinite", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":{"$number":"-Infinity"}},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_POSITION"}
+      ]}
+    },
+    {
+      "id": "entity-observed-at-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-stale", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":39999,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"STALE_ENTITY"}
+      ]}
+    },
+    {
+      "id": "entity-future", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":101001,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-source-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-unknown-source-claims-quality", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"unknown","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"ENTITY_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "entity-external-source-claims-quality", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"external","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"ENTITY_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "entity-invalid-source", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"live","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "entity-quality-unknown", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"unknown"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"ENTITY_QUALITY_INSUFFICIENT"}
+      ]}
+    },
+    {
+      "id": "entity-quality-missing", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"}
+      ]}
+    },
+    {
+      "id": "multi-error-order", "operation": "evaluate",
+      "args": [{"scope":"live","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":null,"speedKmh":"invalid","heading":{"degrees":-1,"source":"simulation","timestamp":100000,"quality":"other"},"timestamp":101001,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":-1}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"UNAVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"UNSUPPORTED_SCOPE","severity":"invalid"},{"code":"INVALID_VEHICLE_POSITION","severity":"invalid"},{"code":"INVALID_VEHICLE_TIMESTAMP","severity":"invalid"},{"code":"INVALID_POSITION_QUALITY","severity":"invalid"},{"code":"INVALID_HEADING","severity":"invalid"},{"code":"INVALID_HEADING_METADATA","severity":"invalid"},{"code":"INVALID_SPEED","severity":"invalid"}]},"quality":"invalid","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"UNSUPPORTED_SCOPE"}
+      ]}
+    },
+    {
+      "id": "timestamp-inclusive-max-age", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":85000,"quality":"simulation"},"timestamp":85000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":40000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "timestamp-inclusive-max-future", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":101000,"quality":"simulation"},"timestamp":101000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"obstacle","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":101000,"quality":"simulation"}]}],
+      "expected": {"status":"AVAILABLE","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"simulation","entities":[
+        {"entityId":"obstacle","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "null-input", "operation": "evaluate",
+      "args": [null],
+      "expected": {"status":"UNAVAILABLE","policyVersion":null,"evaluatedAtMs":null,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_INPUT","severity":"invalid"},{"code":"UNSUPPORTED_SCOPE","severity":"invalid"},{"code":"INVALID_POLICY","severity":"invalid"},{"code":"INVALID_TIME","severity":"invalid"},{"code":"INVALID_ENTITIES","severity":"invalid"},{"code":"INVALID_VEHICLE_POSITION","severity":"invalid"}]},"quality":"invalid","entities":[
+
+      ]}
+    },
+    {
+      "id": "array-input", "operation": "evaluate",
+      "args": [[]],
+      "expected": {"status":"UNAVAILABLE","policyVersion":null,"evaluatedAtMs":null,"configuration":null,"inputValidation":{"valid":false,"issues":[{"code":"INVALID_INPUT","severity":"invalid"},{"code":"UNSUPPORTED_SCOPE","severity":"invalid"},{"code":"INVALID_POLICY","severity":"invalid"},{"code":"INVALID_TIME","severity":"invalid"},{"code":"INVALID_ENTITIES","severity":"invalid"},{"code":"INVALID_VEHICLE_POSITION","severity":"invalid"}]},"quality":"invalid","entities":[
+
+      ]}
+    },
+    {
+      "id": "duplicate-order-and-mixed-quality", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"id":"😀","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"a","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"é","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"A","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"dupe","type":"TRAFFIC_SIGN","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},null,{"id":"dupe","type":"DYNAMIC_OBJECT","position":null,"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"dupe","type":"DYNAMIC_OBJECT","position":{"latitude":0.00026979648177561917,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"dupe","type":"DYNAMIC_OBJECT","position":{"latitude":0.0002787896978348064,"longitude":0},"source":"other","observedAt":100000,"quality":"simulation"},{"type":"ROAD_HAZARD"},{"type":"DYNAMIC_OBJECT"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":null,"type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":null,"type":"ROAD_HAZARD","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":null,"type":null,"geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":"A","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"a","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"DUPLICATE_ENTITY_ID"},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_POSITION"},
+        {"entityId":"dupe","type":"TRAFFIC_SIGN","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"DUPLICATE_ENTITY_ID"},
+        {"entityId":"é","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"😀","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    },
+    {
+      "id": "duplicate-order-permutation", "operation": "evaluate",
+      "args": [{"scope":"simulation","nowMs":100000,"policy":{"version":"rdr-03a-simulation-v1","detectionRangeM":1000,"maxSpeedKmh":360,"maxPositionAccuracyM":50,"maxSampleAgeMs":15000,"maxEntityAgeMs":60000,"maxFutureSkewMs":1000},"vehicle":{"position":{"latitude":0,"longitude":0},"speedKmh":35,"heading":{"degrees":0,"source":"simulation","timestamp":100000,"quality":"simulation"},"timestamp":100000,"positionQuality":{"source":"simulation","status":"simulation","accuracyM":5}},"entities":[{"type":"DYNAMIC_OBJECT"},{"type":"ROAD_HAZARD"},{"id":"dupe","type":"DYNAMIC_OBJECT","position":{"latitude":0.0002787896978348064,"longitude":0},"source":"other","observedAt":100000,"quality":"simulation"},{"id":"dupe","type":"DYNAMIC_OBJECT","position":{"latitude":0.00026979648177561917,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"dupe","type":"DYNAMIC_OBJECT","position":null,"source":"simulation","observedAt":100000,"quality":"simulation"},null,{"id":"dupe","type":"TRAFFIC_SIGN","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"A","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"é","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"a","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"},{"id":"😀","type":"STATIC_OBSTACLE","position":{"latitude":0.00022483040147968264,"longitude":0},"source":"simulation","observedAt":100000,"quality":"simulation"}]}],
+      "expected": {"status":"DEGRADED","policyVersion":"rdr-03a-simulation-v1","evaluatedAtMs":100000,"configuration":{"effectiveSpeedKmh":35,"totalFovDeg":30,"visualThresholdM":100,"voiceThresholdM":50,"halfFovDeg":15,"detectionRangeM":1000,"angleToleranceDeg":1e-9,"distanceToleranceM":0.000001},"inputValidation":{"valid":true,"issues":[]},"quality":"insufficient","entities":[
+        {"entityId":null,"type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":null,"type":"ROAD_HAZARD","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":null,"type":null,"geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":"A","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"a","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"DUPLICATE_ENTITY_ID"},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_METADATA"},
+        {"entityId":"dupe","type":"DYNAMIC_OBJECT","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"INVALID_ENTITY_POSITION"},
+        {"entityId":"dupe","type":"TRAFFIC_SIGN","geographicDistanceM":null,"bearingDeg":null,"angularDifferenceDeg":null,"insideFov":null,"insideDetectionRange":null,"visualEligible":false,"voiceEligible":false,"warning":"NONE","reason":"DUPLICATE_ENTITY_ID"},
+        {"entityId":"é","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null},
+        {"entityId":"😀","type":"STATIC_OBSTACLE","geographicDistanceM":25,"bearingDeg":0,"angularDifferenceDeg":0,"insideFov":true,"insideDetectionRange":true,"visualEligible":true,"voiceEligible":true,"warning":"VOICE","reason":null}
+      ]}
+    }
+  ]
+}

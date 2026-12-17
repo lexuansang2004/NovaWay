@@ -1,5 +1,17 @@
 # NovaWay — Data Model v0.1
 
+NAV-POI01 (15/11): optionalat làm ngữ cảnh [tìm địa điểm](web/HERE_DESTINATION_SEARCH_REFINEMENT.md), không có schema mới; query/context/results ở RAM và không lưu vào trip/GPS/DB/log. Ledger local giữ counter, không chứa vị trí.
+
+NAV-W02/NAV-W03 (15/11/2026), theo yêu cầu chủ dự án: [đặc tả activation, đúng loại xe và voice ưu tiên](web/GUIDANCE_ACTIVATION_AND_VOICE_SPEC.md) bổ sung trước code. Hai branch/gate riêng; không đổi schema, HTTP/WS hoặc nâng mức phí. Chỉ tiến bước với GPS tốt; preference voice chỉ boolean theo tài khoản, không lưu vị trí/lời đọc.
+
+NAV-W01/JRN-MINI01 (15/11/2026): [spec](web/DESTINATION_NAVIGATION_SPEC.md) không thêm migration. Chỉ đọc trips/vehicles/quyền hiện có; điểm tìm kiếm/tuyến/tiến độ ở RAM theo phiên, không thêm lịch sử tìm kiếm/tọa độ vào DB/storage. Ledger ngoài Git chỉ giữ counter/budget/identity key-hash, không chứa truy vấn hoặc geometry; chính sách lưu GPS hiện hành không đổi.
+
+> VEH-ACCESS, 14/11: schema bổ sung cho các step mới tại [implementation spec](web/VEHICLE_ACCESS_IMPLEMENTATION_SPEC.md) §2–§5 phải có trước migration. Không reset bảng cũ. Chủ dự án chọn chung 3 năm sau kết thúc và trả xe cho cả mượn/thuê; không suy TTL từ điều luật. Các bảng stage sau chưa migrate cho tới khi stage đó có contract/test.
+
+> **ACCOUNT-VEH00 (12/11/2026) — DESIGN CANDIDATE, NOT IMPLEMENTED.** [Ứng viên ACCOUNT-VEH00](web/ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN.md) §7 mô tả schema cần review, chưa là DDL được duyệt. `vehicles.user_id` hiện là tài khoản tạo/quản lý xe, không phải kết quả đối chiếu giấy đăng ký; `is_active` và `authorization_status` không biểu diễn quan hệ sở hữu/mượn/thuê. Không migration hoặc lưu ảnh căn cước trong bước tài liệu này.
+
+> **ACCOUNT-P01:** schema account_profiles và tombstone revision ở [ACCOUNT_PERSONAL_PROFILE_SPEC](web/ACCOUNT_PERSONAL_PROFILE_SPEC.md) §4 có trước migration. Mã hóa thông tin tự khai, không ảnh; xóa payload giữ counter để ngăn ABA. Không thay schema mặt/xe/quyền mượn.
+
 > Step D0.4. Cụ thể hoá `DATA_REQUIREMENTS.md` (D0.2) thành schema gần với DDL thật — kiểu dữ liệu, khoá, index, ràng buộc. Vẫn là **thiết kế**, không phải migration thật (migration thật trải qua nhiều step, bắt đầu từ `1.2 feat/database-schema` — xem §3 Migration Order). PostgreSQL + PostGIS (TDR-001).
 
 ## 1. Quy ước chung
@@ -286,3 +298,26 @@ Dùng `DROP PARTITION` thay vì `DELETE ... WHERE`, đúng khuyến nghị ở `
 - Cách xử lý race condition idempotency ở biên partition (§2.7) — cần benchmark trước khi coi là "đã giải quyết".
 - (RET-0, 2026-10-21) Index cho batch DELETE theo `received_at` (D-26), ngân sách cleanup B/P/D_max và L/N (D-14a) — OPEN, đo trước khi chốt; không tự chọn schema khi code.
 - (RET-0, 2026-10-21) X_max (D-20) — OPEN, chưa established. Commit timestamp **không** dùng để thiết lập X_max. Khi chưa có X_max thì không chứng nhận PASS cho TTL.
+
+
+**ID-B01 — owner policy, 2026-11-02:** persistent encrypted derived driver reference, fixed30-day expiry and early deletion are explicitly selected by the owner. `docs/web/DRIVER_FACE_PROFILE_SPEC.md` is the authoritative schema/API/lifecycle and AC-PROFILE-01…07. This narrowly supersedes result-only/all-binary wording for encrypted derived references only; raw face image/video persistence remains prohibited. Enrollment is account-bound self-enrollment, not trusted initial identity vetting; matching/start is a separate dependency. Local presentation only, no paid fallback; backup/WAL erasure and production anti-spoof certification remain OPEN.
+
+
+GPS-W01 (owner request2026-11-02, hardware deferred): foreground continuous device position/speed/trail with explicit local-only start/stop is specified before code in `docs/web/LIVE_DEVICE_GPS_SPEC.md`, AC-GPSW-01…06. Separate from server trip GPS and verification; no GPS upload/schema/API change or ignition/terrain certification.
+
+ID-B02 (2026-11-02, owner-requested local software completion): docs/web/LOCAL_DRIVER_TRIP_START_SPEC.md AC-LOCALSTART-01…06 specifies atomic local matching/start before code, not production anti-spoof approval. Existing encrypted profile lock/expiry, no raw storage or paid fallback; owners only pending separate borrower track. No reusable matching proof. Partial unique index uniq_trips_active_per_vehicle, request UUID equals trip id; API/errors and idempotence are defined there. Hardware, physical GPS, terrain and independent/device gates remain separate.
+
+TRIP-W02 (2026-11-02): docs/web/WEB_DRIVER_TRIP_START_SPEC.md AC-WSTART-01…06 defines real-profile/active-vehicle/fresh-fix/consent gates, explicit RAM-only camera, atomic local start and exact uncertain-result reconciliation before code. Active ACK alone triggers greeting. No mock/AWS fallback, GPS upload, new schema or production anti-spoof claim.
+
+AUTH-W01 (owner request2026-11-03): docs/web/ACCOUNT_PASSWORD_SPEC.md AC-ACCOUNT-01…07 defines registration UI and authenticated POST /auth/password (current_password/new_password,204/no-store), atomic hash/version replacement, users.auth_version INTEGER default0/check>=0, versioned HTTP/WS authentication and single-process realtime revocation before code. Existing JWT missing ver is accepted only at account version0. No private face/account in shared QA; owner enters/confirms passwords; private local environment is a separate next step. Password change does not end trips or delete face references.
+
+ENV-OWNER01 (2026-11-03): docs/web/PRIVATE_LOCAL_OWNER_SPEC.md AC-OWNERENV-01…07 specifies a separate free loopback Docker/DB/API workspace with DPAPI-protected random secrets and no account/face seed. Operational marker schema is novaway_local_control.workspace_marker(id UUID primary key,purpose TEXT,created_at TIMESTAMPTZ default now()), admin-only. BIND_HOST defaults0.0.0.0; private runtime uses127.0.0.1. REQUIRE_LOCAL_DRIVER_MATCH defaultsfalse; private=true disables legacy provider/start paths with DRIVER_MATCH_REQUIRED before paid/mock calls or writes. Existing500-attempt HERE ledger unchanged, no public/LAN exposure or cloud/billing change. Owner enters their password; no real identity/terrain/device certification.
+
+GPS-W02 (2026-11-03): docs/web/TRIP_GPS_PUBLISHING_SPEC.md AC-GPSPUB-01…06 specifies foreground real device GPS to existing location:update after exact active-trip confirmation and sharing consent. Fresh known-speed samples only, volatile/no offline replay, stop on hidden/end/session/lifetime boundaries. Local presentation scope; raw retention/privacy/physical device/terrain gates remain OPEN. No schema/API change.
+SAF-AHEAD01 mẫu17/11/2026: [contract RAM](web/ROAD_SAFETY_SAMPLE_CONTRACT.md) cho route/catalog/event/position chỉ là TypeScript trong bộ tính và QA; không thêm bảng/cột/migration hoặc dữ liệu pilot thật.
+
+SAF-DATA03: [candidate import contract](web/ROAD_SAFETY_IMPORT_CONTRACT.md) defines normalization/QA bounds and tests before code; no DB/HTTP/WS schema, raw owner data or live-source promotion.
+
+SAF-VOICE01 user-approved17/11: [traffic sign voice contract](web/TRAFFIC_SIGN_VOICE_CONTRACT.md) specifies input/filter precedence, QCVN dictionary, shared local audio, RAM cooldown and five-case native acceptance before code; no DB/HTTP/WS changes.
+
+SAF-VOICE02 user-approved17/11: [journey sign integration](web/JOURNEY_SIGN_INTEGRATION.md) defines source/context gate, LiveMap HUD, independent safety voice preference and shared arbiter before implementation; RAM only, no DB/HTTP/WS or fee changes.

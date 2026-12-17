@@ -31,70 +31,127 @@ void main() {
   }
 
   http.Response utf8Json(Object body, int status) => http.Response(
-        jsonEncode(body),
-        status,
-        headers: {'content-type': 'application/json; charset=utf-8'},
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+
+  test(
+    'creates an owned vehicle with the cropped JPEG and session token',
+    () async {
+      final vehicle = await withMock(
+        (request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, endsWith('/vehicles'));
+          expect(request.headers['Authorization'], 'Bearer test-token');
+          expect(jsonDecode(request.body), {
+            'type': 'motorbike',
+            'license_plate': '51F-427.62',
+            'vehicle_photo': 'data:image/jpeg;base64,/9j/AA==',
+          });
+          return utf8Json({
+            'id': 'owned-1',
+            'type': 'motorbike',
+            'license_plate': '51F-427.62',
+            'is_active': false,
+          }, 201);
+        },
+        () => repo.createVehicle(
+          type: 'motorbike',
+          licensePlate: '51F-427.62',
+          brandModel: null,
+          photoDataUrl: 'data:image/jpeg;base64,/9j/AA==',
+        ),
       );
+      expect(vehicle.role, VehicleRole.owner);
+      expect(vehicle.licensePlate, '51F-427.62');
+    },
+  );
 
-  test('sends the AuthSession token as a Bearer header on every request', () async {
-    final authHeaders = <String>[];
+  test(
+    'reports a rejected vehicle photo without claiming the vehicle exists',
+    () async {
+      final request = withMock(
+        (_) async => utf8Json({
+          'error_code': 'VEHICLE_PHOTO_INVALID',
+          'message': 'Chụp lại ảnh xe.',
+        }, 400),
+        () => repo.createVehicle(
+          type: 'car',
+          licensePlate: '51F-427.62',
+          brandModel: 'Mẫu thử',
+          photoDataUrl: 'data:image/jpeg;base64,/9j/AA==',
+        ),
+      );
+      await expectLater(
+        request,
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.errorCode,
+            'errorCode',
+            'VEHICLE_PHOTO_INVALID',
+          ),
+        ),
+      );
+    },
+  );
 
-    await withMock(
-      (request) async {
+  test(
+    'sends the AuthSession token as a Bearer header on every request',
+    () async {
+      final authHeaders = <String>[];
+
+      await withMock((request) async {
         authHeaders.add(request.headers['Authorization'] ?? '');
         if (request.url.path.endsWith('/vehicles')) {
           return utf8Json({'vehicles': <dynamic>[]}, 200);
         }
         return utf8Json({'authorizations': <dynamic>[]}, 200);
-      },
-      () => repo.fetchSelectableVehicles(),
-    );
+      }, () => repo.fetchSelectableVehicles());
 
-    expect(authHeaders, everyElement('Bearer test-token'));
-  });
+      expect(authHeaders, everyElement('Bearer test-token'));
+    },
+  );
 
   test('merges owned vehicles with active-only borrowed vehicles', () async {
-    final result = await withMock(
-      (request) async {
-        if (request.url.path.endsWith('/vehicles')) {
-          return utf8Json({
-            'vehicles': [
-              {
-                'id': 'owned-1',
-                'type': 'motorbike',
-                'license_plate': '51F-111.11',
-                'brand_model': 'Honda Wave',
-              },
-            ],
-          }, 200);
-        }
-        // authorizations/me — one active, one revoked. Only the active one
-        // should survive into the merged list.
+    final result = await withMock((request) async {
+      if (request.url.path.endsWith('/vehicles')) {
         return utf8Json({
-          'authorizations': [
+          'vehicles': [
             {
-              'status': 'active',
-              'vehicle': {
-                'id': 'borrowed-active',
-                'type': 'car',
-                'license_plate': '51F-222.22',
-                'brand_model': null,
-              },
-            },
-            {
-              'status': 'revoked',
-              'vehicle': {
-                'id': 'borrowed-revoked',
-                'type': 'car',
-                'license_plate': '51F-333.33',
-                'brand_model': 'Toyota Vios',
-              },
+              'id': 'owned-1',
+              'type': 'motorbike',
+              'license_plate': '51F-111.11',
+              'brand_model': 'Honda Wave',
             },
           ],
         }, 200);
-      },
-      () => repo.fetchSelectableVehicles(),
-    );
+      }
+      // authorizations/me — one active, one revoked. Only the active one
+      // should survive into the merged list.
+      return utf8Json({
+        'authorizations': [
+          {
+            'status': 'active',
+            'vehicle': {
+              'id': 'borrowed-active',
+              'type': 'car',
+              'license_plate': '51F-222.22',
+              'brand_model': null,
+            },
+          },
+          {
+            'status': 'revoked',
+            'vehicle': {
+              'id': 'borrowed-revoked',
+              'type': 'car',
+              'license_plate': '51F-333.33',
+              'brand_model': 'Toyota Vios',
+            },
+          },
+        ],
+      }, 200);
+    }, () => repo.fetchSelectableVehicles());
 
     expect(result, hasLength(2));
 
@@ -110,62 +167,76 @@ void main() {
     expect(result.any((v) => v.id == 'borrowed-revoked'), isFalse);
   });
 
-  test('returns an empty list when the user has no vehicles or authorizations', () async {
-    final result = await withMock(
-      (request) async => utf8Json(
-        request.url.path.endsWith('/vehicles')
-            ? {'vehicles': <dynamic>[]}
-            : {'authorizations': <dynamic>[]},
-        200,
-      ),
-      () => repo.fetchSelectableVehicles(),
-    );
-
-    expect(result, isEmpty);
-  });
-
-  test('throws ApiException with the contract fields when /vehicles fails', () async {
-    await expectLater(
-      withMock(
-        (_) async => utf8Json({
-          'error_code': 'UNAUTHORIZED',
-          'message': 'Phiên đăng nhập đã hết hạn.',
-        }, 401),
+  test(
+    'returns an empty list when the user has no vehicles or authorizations',
+    () async {
+      final result = await withMock(
+        (request) async => utf8Json(
+          request.url.path.endsWith('/vehicles')
+              ? {'vehicles': <dynamic>[]}
+              : {'authorizations': <dynamic>[]},
+          200,
+        ),
         () => repo.fetchSelectableVehicles(),
-      ),
-      throwsA(
-        isA<ApiException>()
-            .having((e) => e.statusCode, 'statusCode', 401)
-            .having((e) => e.errorCode, 'errorCode', 'UNAUTHORIZED'),
-      ),
-    );
-  });
+      );
 
-  test('degrades to ApiException, not FormatException, when a failed /vehicles response is not JSON', () async {
-    // R5-7: mirrors api_auth_repository_test.dart — status is checked before
-    // jsonDecode, so a malformed error body (proxy HTML on a 502) degrades
-    // gracefully instead of throwing FormatException.
-    await expectLater(
-      withMock(
-        (_) async => http.Response('<html>502 Bad Gateway</html>', 502),
-        () => repo.fetchSelectableVehicles(),
-      ),
-      throwsA(
-        isA<ApiException>()
-            .having((e) => e.statusCode, 'statusCode', 502)
-            .having((e) => e.errorCode, 'errorCode', 'UNKNOWN_ERROR')
-            .having((e) => e.message, 'message', 'Không lấy được danh sách xe.'),
-      ),
-    );
-  });
+      expect(result, isEmpty);
+    },
+  );
 
-  test('throws ApiException when /authorizations/me fails, even if /vehicles succeeded', () async {
-    // fetchSelectableVehicles awaits owned then borrowed sequentially
-    // (repositories/api_vehicle_repository.dart) — the first call succeeding
-    // must not swallow a failure in the second.
-    await expectLater(
-      withMock(
-        (request) async {
+  test(
+    'throws ApiException with the contract fields when /vehicles fails',
+    () async {
+      await expectLater(
+        withMock(
+          (_) async => utf8Json({
+            'error_code': 'UNAUTHORIZED',
+            'message': 'Phiên đăng nhập đã hết hạn.',
+          }, 401),
+          () => repo.fetchSelectableVehicles(),
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 401)
+              .having((e) => e.errorCode, 'errorCode', 'UNAUTHORIZED'),
+        ),
+      );
+    },
+  );
+
+  test(
+    'degrades to ApiException, not FormatException, when a failed /vehicles response is not JSON',
+    () async {
+      // R5-7: mirrors api_auth_repository_test.dart — status is checked before
+      // jsonDecode, so a malformed error body (proxy HTML on a 502) degrades
+      // gracefully instead of throwing FormatException.
+      await expectLater(
+        withMock(
+          (_) async => http.Response('<html>502 Bad Gateway</html>', 502),
+          () => repo.fetchSelectableVehicles(),
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 502)
+              .having((e) => e.errorCode, 'errorCode', 'UNKNOWN_ERROR')
+              .having(
+                (e) => e.message,
+                'message',
+                'Không lấy được danh sách xe.',
+              ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'throws ApiException when /authorizations/me fails, even if /vehicles succeeded',
+    () async {
+      // fetchSelectableVehicles awaits owned then borrowed sequentially
+      // (repositories/api_vehicle_repository.dart) — the first call succeeding
+      // must not swallow a failure in the second.
+      await expectLater(
+        withMock((request) async {
           if (request.url.path.endsWith('/vehicles')) {
             return utf8Json({'vehicles': <dynamic>[]}, 200);
           }
@@ -173,10 +244,11 @@ void main() {
             'error_code': 'INTERNAL_ERROR',
             'message': 'Internal server error',
           }, 500);
-        },
-        () => repo.fetchSelectableVehicles(),
-      ),
-      throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 500)),
-    );
-  });
+        }, () => repo.fetchSelectableVehicles()),
+        throwsA(
+          isA<ApiException>().having((e) => e.statusCode, 'statusCode', 500),
+        ),
+      );
+    },
+  );
 }

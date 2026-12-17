@@ -102,3 +102,11 @@ Không viết chính sách, thời hạn lưu, nhà cung cấp hay đầu mối 
 
   H-12 vì vậy chỉ nêu phân vai ("thuộc ứng dụng NovaWay trên điện thoại") theo spec, không mô tả các bước trên điện thoại và không nói luồng đó đã hoàn chỉnh. Chủ dự án/Lead quyết định có cần điều chỉnh câu này khi mobile chưa có luồng thật hay không.
 - **Quan sát ngoài phạm vi:** empty state hiện có của `LiveMapPage.tsx:21–23` ghi "Bắt đầu chuyến đi từ ứng dụng di động (xác thực khuôn mặt trên điện thoại)…", trong khi mobile tại base còn hoãn xác thực khuôn mặt (`home_screen.dart:7–12, 85`). WEB-10 không sửa trang này.
+
+
+## TRIP-W01 — cập nhật H-12
+
+H-12 và nhãn liên kết chuyển sang Chuyến đi, theo `WEB_TRIP_ENTRY_SPEC.md` AC-ENTRY-01…04; nguồn hiện hành: `apps/web/src/pages/LiveMapPage.tsx` và `apps/web/src/pages/JourneyPreflight.tsx`. Bước chuẩn bị có xe mới tự lấy vị trí; chưa có đối chiếu tài xế thì không bắt đầu. Đây là thay đổi theo yêu cầu chủ dự án, thay mô tả web chỉ xem ở H-12 cũ; không đóng GAP-H1 hay gate nhận diện.
+
+
+TRIP-LIFE00 cập nhật H-12/H-15: có xác nhận kết thúc chuyến hiện có và đối chiếu kết quả từ máy chủ; phân biệt đang kiểm tra/lỗi/chưa có chuyến/active chưa GPS. Nguồn: `apps/web/src/pages/EndTripControl.tsx`, `apps/web/src/services/tripsService.ts`, `apps/web/src/services/useLiveTrip.ts`; đặc tả `WEB_TRIP_END_SPEC.md` AC-END-01…08. Không mô tả là đã có nhận diện hay tắt máy thật.

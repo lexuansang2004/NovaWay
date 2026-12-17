@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+import { finishInitialSetup } from './journey-setup-helpers';
 
 // WEB-12 / WEB-T10 (docs/web/WEB_ACCOUNT_RWD_SPEC.md §4.4, WEB-D12/WEB-D13;
 // AC-WEBSETTINGS-01…08).
@@ -140,7 +141,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
       w.__frames = frames;
       w.__t0 = performance.now();
       const find = (): Element | null | undefined => {
-        if (target === 'hero') return [...document.querySelectorAll('main h2')].find((h) => h.textContent === 'Vị trí trực tiếp')?.closest('.backdrop-blur-xl');
+        if (target === 'hero') return [...document.querySelectorAll('main h2')].find((h) => h.textContent === 'Chuyến đi')?.closest('.backdrop-blur-xl');
         if (target === 'login-card') return document.querySelector('form')?.closest('.backdrop-blur-xl');
         return document.querySelector('.recharts-bar-rectangle path');
       };
@@ -176,16 +177,18 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
     if (user && request.method() === 'GET' && path === '/api/trips') return json(200, { trips: options.activeTrip ? [ACTIVE_TRIP] : TRIPS });
     return json(500, { error_code: 'UNEXPECTED_FIXTURE_REQUEST', message: 'Unexpected fixture request' });
   });
-  await page.route('https://api.protomaps.com/**', (route) => route.fulfill({
+  await page.route('https://maps.hereapi.com/v3/copyright?*', (route) => route.fulfill({
     contentType: 'application/json', headers: CORS,
-    body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0f172a' } }] }),
+    body: JSON.stringify({ copyrights: {}, resources: { base: { styles: { 'explore.day': [], 'explore.night': [], 'explore.satellite.day': [] } } } }),
   }));
+  await page.route('https://maps.hereapi.com/v3/base/**', route => route.fulfill({ contentType: 'image/png', headers: CORS,
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64') }));
   await page.routeWebSocket('**/socket.io/**', (socket) => {
     sockets.push(socket);
     socket.send('0{"sid":"fixture-engine","upgrades":[],"pingInterval":25000,"pingTimeout":20000,"maxPayload":1000000}');
     socket.onMessage((message) => {
       const packet = String(message);
-      if (packet.startsWith('40/realtime,')) socket.send('40/realtime,{"sid":"fixture-namespace"}');
+      if (packet.startsWith('40/realtime,')) { socket.send('40/realtime,{"sid":"fixture-namespace"}'); socket.send('42/realtime,["connection:ready",{"authenticated":true}]'); }
       if (packet.startsWith('42/realtime,["join:trip"')) sendPosition(31);
     });
   });
@@ -198,7 +201,7 @@ async function fixture(page: Page, options: FixtureOptions = {}) {
 }
 
 const main = (page: Page) => page.getByRole('main');
-const status = (page: Page) => main(page).getByRole('status');
+const status = (page: Page) => main(page).getByRole('status', { name: 'Trạng thái tùy chọn chuyển động', exact: true });
 const radio = (page: Page, name: 'Theo hệ thống' | 'Giảm chuyển động') => main(page).getByRole('radio', { name, exact: true });
 const animStarts = (page: Page) => page.evaluate(() => (window as unknown as { __animStarts: string[] }).__animStarts.slice());
 const readToken = (page: Page) => page.evaluate((key) => sessionStorage.getItem(key), TOKEN_KEY);
@@ -247,6 +250,7 @@ async function signIn(page: Page, email: string) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Mật khẩu').fill('fixture-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await finishInitialSetup(page);
   await waitDashboard(page);
 }
 
@@ -277,7 +281,7 @@ async function newPage(browser: Browser, baseURL: string | undefined, options: P
 }
 
 test.describe('AC-WEBSETTINGS-01/06 — the settings page', () => {
-  test('default: two native radios, "Theo hệ thống" checked, scope sentence, no Save; only GET /auth/me', async ({ page }) => {
+  test('default: two native radios, "Theo hệ thống" checked, no Save; only session and active-trip reads', async ({ page }) => {
     const { calls } = await fixture(page);
     await openSettings(page);
 
@@ -292,7 +296,7 @@ test.describe('AC-WEBSETTINGS-01/06 — the settings page', () => {
     expect(await group.locator('input').evaluateAll((els) => els.map((el) => (el as HTMLInputElement).type))).toEqual(['radio', 'radio']);
     await expect(status(page)).toHaveCount(1);
     await expect(status(page)).toHaveText('');
-    for (const call of calls) expect(call).toEqual({ method: 'GET', path: '/api/auth/me', token: `Bearer ${TOKEN_A}`, body: null });
+    for (const call of calls) { expect(call).toEqual({ method: 'GET', path: expect.stringMatching(/^\/api\/(auth\/me|trips)$/), token: `Bearer ${TOKEN_A}`, body: null }); }
   });
 
   test('OS reduce: information line shown, still exactly two choices', async ({ browser, baseURL }) => {
@@ -825,6 +829,7 @@ test.describe('storage errors — three separate cases (AC-WEBSETTINGS-04/07/08)
 
 test.describe('AC-WEBSETTINGS-05 — business behaviour unchanged', () => {
   test('live map with reduced choice: several broadcasts all move the marker and update speed', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator.permissions, 'query', { value: async () => ({ state: 'granted' }) }));
     const { sendPosition, calls } = await fixture(page, { storage: { [KEY_A]: REDUCED }, activeTrip: true });
     await page.goto('/start-trip');
     await expect(page.getByText('31 km/h', { exact: false })).toBeVisible();
@@ -840,7 +845,11 @@ test.describe('AC-WEBSETTINGS-05 — business behaviour unchanged', () => {
       last = (await marker.boundingBox())!;
     }
     onlyReads(calls);
-    expect(await page.evaluate(() => (window as unknown as { __sensitiveApiCalls: string[] }).__sensitiveApiCalls)).toEqual([]);
+    // The fixture reports a provider error on an active trip. High accuracy
+    // falls back once; motion preference adds no camera or watch requests.
+    expect(await page.evaluate(() => (window as unknown as { __sensitiveApiCalls: string[] }).__sensitiveApiCalls)).toEqual([
+      'geolocation.getCurrentPosition', 'geolocation.getCurrentPosition',
+    ]);
   });
 
   test('requests are the same with full and reduced motion (dashboard, vehicles, trip history)', async ({ browser, baseURL }) => {

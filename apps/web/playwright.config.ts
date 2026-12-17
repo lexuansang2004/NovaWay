@@ -31,5 +31,6 @@ export default defineConfig({
         url: 'http://localhost:5173',
         reuseExistingServer: !process.env.CI,
         timeout: 30_000,
+        env: { VITE_HERE_API_KEY: 'fixture-here-key-not-for-live-use', VITE_HERE_BASE_URL: '' },
       },
 });

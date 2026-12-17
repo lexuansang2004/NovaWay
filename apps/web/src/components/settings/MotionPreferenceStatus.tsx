@@ -19,6 +19,7 @@ export function MotionPreferenceStatus() {
   return (
     <div
       role="status"
+      aria-label="Trạng thái tùy chọn chuyển động"
       aria-live="polite"
       className={message ? 'mx-auto w-full min-w-0 max-w-5xl px-3 pt-4 sm:px-6 lg:px-8' : undefined}
     >

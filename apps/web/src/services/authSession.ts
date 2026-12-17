@@ -1,4 +1,5 @@
-import { ApiError } from '@/lib/apiClient';
+import { ApiError, apiClient } from '@/lib/apiClient';
+import { NOVAWAY_TERMS_VERSION, type AccountOnboarding, type OnboardingAction } from '@novaway/shared-types';
 import {
   clearAuthSession,
   fetchCurrentUser,
@@ -103,6 +104,22 @@ export function getSessionSnapshot(): SessionSnapshot {
   return snapshot;
 }
 
+export function acceptedCurrentTerms(user: AuthUser | null | undefined): boolean {
+  return user?.onboarding?.terms_version === NOVAWAY_TERMS_VERSION && !!user.onboarding.terms_accepted_at;
+}
+
+export async function saveAccountOnboarding(action: OnboardingAction): Promise<void> {
+  const token = getToken();
+  const user = snapshot.user;
+  if (!token || !user) throw new StaleSessionCheckError();
+  const onboarding = await apiClient.put<AccountOnboarding>('/auth/onboarding', action, token,
+    { signal: AbortSignal.timeout(10_000) });
+  if (snapshot.user?.id !== user.id || getToken() !== token) throw new StaleSessionCheckError();
+  // A delayed dismiss response cannot remove a newer acceptance.
+  if (acceptedCurrentTerms(snapshot.user) && onboarding.terms_version !== NOVAWAY_TERMS_VERSION) return;
+  publish({ ...snapshot, user: { ...snapshot.user, onboarding } });
+}
+
 // Verifies the stored token with GET /api/auth/me. Starting a check always
 // supersedes the previous one, so at most one check is ever valid.
 function beginCheck(retrying: boolean): void {
@@ -176,8 +193,9 @@ export function retrySessionCheck(): void {
   beginCheck(true);
 }
 
-export async function signIn(email: string, password: string): Promise<AuthUser> {
+export async function signIn(email: string, password: string, afterLogin?: (user: AuthUser) => Promise<void>): Promise<AuthUser> {
   const user = await login(email, password);
+  if (afterLogin) await afterLogin(user);
   // login() has just replaced the stored token. Whatever check was running
   // belonged to the previous one.
   supersede();
@@ -192,5 +210,8 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 export function endLocalSession(): void {
   supersede();
   clearAuthSession();
+  if (import.meta.env.VITE_HERE_BASE_URL === '/here') {
+    void fetch('/_session', { method: 'DELETE', keepalive: true }).catch(() => {});
+  }
   publish({ status: 'unauthenticated', user: null, failure: null, retrying: false });
 }

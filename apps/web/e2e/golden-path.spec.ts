@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { finishInitialSetup } from './journey-setup-helpers';
 import { expect, test } from '@playwright/test';
 import { io, type Socket } from 'socket.io-client';
 
@@ -163,7 +164,7 @@ test('golden path: login → select vehicle → start trip → see location → 
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Mật khẩu').fill(password);
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    await finishInitialSetup(page);
   });
 
   const token = await page.evaluate(() => sessionStorage.getItem('novaway_web_token'));
@@ -254,12 +255,19 @@ test('golden path: login → select vehicle → start trip → see location → 
     }
   });
 
-  await test.step('end trip via real API — expect a real non-zero distance', async () => {
-    const res = await request.post(`${API_BASE_URL}/trips/${tripId!}/end`, { headers: authHeader });
+  await test.step('end trip through the real web confirmation — expect a real non-zero distance', async () => {
+    // Setup remains explicitly mock biometric API evidence. The end action is
+    // now exercised through the product UI, without adding another account.
+    await page.goto('/start-trip');
+    await page.getByRole('button', { name: 'Kết thúc chuyến đi', exact: true }).click();
+    const response = page.waitForResponse(r => r.request().method() === 'POST' && r.url() === `${API_BASE_URL}/trips/${tripId!}/end`);
+    await page.getByRole('button', { name: 'Xác nhận kết thúc', exact: true }).click();
+    const res = await response;
     expect(res.ok(), await res.text()).toBeTruthy();
     const body = (await res.json()) as TripEndResponse;
     expect(body.status).toBe('ended');
     expect(body.trip_log.distance_km).toBeGreaterThan(0);
+    await expect(page.getByText('Máy chủ đã xác nhận kết thúc chuyến đi.', { exact: true })).toBeVisible();
   });
 
   await test.step('see the trip on the real dashboard (Analytics) UI', async () => {

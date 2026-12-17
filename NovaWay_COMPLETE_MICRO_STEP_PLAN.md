@@ -2,6 +2,34 @@
 
 Nguyên tắc: không code khi tài liệu chưa đạt Requirement Baseline v1.0; mỗi branch chỉ làm một nghiệp vụ nhỏ; test pass mới sang bước tiếp theo.
 
+| Step bổ sung | Branch | Phạm vi / gate | Commit |
+|---|---|---|---|
+| SAF-VOICE02 LOCAL CHECKED + nạp local — catalog thật chưa có | feat/journey-traffic-sign-integration | JOURNEY_SIGN_INTEGRATION/VERIFICATION; LiveMap adapter/HUD/shared voice/2setting; root438/357,59Chrome+15guard/1artifact, native1km/mute/terrain/sai tầng; giữ fee/data | feat: integrate traffic sign alerts into journeys |
+| SAF-VOICE01 LOCAL CHECKED — real sign source chưa tích hợp | feat/traffic-sign-voice-alerts | TRAFFIC_SIGN_VOICE_CONTRACT/VERIFICATION;68mapping + P127 động, lọc/cooldown45s/shared arbiter; root430/357,34unit mới,6Chrome +3voice regression; native5/5 một lượt,3start/end/0error, không fee | feat: add traffic sign voice alerts |
+| SAF-DATA03 TESTED_WITH_FIXTURE — snapshot thật chưa lấy được | feat/road-safety-source-import | ROAD_SAFETY_IMPORT_CONTRACT/VERIFICATION; OSM/Mapillary candidate không nâng verified; QA replay50km/h/nguồn, root396/357,26unit mới,18Chrome; native replay/pause/reset/limits/error/retry, chưa có real catalog | feat: import road safety source candidates |
+| SAF-DATA02 RESEARCH RECORDED — chưa chọn nguồn phát hành | docs/road-safety-source-evaluation | ROAD_SAFETY_SOURCE_EVALUATION; đối chiếu nguồn chính thức Mapillary/OSM/Overpass/Vietmap, phí/quyền/coverage và đổi web sang Flutter; không token/API mới hoặc dữ liệu owner | docs: evaluate road safety data sources |
+| SAF-AHEAD01 TESTED_WITH_FIXTURE — chuyến thật chưa tích hợp | feat/route-safety-lookahead | ROAD_SAFETY_SAMPLE_CONTRACT/VERIFICATION; engine qua source interface, catalog tổng hợp, khoảng cách polyline/chiều/xe/tầng/hiệu lực và current/upcoming; root370/357,31unit mới,12Chrome và native; preview riêng không build vào app owner | feat: add route safety lookahead |
+| QA-SAF02 AUDIT RECORDED — thiếu feature và regression chưa đạt | docs/road-safety-checklist-recheck | docs/web/ROAD_SAFETY_RECHECK_20261116.md; root339/357,Chrome112/120, native mẫu17/11 tái hiện mini che password; biển1km/giới hạn khu vực chưa có; GPS điện thoại HTTPS làm sau | docs: record road safety checklist recheck |
+| NAV-HUD01 LOCAL CHECKED — chạy đường NOT_RUN | feat/journey-guidance-hud | docs/web/JOURNEY_GUIDANCE_HUD.md; root339/357,Chrome38; native GPS mô phỏng/zoom110%, owner HERE scooter và chờ GPS76m; thao tác/khoảng cách, voice/full-map/PiP/reflow, không thêm nguồn lane/biển hoặc nâng cap | feat: add journey guidance header |
+| ENV-WEB02 LOCAL CHECKED — màn hình đăng nhập đã dựng được | fix/managed-local-web-build | docs/web/MANAGED_LOCAL_WEB_BUILD.md; /here, đúng API/WS, Chrome production artifact smoke và native form/map, real login200/read-only13ghi nhận; root326/357; không thay budget/DB | fix: validate managed local web builds before use |
+| QA-LANG01 LOCAL CHECKED — chạy đường NOT_RUN | fix/here-vietnamese-instructions | HERE_VIETNAMESE_INSTRUCTIONS; exact vi + guards, root326/357 và Chrome29; native HERE38chặng Việt/two scooter routes/start chờ GPS70m, local voice thử; không đổi budget/mode/DB | fix: request Vietnamese HERE route instructions |
+| SAF-PLAN01 DOCS — checklist bổ sung, chưa triển khai | docs/road-safety-implementation-checklist | docs/web/ROAD_SAFETY_IMPLEMENTATION_CHECKLIST.md; thứ tự, phụ thuộc, đầu ra, gate và trạng thái theo SAF-00/01; giữ riêng lỗi QA hiện có; không sửa code/runtime/fee | docs: plan road safety implementation steps |
+| QA-CUR01 AUDIT RECORDED — regression CHƯA ĐẠT | docs/current-feature-verification | CURRENT_FEATURE_VERIFICATION_20261116; root325/335,Chrome381/461 +access16/16; native32ghi nhận;80lỗi triage, English instructions/mini overlap còn mở; integrity21bảng/2keys khớp, cap không đổi | docs: record current feature verification checklist |
+| SAF-01 PROPOSED — đối chiếu nghiên cứu, chưa code | docs/road-safety-evidence-refinement | ROAD_SAFETY_EVIDENCE_REFINEMENT; confidence/map matching, kiểm chứng cộng đồng/AI, không suy FCD thành giới hạn, DR có nhãn; backlog LOC-MM01/SAF-COM01/LOC-DR01/SAF-FCD01 có điều kiện, không fee | docs: refine road safety evidence requirements |
+| SAF-00 PROPOSED — chờ chủ dự án chốt scope mới | docs/road-safety-guidance-scope | docs/web/ROAD_SAFETY_GUIDANCE_PROPOSAL.md; F1–F6 và backlog NAV-HUD01/SAF-DATA01/SAF-AHEAD01/SAF-HUD01/NAV-JCT01/CV-SIGN01; dữ liệu1km khác camera, không bật thêm API/fee/code | docs: propose road safety guidance scope |
+| NAV-LOC01 LOCAL CHECKED — chạy đường NOT_RUN | fix/reuse-journey-device-location | REUSE_JOURNEY_LOCATION_VERIFICATION; root325/335,Chrome62; native một bấm tự cập nhật GPS73m→HERE scooter4,1km/10phút; giữ cap và gate GPS | fix: reuse journey location for route planning |
+| NAV-LOC01-R1 WEB QA PASS — iPhone pending | fix/web-iphone-journey-controls | Recover route origin and Journey controls on narrow Web screens | Codex Web | NAV-LOC01 / NAV-HUD01 | One stale-origin refresh, destination focus, visible GPS lookup and non-overlapping full-map controls. | Web 1726/1726, lint/build pass; Journey Chrome fixtures 44/44; new local HTTPS bundle verified, iPhone pending | fix(web): recover iphone journey controls |
+| NAV-POI01 LOCAL CHECKED — chạy đường còn NOT_RUN | fix/here-destination-place-search | HERE_DESTINATION_SEARCH_VERIFICATION; root325/335,Chrome52; native tên trường/địa chỉ phân biệt/2 tuyến scooter4,1–4,3km/38 bước/đổi tuyến/start/voice test đạt; GPS69m giữ chờ; budget50 không nâng lại | fix: search HERE places with location context |
+| NAV-BUD02 LOCAL CHECKED — thực địa chưa nghiệm thu | fix/reserve-here-navigation-budget | HERE_RESERVED_NAVIGATION_BUDGET; root324/331,Chrome160; native geocode/address+scooter4,1km/43 bước và start/watch local đạt; giữ số cũ,1000/map950/nav50; tên POI còn lỗi riêng | fix: reserve a bounded HERE navigation allowance |
+| MAP-LOC02 LOCAL CHECKED | fix/device-location-loading-feedback | DEVICE_LOCATION_LOADING; root324/325,Chrome160/160; spinner/busy/disabled, reduced-motion/fallback/deadline và native mũi tên chờ→xong đạt; đã nạp local | fix: show device location lookup progress |
+| NAV-W04 LOCAL CHECKED — nghe thực/chạy đường chưa nghiệm thu | fix/guidance-test-feedback | GUIDANCE_ACTIVATION_AND_VOICE_SPEC §NAV-W04; hint audio, cap local rõ, khóa request sau budget, voice thử độc lập; root324/325 và Chrome156/156; native owner API/voice, QA chặng tổng hợp đạt; không nâng/reset trần | fix: clarify guidance voice and budget feedback |
+| NAV-W02 LOCAL CHECKED — thực địa chưa nghiệm thu | fix/guidance-start-and-vehicle-routing | GUIDANCE_ACTIVATION_AND_VOICE_VERIFICATION; tự watch local, giữ gate GPS/quyền chia sẻ, kiểm mode/notices; root cuối323/325, Chrome154/154 cùng W03; native GPS tổng hợp đạt, HERE mới và chạy đường NOT_RUN | fix: start guidance tracking and validate vehicle routes |
+| NAV-W03 LOCAL CHECKED — real terrain chưa nghiệm thu | feat/journey-guidance-voice | GUIDANCE_ACTIVATION_AND_VOICE_VERIFICATION; voice local theo bước, ưu tiên terrain qua adapter, setting riêng; root323/325, Chrome154/154, Computer Use local TTS/GPS tổng hợp đạt; real terrain/chạy đường NOT_RUN | feat: add prioritized journey guidance voice |
+| DRIVER-W03 ✅ | fix/driver-verification-retry-feedback | docs/web/DRIVER_RETRY_FEEDBACK.md; phản hồi429, chờ có kiểm soát; root gates PASS web294/backend306, Chrome fixture22/22; đã nạp runtime cùng GPS-W03 | fix: clarify driver verification retry feedback |
+| GPS-W03 ✅ | fix/trip-realtime-endpoint | docs/web/TRIP_REALTIME_RECOVERY.md; endpoint chung, ready xác thực, chú thích định vị; root gates PASS web303/backend306, Chrome fixture109/109 và native kết nối thật PASS; chưa nghiệm thu tốc độ/GNSS khi di chuyển | fix: align trip realtime endpoint with api |
+| JRN-MINI01 ✅ desktop local | feat/persistent-journey-map | docs/web/PERSISTENT_JOURNEY_MAP.md; root/Chrome gate và native menu/bubble/PiP trên Paint/return PASS cùng NAV-W01; không nghiệm thu mobile/background khóa màn hình | feat: keep active journey map visible |
+| NAV-W01 code/preview ✅; thực địa chưa chạy | feat/destination-navigation | docs/web/DESTINATION_NAVIGATION_SPEC.md và DESTINATION_NAVIGATION_VERIFICATION.md; root web312/backend321, Chrome151/151, HERE thật/Chrome search và xem tuyến PASS; GPS laptop69m chưa đủ nghiệm thu chỉ dẫn khi di chuyển | feat: add destination navigation |
+
 > **Demo Bridge (07/2026)**: Bản demo trên branch `feature/quick-demo` (chi tiết tại `/demo/step-00..12` và `docs/demo/DEMO_TO_PRODUCTION_BRIDGE.md`) được xây theo nguyên tắc Clean Demo Foundation — KHÔNG phải throwaway. Khi vào các step 2.1–2.3 (web foundation/auth/vehicle UI), 3.2 (web live map) và 7.2 (analytics), ưu tiên tái sử dụng có chọn lọc từ demo: app shell + sidebar, auth flow UI, component `FaceScanner`, `TripMap`, store `useTripStore`/`useOfflineStore`, mock services trong `src/services/` (thay bằng real API) và mock data trong `src/mocks/` (thay bằng backend). Cockpit lái xe trên web là proof-of-concept UX cho mobile app (Flutter) ở các step 4.x.
 >
 > **Bổ sung D0.6 (Biometric + Vehicle Authorization)**: Review D0.5 (`docs/REVIEW_NOTES.md` §1) phát hiện tính năng đầu tàu của demo — xác thực khuôn mặt gắn phương tiện + chủ xe uỷ quyền người mượn có thời hạn — chưa có trong bản plan gốc. Người dùng đã quyết định đưa vào MVP, ưu tiên triển khai **sau** nền tảng lõi. Đã chèn step `1.5` và `1.6` bên dưới, đặt sau `1.4` (Vehicle API) và trước `2.1` (Web foundation) — đúng thứ tự ưu tiên đã chốt (`PRD.md` §5.1).
@@ -20,6 +48,43 @@ Nguyên tắc: không code khi tài liệu chưa đạt Requirement Baseline v1.
 
 | Step | Branch | Micro-step | AI áp dụng | Skills | Target phải đạt | Output | Test gate | Commit |
 |---|---|---|---|---|---|---|---|---|
+| VEH-API02 LOCAL CHECKED — chưa review/merge | fix/vehicle-agreement-response-state | Đồng bộ phản hồi đóng hồ sơ với timestamps đã lưu trong cùng transaction | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §9 | First response khớp GET/DB; không đổi schema, thời hạn hoặc quyền | Trước FAIL/sau44 SQL-HTTP PASS; root exit0 web286/backend306;6 smoke thật PASS;9 bảng/khóa owner nguyên vẹn | fix: return persisted agreement closure state |
+| VEH-APP02 LOCAL CHECKED — chưa review/merge | fix/vehicle-access-dialog-navigation | Giữ điều hướng wizard mượn/thuê luôn hiện khi viewport thấp hoặc zoom lớn | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §8 | Footer riêng ngoài vùng cuộn; không đổi API/quyền/dữ liệu | Geometry trước FAIL/sau16 PASS; root exit0 web286/backend306; native110% xác nhận cả mời mượn/thuê và chọn friend | fix: keep agreement navigation visible |
+| VEH-CON01 LOCAL CHECKED — chưa review/merge | feat/novaway-connections | Registry QR tài khoản, tên công khai, email lookup, bạn bè/block server | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §2 | Không đọc contact OS/profile phone hoặc dịch vụ phí | unit + root lint/build/test; API/DB QA cô lập | feat: add NovaWay account connections |
+| VEH-DISC01 LOCAL CHECKED — chưa review/merge | feat/vehicle-discovery-api | QR xe/mã/link, receipt theo user và expiry/revoke ở DB | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §3 | Không cấp quyền từ mã | parser + SQL/API ACL/expiry/concurrency + root | feat: add authenticated vehicle discovery |
+| VEH-AGR01 LOCAL CHECKED — chưa review/merge | feat/vehicle-access-agreements | Phiên bản/biên bản/ký/review/retention 3 năm hai loại quan hệ | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §4 | Không ảnh mặt thô, không tự duyệt hoặc payment | crypto + command/state + real DB concurrency + root | feat: add vehicle access agreements |
+| VEH-APP01 LOCAL CHECKED — chưa review/merge | feat/vehicle-access-integration | UI thật, borrowed selection/enrollment/atomic start | Codex | computer-use | VEHICLE_ACCESS_IMPLEMENTATION_SPEC §5 | Không lách quyền hoặc thay mẫu/xe chủ | full UI + isolated API/browser + root + Computer Use QA | feat: integrate vehicle access workflows |
+| VEH-UX03 PROTOTYPE READY — author QA đạt, review pending | docs/vehicle-discovery-ux | Giới thiệu xe qua lời mời, QR xe, liên kết/mã; tách Đề nghị/Đang dùng/Lịch sử | Codex UX/BA + QA | computer-use | VEHICLE_DISCOVERY_UX_SPEC; AC-AV-28…35 | Prototype ngoài Git, không API/schema/quyền hay tài liệu thật | 28/28 discovery + 38/38 UX02 regression; root lint/build/test exit0, web283/backend297; Computer Use trên dữ liệu tổng hợp; production NOT_RUN | docs: define vehicle discovery and request entry |
+| VEH-UX02 DESIGN CANDIDATE — author QA đạt, review pending | docs/vehicle-rental-partner-consent | Đối tác qua danh bạ email/số điện thoại hoặc QR, lịch và ký xác nhận hai bên cho mượn/thuê | Codex UX/BA + QA | computer-use | VEHICLE_PARTNER_CONSENT_UX_SPEC; AC-AV-22…27 / UX-VR09…13 | Prototype ngoài Git, không business API/schema, không giấy tờ thật | 35/35 browser prototype; camera bằng QR video tổng hợp và late-stream regression; docs verification riêng; API/DB/thiết bị thật NOT_RUN | docs: refine partner and agreement consent flows |
+| VEH-UX01 DESIGN CANDIDATE — review pending | docs/vehicle-rental-ux | Thiết kế tương tác phương tiện, mượn/thuê, reviewer và bản lưu 3 năm | Codex UX/BA và QA; chủ dự án chọn policy | chưa gán | VEHICLE_RENTAL_UX_SPEC; AC-AV-04…21 và UX-VR01…08 | Prototype dữ liệu giả theo bước, không API/schema/upload/quyền thật | Profile recheck 429 UI + root 283/297 + 16 real QA DB/API/UI đạt; prototype 19/19 sau sửa lựa chọn theo actor; Chrome Computer Use ba góc nhìn đã kiểm, không thay test rental API/storage; VEHICLE_RENTAL_UX_VERIFICATION | docs: design vehicle and rental workflows |
+| ACCOUNT-PUI01 LOCAL QA PASS — đã nạp local; review độc lập/CI pending | style/web-profile-calendar-actions | Lịch chọn ngày tiếng Việt và card/nút điều hướng tài khoản | Codex triển khai/QA | computer-use | ACCOUNT_PERSONAL_PROFILE_SPEC §7 AC-PUI-01…06 | Calendar có bàn phím; card lối tắt/nút quay lại đồng bộ; không đổi policy dữ liệu | Root exit0 web283/backend297;429 fixture/hook trước bổ sung links phụ,98 affected sau bổ sung; built Chrome với dữ liệu giả đạt. ACCOUNT_PROFILE_UI_VERIFICATION; native URL guard dừng lượt cuối, không lưu hộ chủ tài khoản | style: refine profile date picker and account actions |
+| ACCOUNT-P01 LOCAL QA PASS — đã nạp local; review độc lập/CI pending | feat/web-account-personal-profile | Hồ sơ tự khai theo bước và API mã hóa, không lưu ảnh giấy tờ | Codex triển khai/QA; review độc lập pending | chưa gán | docs/web/ACCOUNT_PERSONAL_PROFILE_SPEC.md AC-PERSONAL-01…08 | GET/PUT/DELETE profile riêng; revision/tombstone, consent và no-store; không tự verified | Lint/build/test exit0 web278/backend297;38 target fixtures và410 full fixtures retries0;15 DB/HTTP,16 gồm UI nối API thật; local additive schema và bundle nạp, dữ liệu cũ giữ số lượng; Chrome trực tiếp bị người dùng dừng bằng Escape, chưa xác nhận UI cuối. ACCOUNT_PERSONAL_PROFILE_VERIFICATION; không mở hợp đồng/duyệt chủ xe | feat: add encrypted personal account profiles |
+| ACCOUNT-VEH00 DESIGN CANDIDATE — review pending | docs/account-vehicle-relationship-baseline | Đặc tả hồ sơ nhận diện, quyền sở hữu và quan hệ xe mượn/thuê | Codex khảo sát/soạn; chủ dự án chọn policy; review độc lập chưa chạy | chưa gán | docs/web/ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN.md; phân biệt khai báo, duyệt nội bộ và nguồn chính thức | Đặc tả và AC-AV-01…21; không sửa app/schema, không thu giấy tờ thật | AV-D04/08/09 có lựa chọn rõ 13/11; ACL/audit/retention kỹ thuật và quyền dữ liệu còn cần baseline. Profile đã tách triển khai; test xe mượn/thuê mới NOT_RUN | docs: define account and vehicle relationship requirements |
+| MAP-H01 IN PROGRESS | feat/here-web-map | HERE basemap adapter và giao diện bản đồ web theo yêu cầu chủ dự án 30/10/2026 | Codex implementation + QA; independent review pending | computer-use | AC-MAPH-01…12 trong docs/maps/HERE_MAP_INTEGRATION.md | HERE street/night/satellite, attribution, controls, device lookup có sai số và unavailable/retry; không đổi Trip API | Unit + fixture UI/reflow/realtime regression + lint/build/test + required checks; HERE live copyright + 3 styles HTTP 200 (01/11); device lookup Chrome ~68 m reported accuracy, ground truth NOT_VERIFIED, IAB timeout; independent review/required checks pending | feat: integrate here web maps |
+| TRIP-W01 LOCAL AUTOMATED QA PASS — runtime limits/review pending | feat/web-trip-entry | Vào chuyến, tự định vị, HERE theo giờ Việt Nam và preflight có gate nhận diện tài xế | Codex; review độc lập pending | computer-use | docs/web/WEB_TRIP_ENTRY_SPEC.md AC-ENTRY-01…07; local parent 8ea9352, chưa merge | Không xe dẫn đăng ký; có xe tự lookup; giữ gate face matching, chuẩn bị lời chào VI→EN; không giả khởi động/tắt máy thật | Root lint/build/test exit 0; web189/backend174; full302/302 retries0; actual IAB HERE + bundled greeting completed, location timeout; §73. Full biometric/engine gate BLOCKED bởi enrollment + matching chưa có | feat: add guided journey entry |
+| TRIP-ID00 POLICY SELECTED — review pending | docs/driver-identity-contract | Đặc tả đăng ký/đối chiếu tài xế thật và vòng đời mẫu dẫn xuất | Codex BA/Backend; owner policy + independent review pending | chưa gán | docs/web/REGISTERED_DRIVER_IDENTITY_DESIGN.md AC-ID-01…08 | Không lưu ảnh thô; local free provider proposed; không code biometric trước khi chốt ID-D01 | Docs/source consistency; no schema/runtime change | docs: specify registered driver verification |
+| TRIP-LIFE00 LOCAL QA PASS — review pending | feat/web-trip-end-recovery | Kết thúc chuyến hiện có và đối chiếu kết quả chưa rõ | Codex implementation + QA; independent review pending | computer-use | docs/web/WEB_TRIP_END_SPEC.md AC-END-01…08 | Không tạo chuyến/xác thực/GPS; không coi app close là engine-off | Root lint/build/test exit0 web202/backend174; full315/315 retries0; actual Chrome UI end + API summary; §74; first-run profile flake preserved. ID policy độc lập | feat: add web trip end recovery |
+| ID-B01 LOCAL QA PASS — review pending | feat/driver-face-profiles | Encrypted derived driver reference lifecycle | Codex implementation/QA; independent review pending | computer-use | docs/web/DRIVER_FACE_PROFILE_SPEC.md AC-PROFILE-01…07 | Owner B,30d,early delete; local-only enrollment, no start proof | Root lint/build/test web202/backend193; full329/329 retries0;19 unit/14 fixture/9 DB/7 HTTP/5 worker checks. DRIVER_FACE_PROFILE_VERIFICATION.md; real owner enrollment/matching/independent review pending | feat: add encrypted driver face profiles |
+| GPS-W01 LOCAL QA PASS — review pending | feat/web-live-device-gps | Real foreground device movement/speed check | Codex implementation/QA; independent review pending | computer-use | docs/web/LIVE_DEVICE_GPS_SPEC.md AC-GPSW-01…06 | RAM-only watch, honest speed/accuracy, map follow; no trip write | Root217/193; full341/341 before final timer guard; final target26/26. LIVE_DEVICE_GPS_VERIFICATION.md; real motion NOT_RUN | feat: add live device gps testing |
+| ID-B01F LOCAL QA PASS — review pending | fix/driver-profile-vehicle-contract | Correct enrollment vehicle response | Codex implementation/QA; review pending | computer-use | DRIVER_FACE_PROFILE_SPEC.md AC-PROFILE-F01/02 | Actual wrapper, abort/token guard, no API change | Root228/193;11 contract/16 fixture; actual IAB load/refresh/synthetic delete | fix: read driver profile vehicle response |
+| ID-B02 LOCAL QA PASS — review pending | feat/local-driver-trip-start | Atomic local matching/start, no reusable face proof | Codex backend/QA; review pending | chưa gán | docs/web/LOCAL_DRIVER_TRIP_START_SPEC.md AC-LOCALSTART-01…06 | Owner local presentation only; profile lock/expiry/vehicle conflict/idempotence | Root228/219; full344/344;12 DB/10 HTTP sanity; physical/anti-spoof separate | feat: start local trips with driver matching |
+| WEB-RMF01 LOCAL QA PASS — review pending | fix/os-motion-entrance | Fix baseline OS-reduce entrance visibility | Codex fix/QA; review pending | chưa gán | docs/web/MOTION_ENTRANCE_FIX_SPEC.md AC-RMF-01…03 | Existing WEB-D13, no new feature/test relaxation | Unchanged mid-flight20/20 + settings50/50 + root228/219 | fix: stop entrance motion before paint |
+| TRIP-W02 LOCAL QA PASS — review pending | feat/web-driver-trip-start | Web camera/consent to atomic local start + greeting | Codex web/QA; review pending | computer-use | docs/web/WEB_DRIVER_TRIP_START_SPEC.md AC-WSTART-01…06 | No raw persistence/mock fallback; exact uncertain reconciliation | Root242/219; full363/363; actual built UI/API/worker sanity1/1; physical identity separate | feat: connect web driver trip start |
+| AUTH-W01 LOCAL QA PASS — review pending | feat/account-password-management | Registration/password change + local session revocation | Codex backend/web/QA; review pending | computer-use | docs/web/ACCOUNT_PASSWORD_SPEC.md AC-ACCOUNT-01…07 | Owner-entered secrets; no real face in QA; versioned tokens + WS revocation | Root252/245; full379/379;53 target;9 actual HTTP/WS/DB;1 real UI; private environment next | feat: add account password management |
+| ENV-OWNER01 LOCAL QA PASS — owner input/review pending | chore/private-local-owner | Dedicated loopback owner workspace and private matching mode | Codex infrastructure/QA; review pending | computer-use | docs/web/PRIVATE_LOCAL_OWNER_SPEC.md AC-OWNERENV-01…07 | Manifest before create; DPAPI; no real face/password in QA; no paid/public exposure | Root252/248; actual guarded setup/loopback/privileges/empty state; PRIVATE_LOCAL_OWNER_VERIFICATION.md; owner input pending | chore: prepare private local owner workspace |
+| GPS-W02 LOCAL QA PASS — review/device pending | feat/web-trip-gps-publishing | Foreground GPS to confirmed trip | Codex web/QA; review pending | computer-use | docs/web/TRIP_GPS_PUBLISHING_SPEC.md AC-GPSPUB-01…06 | No unknown-speed zero, buffered replay or implicit consent | Root274/248; full393/393 retries0;22 service/14 UI/1 actual QA socket-DB run; TRIP_GPS_PUBLISHING_VERIFICATION.md; physical motion NOT_RUN | feat: publish foreground trip gps |
+| ID-B01Q LOCAL QA PASS — owner retry/review pending | fix/driver-capture-guidance | Actionable quality rejection for actual owner enrollment | Codex backend/web/QA; review pending | computer-use | docs/web/DRIVER_CAPTURE_GUIDANCE_SPEC.md AC-CAPGUIDE-01…04 | Unchanged thresholds, reason allowlist, RAM-only | Python10 + backend14; root274/262;35 affected UI;2 actual worker sanity; DRIVER_CAPTURE_GUIDANCE_VERIFICATION.md | fix: explain driver capture quality failures |
+| ID-CAM01 LOCAL QA PASS — review/owner visual pending | fix/driver-camera-preview | Correct front-camera preview orientation | Codex implementation/QA; review pending | computer-use | docs/web/DRIVER_CAMERA_PREVIEW_SPEC.md AC-CAM-01…04 | Shared mirror preview + accessible flip; raw capture unchanged, existing encrypted reference retained | 40/40 browser + root274/262; original quadrant pixels retained; DRIVER_CAMERA_PREVIEW_VERIFICATION.md; no private face recording | fix: mirror driver camera preview |
+| TRIP-W03 | feat/web-guided-journey | Thiết lập thiết bị và mở chuyến từng bước trên web — LOCAL QA PASS | Codex | computer-use | docs/web/WEB_GUIDED_JOURNEY_SPEC.md | Quyền trước, chọn xe, đối chiếu tự động, mở bản đồ và lời chào sau xác nhận | Lint/build/test và 380 ca fixture web đạt; GPS di chuyển và tài xế thật NOT_RUN | feat: guide web journey start |
+| WEB-PERM01 | fix/web-device-setup-status | Giữ kết quả kiểm quyền khi chuyển cửa sổ — LOCAL QA PASS | Codex | computer-use | docs/web/WEB_GUIDED_JOURNEY_SPEC.md | Chỉ hủy thao tác đang chờ; không ghi đè kết quả hoàn tất; dừng callback muộn | Chrome thực lấy vị trí ±72 m và mở/đóng camera; 60 fixture, lint/test/build đạt | fix: preserve completed device permission checks |
+| MAP-W02 | feat/web-immersive-trip-map | Bản đồ chuyến đi toàn vùng và sửa mã gateway HERE — LOCAL QA PASS | Codex | computer-use | docs/web/WEB_IMMERSIVE_TRIP_MAP.md | Menu ẩn, điều khiển nổi, canvas toàn vùng, gateway đúng mã | 391 fixture; lint/test/build đạt; HERE thật 200; gate thiết bị không đổi | feat: make journey map immersive |
+| RND-PH01 EXPERIMENT REPORTED — independent review pending | feat/terrain-photo-mesh-spike | Local RGB mesh feasibility using official free tools | Codex R&D/QA; review pending | computer-use | docs/research/PHOTO_MESH_PIPELINE_SPEC.md AC-PHOTO-01…05 | Outside apps, no raw-face capture or fake metric mesh | 15/15 Python + root274/262; final public177349 vertices/353137 faces PASS; owner no sparse model; PHOTO_MESH_PIPELINE_VERIFICATION.md;8.x unchanged | feat: add local photo mesh reconstruction spike |
+| QA-DEVICE01 EVIDENCE READY — accuracy/physical travel pending | test/local-device-stationary | Real laptop GPS/camera validation | Codex device QA; review pending | computer-use | docs/research/LOCAL_DEVICE_VALIDATION_SPEC.md AC-DEVICE-01…06 | Loopback diagnostics, RAM-only location, face-screened environment images | 10 Node/UI +5 Python; root274/262; Chrome4 fixes/60s at65–73m,0 at50m gate/no usable speed; native WiFi69m,3 screened environment images; LOCAL_DEVICE_VALIDATION_VERIFICATION.md; no travel PASS | test: add local device validation lab |
+| ROAD-CAM01 INLINE LAYOUT LOCAL QA PASS | feat/web-road-camera | Camera sau trong chuyến với tốc độ thiết bị và khoảng cách thử đến mốc QR | Codex | — | RC-01…05 docs/web/ROAD_CAMERA_SPEC.md | Kiểm tra quyền, hiển thị và giải phóng luồng, không có cảnh báo tự động | Unit, Chrome fixture, root lint/build/test | feat: add journey road camera |
+| ROAD-CAM02 | feat/web-road-perception | Ảnh xe, hướng và nhận diện thử trong chuyến | Codex | — | RP-01…11 docs/web/ROAD_PERCEPTION_SPEC.md | Ảnh xe đúng chủ, nhận diện từ khung camera Web local | Root lint/build/test, Chrome fixture và thử webcam | feat: add experimental road perception |
+| SAF-HERE01 | feat/here-route-signs | HERE tốc độ theo đoạn và adapter biển phía trước | Codex | — | docs/web/HERE_ROUTE_SIGNS.md | Tốc độ ưu tiên trên Web và iPhone, nguồn đúng và fail-closed | Root lint/build/test, Chrome fixture và LAN HTTPS | feat: add HERE route speed and sign data |
+| GPS-W02-R1 | fix/web-journey-gps-screen | Màn thông tin chuyến trên iPhone và thử lại GPS trong chuyến | Codex | GPS-W02, NAV-LOC01-R1 | docs/web/JOURNEY_GPS_SCREEN.md | Toàn màn hình hẹp; trở về camera/bản đồ và đo GPS tại chỗ | Root lint/test/build, fixture hẹp và LAN HTTPS | fix(web): recover journey gps on iphone |
+| NAV-HUD01-R1 | fix/web-iphone-guidance-layout | Bố cục điều khiển bản đồ khi chỉ dẫn trên iPhone | Codex | NAV-HUD01, GPS-W02-R1 | docs/web/IPHONE_GUIDANCE_LAYOUT.md | Chi tiết Ban ngày đủ khung, lựa chọn ẩn chỉ dẫn, thẻ rẽ gọn | Root lint/test/build, fixture điện thoại và LAN HTTPS | fix(web): make iphone guidance layout readable |
 | D0.1 | docs/project-requirements | Gom nguồn & câu hỏi mở | NotebookLM + ChatGPT 5.5 | 01,10 | Tổng hợp source, tách known/unknown | docs/00_SOURCE_SUMMARY.md + docs/01_OPEN_QUESTIONS.md đầy đủ | Người dùng xác nhận không còn thiếu nguồn lớn | docs: add source summary and open questions |
 | D0.2 | docs/project-requirements | PRD nháp | ChatGPT 5.5 + ChatPRD | 02,10,29 | Viết product vision, MVP scope, user stories | docs/PRD.md + USER_STORIES + ACCEPTANCE_CRITERIA | ChatPRD review: không còn feature mơ hồ trong MVP | docs: add initial product requirements |
 | D0.3 | docs/project-requirements | SRS nháp | ChatGPT 5.5 + Claude Opus + Gemini | 06,07,13,20,30 | Viết functional/non-functional requirements | docs/SRS.md + API/DATA requirements | Claude/Gemini kiểm tra: role, data, realtime, mobile rõ | docs: add system requirements specification |
@@ -42,6 +107,7 @@ Nguyên tắc: không code khi tài liệu chưa đạt Requirement Baseline v1.
 | 4.1 | feat/mobile-foundation | Mobile foundation | Claude Code + Codex | 14,17,21,24,29 | Flutter app, navigation, login/register UI | Mobile app chạy local | flutter analyze/test/run pass | feat: add mobile app foundation |
 | 4.2 | feat/mobile-auth-vehicle-selection | Mobile auth + chọn xe | Claude Code + Codex | 07,14,24,29,30 | Login API, lấy xe, chọn xe trước lộ trình | Không có xe thì không bắt đầu được | Login, no vehicle flow, select vehicle flow pass | feat: add mobile auth and vehicle selection |
 | 4.3 | feat/mobile-realtime-location | Mobile gửi GPS realtime | Claude Code + Codex | 14,23,24,27,30 | Permission location, gửi GPS qua socket | Web dashboard thấy vị trí mobile | permission, start/stop, socket disconnect pass | feat: send mobile realtime location |
+| 4.3b QA LOCAL PASS — thiết bị và review còn mở | feat/mobile-confirmed-trip | Flutter tiếp tục và kết thúc chuyến đã xác nhận | Codex | 14,23,24,27,30 | docs/mobile/MOBILE_CONFIRMED_TRIP_SPEC.md AC-MTRIP-01…06 | Tra chuyến theo xe, đồng ý chia sẻ, theo dõi foreground, đối chiếu kết thúc | Root lint/test/build đạt, Flutter analyze và 57/57 test, flutter run qua trình duyệt với API mẫu; socket backend thật và GPS/native chưa kiểm chứng | feat: connect mobile tracking to confirmed trips |
 | 5.1 | feat/routing-service-mock | Routing mock theo phương tiện | Codex + Claude Opus review | 07,14,22,26 | POST /routes/preview mock route motorcycle/car | Route khác nhau theo loại xe | vehicle_id missing/forbidden, mock route pass | feat: add vehicle-specific routing mock |
 | 5.2 | feat/routing-engine-integration | Routing engine thật | Codex + Claude Opus + Gemini | 16,22,27,28 | Tích hợp OSRM/GraphHopper/Map provider theo quyết định | Routing engine có fallback | route motorcycle/car, timeout fallback, build pass | feat: integrate routing engine |
 | 6.1 | feat/telematics-vehicle-mismatch | Rule phát hiện sai phương tiện | Codex + Claude Opus | 14,20,22,23,26,30 | Rule speed/route mismatch tạo warning | Cảnh báo chứ không khóa user | mock speed > threshold 3 phút sinh warning pass | feat: detect vehicle mismatch from telematics |
@@ -86,3 +152,384 @@ Nguyên tắc: không code khi tài liệu chưa đạt Requirement Baseline v1.
 | WEB-11 ⏸️ NOT STARTED — chờ Privacy Content Gate | feat/web-privacy-information | Trang thông tin quyền riêng tư theo bản phát hành đã duyệt (WEB-G03/G04) | Chưa giao (đề xuất Product/Technical Writer soạn nội dung, Frontend render; review privacy/technical) | chưa gán | FR-WEBPRIVACY-01→04 | `/account/privacy` thay placeholder | AC-WEBPRIVACY-01→06; WEB-T09; cam kết retention/provider đã đối chiếu qua Privacy Content Gate; không tạo API/toggle consent; không gọi đó là chứng nhận pháp lý; lint/test/build + required PR checks xanh. Phụ thuộc WEB-00, WEB-02, WEB-10 + gate nội dung riêng | feat: add reviewed web privacy information |
 | WEB-12 🔎 READY FOR INDEPENDENT REVIEW — chưa approved/merge | feat/web-reduced-motion-preference | Preference giảm chuyển động cho web, tích hợp nơi có motion (WEB-G08/U10) | Agent Claude phía chủ dự án (Frontend Engineer, phối hợp UI/UX + QA); review/tích hợp: Lead Codex | chưa gán | FR-WEBSETTINGS-01→05 | `/settings` thay placeholder; motion tôn trọng OS + preference | AC-WEBSETTINGS-01→08; WEB-T10; OS reduce motion, reload, A/B (app không áp dụng lựa chọn của A cho B), ba ca storage riêng: đọc lỗi / ghi lỗi-quota / giá trị hỏng; cảnh báo/realtime không đổi; lint/test/build + required PR checks xanh. Quyết định WEB-D12/WEB-D13 (§66). Local của tác giả (§67): unit 37/37; spec mới 50/50 (×5 = 250/250, retries0), trước khi sửa 43 fail đúng lý do; độ nhạy 15/15; full 275/275 có backend thật; golden path backend thật với reduced motion 1/1; Chrome native zoom 200/400 + font32 và Firefox native text-only200 ở CSS 320/390/1280 PASS. OS reduce thật của Windows, thiết bị thật và screen reader NOT_RUN. Review độc lập và CI đúng head PENDING. Phụ thuộc WEB-00, WEB-02; nên làm sau các PR sửa layout có motion | feat: add local reduced motion preference |
 | WEB-13 ⏸️ NOT STARTED | docs/web-account-rwd-verification | Tổng hợp bằng chứng responsive/account regression và đóng đợt (WEB-G09) | Chưa giao (đề xuất Lead/Integration; review QA/Review Manager, người viết không là người duyệt cuối duy nhất) | chưa gán | NFR-RWD-06; evidence record theo spec §7.3 | Bản ghi commit/browser/viewport/actual/evidence thật | Ghi kết quả theo từng phạm vi: gate merge Windows của từng step, và gate thiết bị theo từng WEB-VH1/WEB-VH2. Không dùng một COMPLETED chung khi gate thiết bị còn NOT_RUN; viewport/thiết bị chưa chạy ghi NOT_RUN; lỗi còn mở không được đóng bằng docs; Safari iPhone/Android thật là gate riêng. Phụ thuộc các step được chọn đã merge và pass gate | docs: record web account responsive verification |
+
+
+## RDR-01B — Browser fixture recovery (owner-approved scope)
+
+| Step | Branch | Scope / gate | Commit if separately requested |
+|---|---|---|---|
+| RDR-01B FAIL — browser recovered; regression not accepted | test/rdr-01b-browser-fixture | docs/web/RADAR_BASELINE_VERIFICATION.md; isolated system Chrome config, explicit safe suite allowlist, fixture guard/network isolation, sequential regression; only three approved files; no Radar or application/test changes | test: add isolated Chrome fixture baseline |
+
+
+## RDR-01C — targeted browser stabilization
+
+| Step | Branch | Scope / gate | Commit if separately requested |
+|---|---|---|---|
+| RDR-01C IN PROGRESS | test/rdr-01c-baseline-stabilization | RADAR_BASELINE_VERIFICATION RDR-01C; two identified E2E files only plus docs/plan; keyboard/unmount/mock analysis, 10 repeats, 106 fixtures and Node gates; application focus-restoration finding stays protected | test: stabilize targeted browser baseline |
+
+### RDR-01C final gate — 2026-11-18
+
+**BLOCKED** — full fixtures actually ran: 103 PASS / 3 FAIL, retries0/skips0.
+All three failures expose PiP return-focus loss after the corrected Safety Tab
+sequence. Actual unmount and Dashboard persistence each passed 10 independent
+runs. Backend357 + Web438 passed; lint/TS/build passed. Console errors39->13
+(12 intentional negative responses; one QA favicon404 remains); pageErrors0.
+Network isolation and all protected tracked-file hashes verified. No application
+source, default config, Backend/API/schema, Flutter or Unity changes; no Radar.
+See `docs/web/RADAR_BASELINE_VERIFICATION.md` RDR-01C final results and the external
+evidence root. Proposed RDR-01D application-focus/QA-icon scope needs owner
+approval; do not begin RDR-02 or any further implementation automatically.
+## RDR-01D — PiP focus restoration
+
+| Step | Branch | Scope / gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-01D IN PROGRESS | fix/rdr-01d-pip-focus | approved focus-only JourneyWorkspace change, directly related trip-gps E2E, append docs/plan; original106 + focus regressions, Backend357/Web438, lint/TS/build, native Computer Use320/390/1280 and isolation audit; favicon LOW remains outside edit allowlist | fix: restore focus after journey PiP closes |
+### RDR-01D final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — original106/106 plus8 focus cases =114/114 Browser
+E2E, no retry/skip; keyboard30/30 repeats; Backend357/Web438; lint/TS/build PASS.
+Native Computer Use verified Tab/Enter, native keyboard/mouse close, returned
+focus and subsequent Tab at CSS320/390/1280; mouse/app restore and Full/Mini/PiP
+also verified. Both native sessions kept the same canvas, page errors0/POST0.
+Full audit:114 traces,122 PNGs,0 page errors;12 expected HTTP console errors plus
+one LOW QA favicon404 explicitly allowed to remain. Network isolation verified.
+RDR-01D delta only JourneyWorkspace focus, trip-gps focus assertions/cases and
+append docs/plan; B/C protected files/hashes retained. No Radar, dependency,
+Backend/API/schema, GPS/navigation/warning/voice, Flutter/Unity change. No commit,
+merge or push. Detailed evidence and limitations: RADAR_BASELINE_VERIFICATION.md
+RDR-01D report. Browser baseline ready for RDR-02 review; separate owner approval
+required before starting RDR-02. **STOPPED after RDR-01D.**
+
+## RDR-02 — Heading & motion quality (owner approval 2026-11-18)
+
+| Step | Branch | Scope / gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-02 IN PROGRESS | feat/rdr-02-heading-quality | Extend DeviceMotion output from the existing Geolocation sample; heading service/unit test only, append baseline report/plan. Preserve speed, position, watcher, uploads, navigation, warnings and lifecycle. All114 fixture E2E, Backend357, Web438 plus added cases, lint/TS/build, native Computer Use with synthetic data and isolation audit. | feat: expose geolocation heading quality |
+
+Base is local checkpoint `ebf5255bd7e61f63398a04edf8f95f372fd9d1c8` of the six
+accepted B/C/D files. Implementation is not authorized for commit/push/merge.
+Change control, contract, protection, rollback and evidence are specified before
+code in `docs/web/RADAR_BASELINE_VERIFICATION.md` RDR-02 section. No Radar,
+FOV/TTC/Emergency, new priority, Backend/API/schema/shared types, Flutter or Unity.
+
+### RDR-02 final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — checkpointebf5255 (six accepted B/C/D paths), clean
+entry onfeat/rdr-02-heading-quality; additive local MotionHeading from the same
+Geolocation sample. No numeric heading is falsely certified reliable. Native0
+valid; unavailable/missing/invalid/stationary/quality reasons explicit.
+Motion62/62 (16 old +46 new); Backend357/Web484; original Browser114/114 with
+retries0/skips0; lint/TypeScript/build PASS. Native Computer Use:14 input clicks,
+13 read attempts,18 evidence checks, one watch/one clear, stale/duplicate/jump/
+stop/late callback verified. Payload still seven old keys; no new upload field.
+Hash938-file audit permits only motion service/test and append docs/plan.
+Network isolation verified; expected negatives/favicon LOW and pre-existing
+warnings recorded. Physical GPS/audio/mobile/road tests NOT VERIFIED.
+No Radar/FOV/TTC/Emergency/priority, Backend/API/schema/shared types, Flutter,
+Unity or dependency change; no RDR-02 commit/push/merge. Detailed commands and
+local evidence in RADAR_BASELINE_VERIFICATION.md RDR-02 report. RDR-03A requires
+separate owner approval. **STOPPED after RDR-02.**
+## RDR-03A — Forward Radar Core
+
+| Step | Branch | Scope and gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-03A IN PROGRESS | feat/rdr-03a-forward-radar-core | Pure services/forwardRadar.ts + spec; reuse geometry; simulation-only FOV/threshold/range/quality, sign geometry-only; append docs/plan. Backend357/Web484+new, original114 Browser fixtures, lint/TS/build, native existing QA, benchmark and preservation audit. | feat(web): add forward radar geometry core |
+
+Owner-approved RDR-02 local checkpointd44e7f0 created after explicit four-path
+review. Contract, numerical tolerances, scope/protection, rollback and evidence
+recorded before code in RADAR_BASELINE_VERIFICATION.md RDR-03A. No live Radar,
+new simulator/UI, route matching, TTC/Emergency/voice/anti-spam, Backend/API/schema,
+Flutter/Unity or dependency change. RDR-03A implementation stays uncommitted.
+### RDR-03A final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — local RDR-02 checkpointd44e7f0, new branch from clean
+entry; pure TypeScript forwardRadar core/spec only. Reuses geographic distance
+and bearing; explicit Simulator source/quality and clock/policy. FOV30/20/15deg,
+independent range, exact speed bands including60=30deg/250m/120m; no sign alert
+duplication or default north/trusted unknown heading. No live integration.
+Radar156/156; Backend357/Web640; original Browser114/114 without retry/skip;
+lint/TypeScript/build PASS. Benchmarks10/100/500/1000 measured and documented.
+Native Computer Use of existing safety UI:15 evidence checks, two finalized
+traces/78 snapshots,0 page/console/network errors; first external capture-helper
+teardown failure retained and excluded, fixed outside repo and rechecked.
+Tracked938 hashes/protected source preserved; only two new untracked files and
+append docs/plan. No GPS/Navigation/Voice/1km-sign/API/schema/dependency/Flutter/
+Unity changes. No Radar UI/simulator, TTC/Emergency/anti-spam or voice emission.
+No RDR-03A commit/push/merge. Detailed evidence/limitations in baseline report.
+RDR-03B requires separate owner approval. **STOPPED after RDR-03A.**
+## RDR-03B — Collision Risk & TTC (approved 2026-11-18)
+
+| Step | Branch | Scope / gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-03B IN PROGRESS | feat/rdr-03b-collision-risk | Pure radarCollisionRisk.ts/spec; synthetic relative motion, circle first-contact TTC and gated eligibility only. Original Radar156/Web640/Backend357/Browser114, lint/TS/build, native existing QA, benchmark and preservation. | feat(web): add simulation collision risk and TTC core |
+
+RDR-03A checkpoint b63f55f created with the owner-requested message after explicit
+four-file review and staging; clean entry. All other files protected. No UI,
+voice, encounter/anti-spam, live warning, Backend/API/schema, Flutter/Unity or
+dependency changes. Contract and rollback recorded before code below in the
+baseline report. RDR-03B implementation must remain uncommitted. STOP after03B.
+
+### RDR-03B final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — checkpoint b63f55f; pure simulation-only Collision/TTC
+service/spec. First-contact relative-motion circle model, explicit geometry and
+quality/freshness/alignment/local-domain policy; strict independent30m/2.5s gates,
+no same-speed/parallel/receding proximity Emergency, no fake TTC0/nonfinite output.
+Collision184 + original Radar156; full Backend357/Web824, Browser114/114 with0
+retry/skip/flaky; lint/TS/build PASS with prior warnings. Actual native Computer
+Use19 evidence conditions/74 screenshots/complete trace,0 page/console/network
+failures. Full/browser closed-proxy audits isolated, known negative fixtures and
+LOW favicon classified. Bench10/100/500/1000 measured.940 tracked paths protected,
+only two new service/spec and append docs; authorized wrong-directory plan-file
+cleanup recorded. No GPS/Navigation/Voice/1km sign/UI/Backend/API/schema/dependency/
+Flutter/Unity change. No live Emergency, encounter/anti-spam, voice or new simulator.
+No03B commit/push/merge. Full report/evidence in baseline document. **STOP03B**;
+03C needs separate approval.
+
+## RDR-03C — Hazard Encounter / Anti-Spam / Emergency State (approved2026-11-18)
+
+| Step | Branch | Scope and gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-03C IN PROGRESS | feat/rdr-03c-hazard-encounter | Pure radarEncounter.ts/spec, namespace/result adapter, lifecycle/candidates/episodes/expiry. Preserve03A/B and live features. Core156+184, Web824+new/Backend357/Browser114, lint/TS/build, native existing QA, performance/retention and hash/network audits. | feat(web): add radar encounter and emergency state machine |
+
+RDR-03B checkpoint95df6a6 created after exact four-file review/staging with owner
+requested message. No other scope. Contract/change control below in baseline
+report written before code. No03C commit/push/merge; STOP after03C, no04/UI/voice/live.
+
+### RDR-03C final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — local03B checkpoint95df6a6, branch03C. Pure stateless
+namespaced encounter/normal candidate/Emergency episode transition with explicit
+clock, policy, ACKs, uncertainty, hysteresis, stable pass/reentry, bounded retention
+and capacity degradation. No geometry/TTC recomputation or production integration.
+125 new tests +old Radar156/Collision184; Web949/Backend357; Browser114/114 with0
+retry/skip/flaky; lint/TS/build PASS. Initial reset chronology/TS narrowing failures
+fixed only in new module and final gates rerun; current TTC after reentry/time-unit
+guards and real speed-band eligibility crossings tested. Native Computer Use19
+conditions/172 page images/complete trace, pause374m stable8506ms, no page/console/
+network failures. Cold/steady10/100/500/1000 benchmarks and2000 retention cycles
+measured(max8 retained,1993 cleaned), no leak/FPS certification.942 tracked paths
+protected, only new radarEncounter.ts/spec and append docs; hash/network audits
+PASS. Existing1km signs/GPS/Navigation/Voice/PiP/API/schema/Flutter/Unity unchanged.
+No new UI/Simulator, audio/live or04 work. Capacity signals/ACKs need future adapter.
+No03C commit/push/merge. Full report/evidence in baseline document. **STOP03C**.
+
+Owner-requested monitor2 follow-up: isolatedQA5197 restarted; native mouse and
+keyboard sign/regression checks repeated in upper screen at(80,-1040),1600x1000.
+Eight PNG states/trace, zero page/console/request failures; wire-network isolation
+verified. Capture stopped; unrecorded review Chrome and QA left open on monitor2.
+No source/test/config change, no04; see baseline report addendum and monitor2 evidence.
+
+## RDR-04 — Integrated Web Radar Simulator (owner approved2026-11-18)
+
+| Step | Branch | Scope / test gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-04 IN PROGRESS | feat/rdr-04-radar-simulator | Existing road-safety QA third tab; pure clock/orchestrator real03A/B/C; labelled synthetic SVG/monitors/ACK/replay;465+new units/Web949+new/Backend357/Browser114+new; lint/TS/build/native monitor2/responsive/network/preservation/performance | feat(web): integrate isolated radar QA simulator |
+
+03C checkpoint05220ce created with exact owner-requested message after four-file
+review; fresh465/465 baseline. Final nine-path change plan and fixture contract
+written in baseline report before code. Existing journeySafetyPreview, App/GPS/
+Voice and all three Core files protected. No04 commit/push/merge; STOP after04.
+
+### RDR-04 final gate — 2026-11-18
+
+**PASS WITH LIMITATIONS** — checkpoint05220ce, branchfeat/rdr-04-radar-simulator.
+Existing road-safety QA third tab, guarded simulation-only real03A/B/C pipeline,
+fixed clock/actions/pause/reset/replay, synthetic scenarios A–J, SVG +text monitors,
+explicit UNKNOWN, simulated ACK, bounded200event/2000action recording, entity edit/
+load10/100/500/1000. No Core/GPS/Voice/Navigation/main UI changes.78new integrations
++old465 =543 targeted; Web1027/Backend357; full151 Browser(114old+37new), no retry/
+skip/flaky; lint/TS/build PASS,3 old lint/chunk warnings retained. Native @oai/sky
+on NEW Radar upper-monitor2 window:21 evidence checks/130PNG/trace/Core sidecars,
+Dynamic2.37s/Static1.85s, episode dedupe/replay exact, Pause47502ms stable, reset2
+old candidates, Tab/ShiftTab/Space/Enter1280/390/320; page/console/request errors0.
+Wire full13688/native23 HTTP onlyQA5197, closed-proxy isolation confirmed. Actual
+50warmup/200trial per-size staged benchmark and cleanup0encounters;1000 mean2.4253ms/
+P953.2285ms core+wrapper, observedUI commit27.5ms/click+snapshot821.6ms (includesIPC),
+no FPS/leak/road claim.944tracked protected with exact nine-path allowlist; docs
+append only, D unchanged. Earlier integration/label failures retained and fixed
+only in04 QA. Review Chrome/server left on monitor2, recording stopped. No04
+commit/push/merge; full17-section report/evidence in baseline doc. **STOP04; no05.**
+
+### RDR-04 final UIv2 confirmation — 2026-11-19
+
+Display-only QA clarification: actual Collision center/effective distances and
+TTC reason now explicit; Radar tab uses simulation banner, old tabs unchanged.
+All gates rerun after change:543 targeted, Web1027, Backend357, Browser151/151,
+zero retry/skip/flaky, lint/TS/build PASS. Final v2 benchmark1000 mean2.58777ms/
+P953.26960ms; observed subtree commit28.4ms, click+snapshot810.37ms includingIPC.
+Main21/21 native checks/130PNG retained; final @oai/sky retest on monitor2 adds
+5/5 checks/10PNG: banner, Static60->20m/TTC5.97->1.85s, same-tick Emergency,
+simulated delivered ACK without clock advance. Zero page/console/request errors;
+wire23 HTTP sends onlyQA5197. No audio/live/GPS or field claim. Source preservation
+and exact nine-path allowlist unchanged. Report addendum and external artifacts
+record actual results; earlier v1 rows remain historical. Capture stopped; fresh
+unrecorded review window and QA server on monitor2. **PASS WITH LIMITATIONS; STOP04**.
+No04 commit/push/merge, no05 started.
+
+## RDR-05 — Journey Radar HUD (owner approved 2026-11-19)
+
+| Step | Branch | Scope / test gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-05 IN PROGRESS | feat/rdr-05-journey-radar-hud | Presentation-only source-gated Journey slot, same RDR04 snapshot; Full dock200px/Mini64px/PiP no HUD; new real-Core component/E2E +1027Web/357Backend/151Browser, lint/TS/build, native monitor2, network/hash/performance audit | feat(web): add QA-gated journey radar HUD |
+
+RDR04 checkpoint24930c390af57509aa566862de41034908ebfb3d created after exact
+nine-file/hash/evidence/index review, owner-requested commit message. No push or
+merge; new05 branch from clean tree. Final nine-file allowlist/contract below in
+RADAR_BASELINE_VERIFICATION.md written before implementation. No LiveMap, Core,
+GPS, Voice, signs, lifecycle, backend/API/schema, Flutter/Unity changes. STOP05.
+
+## RDR-06B — controlled Radar Voice integration (owner directive 2026-11-19)
+
+| Step | Branch | Scope / gate | Commit only if separately requested |
+|---|---|---|---|
+| RDR-06B IN PROGRESS | feat/rdr-06b-radar-voice-integration | QA-only Radar adapter into existing Arbiter; E>Terrain>Sign urgent>Sign>Hazard>Navigation>Test; strict completion ACK/expiry/source/mute/clock fences; controlled Speech/end fixtures, default HUD discovery and isolated CI; full units/browser/static/native gates | feat(web): integrate QA radar voice arbitration |
+
+RDR05 checkpoint b390cc01356588f54eaf49d6d78905560d61eb2b: exactly nine accepted
+files, old HEAD24930c3, all hashes matched05/06A evidence; diff reviewed, no secret
+or out-of-scope file, no staged deletion, clean tree before new06B branch. No push
+or merge. Detailed pre-code allowlist/contract appended in baseline document.
+Protected: three Cores, GPS/motion, Sign rules/cooldown, navigation business logic,
+backend/API/database/shared types/Flutter/Unity/dependencies/default Playwright.
+Stop after06B. New06B implementation remains uncommitted unless separately asked.
+
+## RDR-06B-F1 — owner-approved QA Info obstruction fix (2026-11-19)
+
+| Requirement / step | Branch / base | Exact scope and gates | Commit |
+|---|---|---|---|
+| F1-INFO / RDR-06B-F1 IN PROGRESS | fix/rdr-06b-f1-qa-overlay / b390cc01356588f54eaf49d6d78905560d61eb2b | Only QA collapsed overlay in journeySafetyPreview.tsx, appended radar-voice.fixture.spec.ts Info/mute/accessibility regression and these two docs; measured317x792/320x800/390x844/1280x800, full browser/unit/lint/TS/build and actual Computer Use; protected sixteen06B changes | NOT AUTHORIZED; no commit/push/merge |
+
+Detailed pre-code change plan, risk, rollback and evidence gates appended in
+docs/web/RADAR_BASELINE_VERIFICATION.md. No Voice/Core/GPS/Journey lifecycle,
+Navigation, sign policy, Backend/API/database, Flutter/Unity or dependency change.
+Stop after F1; full06B acceptance remains separate. No RDR07.
+
+
+### RDR-06B-F1 verified closure — 2026-11-20
+
+PASS WITH LIMITATIONS in Chrome QA only. Minimal closed-QA32px edge tab fixes
+Info44x29px obstruction at317/320; Info unchanged. Exact4file F1 allowlist;
+16previous06B edits preserved. New4tests fail2before/pass4after; full205/205
+Browser(201old+4new),0retry/skip/flaky; Web1132,Backend357,lint6oldwarnings,TS/build
+PASS. Native Computer Use: measured317x792/320x800/390x844/1280x800, Info pointer,
+both mute states, QA toggle, Tab/ShiftTab/Enter/Space/focus, Full/Mini/nativePiP
+Close andAltF4 return focus andTab toExpand; returned canvas identity retained.
+App fixture network traces/automated finalized wire checked; native browser-wide
+wire remains NOT_VERIFIED, review Chrome left open. Physical audio not verified.
+Detailed18-section report/evidence appended to RADAR_BASELINE_VERIFICATION.md.
+F1 does not close pending06B logout/normal/replay/native-wire/remoteCI gates.
+No commit/push/merge, no RDR07, no Voice/Core/GPS/backend/mobile changes. STOP F1.
+
+## RDR-07B — Source Trust Contract & Offline Validation (owner approved 2026-11-20)
+
+| Step | Branch / baseline | Exact scope / gates | Commit |
+|---|---|---|---|
+| RDR-07B IN PROGRESS | feat/rdr-07b-offline-source-trust / f3b1444f43d4d0b65605f168f79fdc607b1e675d | New radarDataSource.ts + radarDataSource.spec.ts only, append this plan and RADAR_BASELINE_VERIFICATION.md; pure offline contract/validator and independent deterministic tests; full Web1132+n/Backend357/Browser205, lint/TS/build, benchmark and hash preservation | NOT AUTHORIZED; no commit/push/merge |
+
+RDR-07A checkpoint safely contains the accepted 16 RDR-06B/F1 files; clean955-file
+baseline verified again before this branch. Read-only 07A report remains external.
+Owner's new directive authorizes offline validation only: schema/measurement/
+approval are separate; all live safety/voice/emergency eligibility is false.
+Exact pre-code four-file plan and contract recorded in RADAR_BASELINE_VERIFICATION.md.
+No separate helper/document or runtime integration. Protected: existing Cores,
+Simulator/HUD/Voice, GPS/motion, Navigation/Sign policy, Backend/API/database,
+shared types, Flutter/Unity/dependencies/config/fixtures. Computer Use not applicable
+to the offline module, no fabricated native PASS. STOP07B, do not begin07C.
+
+### RDR-07B verified closure — 2026-11-20
+
+PASS WITH LIMITATIONS, offline contract/diagnostics only. Exactly4 approved paths;
+new pure radarDataSource contract/validator +165 unit/offline integration tests;
+source approval NOT_APPROVED and live/Voice/Emergency eligibility always false,
+no Core admission or runtime consumer. Web1297=1132+165, Backend357, Browser205
+(11 suites,0retry/skip/flaky), lint0errors/6oldwarnings, TS/build exit0. All18 named
+failure signal cases mapped; physical detection/authentication/fusion/license
+proof NOT_IMPLEMENTED_BY_DESIGN. Benchmark valid1000 P95 1.683ms, malformed7.465ms,
+100warmup/200runs, no frame-rate claim. Completed Browser traces/NetLog audited;
+incomplete resource records preserved, no external HTTP transmission, favicon404
+local baseline. 953 protected tracked files unchanged, two docs append only and
+two new untracked TS files; no staged/deleted files. No new native Computer Use:
+COMPUTER_USE_NOT_APPLICABLE_TO_OFFLINE_VALIDATOR. Details/coverage/evidence appended
+to RADAR_BASELINE_VERIFICATION.md; full external25-section report. No commit/push/
+merge; no live source/voice/GPS/Core/Backend/API/DB/Flutter/Unity change. STOP07B.
+
+## RDR-07C — Deterministic Offline Source Adapter (owner approved 2026-11-20)
+
+| Step | Branch / baseline | Scope / required gate | Commit |
+|---|---|---|---|
+| RDR-07C IN PROGRESS | feat/rdr-07c-offline-source-adapter / aaf37a05db476474faafc9ade663e4890c5c01b9 | New radarOfflineAdapter.ts + unit/integration specs, append two existing docs only; current-input revalidation, provenance/clock/diagnostics preserved, literal no-live/Voice/Emergency, mixed batches and deterministic replay; full Web1297+n/Backend357/Browser205, static/build/performance/hash audit | NOT AUTHORIZED for07C; no commit/push/merge |
+
+RDR-07B checkpoint authorized by this owner directive: exact4acceptedfiles,
+source/evidence hashes match, no unknown edits/secrets/artifacts, staged diff and
+canonical blobs reviewed. Clean957tracked tree before new07C branch. Parentf3b1444,
+checkpoint aaf37a05db476474faafc9ade663e4890c5c01b9. No push/merge or checkoutD edit.
+Pre-code exact5path/architecture/normalization contract in RADAR_BASELINE_VERIFICATION.
+Protect RDR07B Validator, all Cores/Simulator/HUD/Voice/Journey/GPS/Navigation/Sign,
+Backend/API/DB/shared-types/Flutter/Unity/dependencies/config/fixtures. No runtime
+adapter/serializer/client/subscription or inferred metadata. Computer Use not
+applicable to offline module. STOP07C, do not begin07D.
+
+### RDR-07C verified closure — 2026-11-20
+
+PASS WITH LIMITATIONS — OFFLINE IN-MEMORY ONLY. Same branch/HEAD above; exactly
+five approved paths. Adapter55unit+26real-Validator integration tests=81new;
+full default Web1378=1297+81, protected Validator165/Core156/Collision184/Encounter125,
+RadarVoice49/HUD37/Simulator78; Backend357(47suites); Browser205(11suites),0retry/
+skip/flaky; lint exit0/6oldwarnings; final TS/build exit0. Root test evidence
+1375Web+357Backend preceded three new guard tests; final full Web rerun1378.
+955protected tracked files unchanged, two append-only docs, three new TS files;
+no staged/deleted/unmerged paths, no dependency/config/fixture changes. Actual
+snapshot/revalidation/comparison/normalization measured at10/100/500/1000entities,
+30warmup/100runs per valid/invalid/mixed/stage.1000entity entry P95 valid65.318ms,
+invalid132.660ms,mixed93.696ms; synchronous offline cost, no FPS/runtime claim.
+Full samples, A-L/negative coverage,205traces and completed network audit in
+external rdr07c-20261120 evidence; details in RADAR_BASELINE_VERIFICATION.md.
+Current-input semantic equivalence is not cryptographic provenance proof;
+no JSON/wire serializer or live consumer. Approval NOT_APPROVED, live/Voice/
+Emergency false, coreAdmission NOT_CONNECTED. COMPUTER_USE_NOT_APPLICABLE_TO_
+OFFLINE_ADAPTER; no CU PASS claimed. No07C commit/push/merge. STOP07C; no07D.
+
+## RDR-07D-B1 — Offline adapter diagnostic performance
+
+| Step | Branch and baseline | Scope and gate | Commit |
+|---|---|---|---|
+| RDR-07D-B1 | feat/rdr-07d-b1-adapter-performance at 829db608 | Diagnostic snapshot and exact verdict comparison. Preserve the RDR-07C adapter contract. Verify full output against the checkpoint, time both versions on the same fixtures, and rerun Web, Backend, Browser, lint, TypeScript and build. | Keep uncommitted for review |
+
+The owner addendum requires a separate, direct Computer Use QA regression after
+the automated gates, including Journey, Simulator, HUD, Voice and source
+isolation. See the B1 report for the observed result of each gate.
+
+## RDR-07D-B2B — Duplicate sort-key performance
+
+| Step | Branch and baseline | Scope and gates | Commit |
+|---|---|---|---|
+| RDR-07D-B2B | feat/rdr-07d-b2b-sort-key-optimization at d3c67f7 | Reuse canonical assessment-reference sort fragments in the offline adapter. Prove exact B1 output and limits at k=1/10/100/447/448, benchmark both versions, rerun all automated gates and verify Chrome QA through Computer Use. | Keep uncommitted for review |
+
+See RADAR_BASELINE_VERIFICATION.md for the verified allowlist and the pre-code
+comparison plan.
+
+B2B passed the offline and Chrome QA smoke gates within the documented scope.
+Reference ordering and identity matched B1 in 104 cases. The k=100 Adapter
+entry P95 decreased 54.01%. The known Start-fixture Navigation status 500 and
+realtime proxy block remain documented. The next Radar micro-step is outside
+this step's approval.
+
+## Bản thử web an toàn và độ tin cậy trong chuyến (02/12/2026)
+
+| Step | Branch triển khai | Phạm vi | Test gate | Commit |
+| --- | --- | --- | --- | --- |
+| WEB-LOCAL-RELIABILITY | feat/web-trip-reliability | Bản thử quyền an toàn theo liên hệ, GPS ngoại tuyến, lựa chọn ngôn ngữ và biển báo liền kề theo docs/web/LOCAL_JOURNEY_RELIABILITY.md | npm lint/test/build và kiểm thử web desktop + viewport điện thoại; thiết bị thật ghi riêng | feat(web): add local journey reliability |
+
+## Bản thử hồ sơ xe và bạn bè an toàn (02/12/2026)
+
+| Step | Branch | Phạm vi | Gate | Commit |
+| --- | --- | --- | --- | --- |
+| WEB-LOCAL-PROFILES | feat/web-friends-vehicle-profile | Danh bạ an toàn, hồ sơ và ảnh xe, tra cứu catalog, ước tính camera có điều kiện. Xem docs/web/FRIENDS_VEHICLE_PROFILE.md. | npm lint/test/build, quyền truy cập và fixture web | feat(web): add safety friends and vehicle profiles |
+
+## Bản thử trạng thái bạn bè, Dashboard và ảnh xe (02/12/2026)
+
+| Step | Branch | Scope | Gate | Commit |
+| --- | --- | --- | --- | --- |
+| WEB-LOCAL-PRESENCE | feat/web-presence-dashboard-vehicle-cutout | Xem docs/web/PRESENCE_DASHBOARD_VEHICLE_CUTOUT.md | npm lint/test/build, nhiều tài khoản và thử ảnh xe | feat(web): add private presence and vehicle cutout |
+| WEB-LOCAL-PRESENCE-MINUTES | feat/web-friend-presence-minutes | Nhãn trạng thái bạn bè và số phút ngoại tuyến theo quyền đã chọn | npm lint/test/build, kiểm tra API nhiều tài khoản và viewport điện thoại | feat(web): show last active minutes for friends |
+| WEB-LOCAL-PRESENCE-LIVE | feat/web-friend-presence-live | Chế độ hiện Offline chủ động và cập nhật Danh bạ ngay giữa các phiên | npm lint/test/build, kiểm tra WebSocket và hai trình duyệt | feat(web): sync friend presence changes live |

@@ -1,0 +1,27 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium,expect}=require('@playwright/test');
+const session=JSON.parse(fs.readFileSync(process.env.QA_BROWSER_SESSION,'utf8')),out=process.env.QA_BROWSER_EVIDENCE,base='http://127.0.0.1:5175';
+assert.equal(new URL(session.api_url).hostname,'127.0.0.1');assert(!['3000','3019'].includes(new URL(session.api_url).port));fs.mkdirSync(out,{recursive:true});
+const checks=[];let browser;async function check(name,work){try{await work();checks.push({name,actual:'PASS'});}catch(e){checks.push({name,actual:'FAIL'});throw e;}finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(checks,null,2));}}
+async function main(){browser=await chromium.launch({channel:'chrome',headless:true});const [owner,driver]=session.accounts,contexts=[];
+  async function page(user){const c=await browser.newContext();contexts.push(c);await c.addInitScript(data=>{if(location.origin===data.origin)sessionStorage.setItem('novaway_web_token',data.token);},{origin:base,token:user.token});return c.newPage();}
+  const op=await page(owner),dp=await page(driver);
+  const card=await fetch(session.api_url+'/connections/me',{headers:{Authorization:'Bearer '+driver.token}}).then(r=>r.json());
+  const ownerCard=await fetch(session.api_url+'/connections/me',{headers:{Authorization:'Bearer '+owner.token}}).then(r=>r.json());
+  const incoming=await fetch(session.api_url+'/connections',{headers:{Authorization:'Bearer '+driver.token}}).then(r=>r.json());
+  if(incoming.friends.some(c=>c.account_id===ownerCard.account_id)){
+    await fetch(session.api_url+'/connections/blocks',{method:'POST',headers:{Authorization:'Bearer '+driver.token,'Content-Type':'application/json'},body:JSON.stringify({account_id:ownerCard.account_id})});
+    await fetch(session.api_url+'/connections/blocks/'+ownerCard.account_id,{method:'DELETE',headers:{Authorization:'Bearer '+driver.token}});
+  }
+  for(const request of incoming.incoming.filter(c=>c.account_id===ownerCard.account_id))await fetch(session.api_url+`/connections/requests/${request.id}/reply`,{method:'POST',headers:{Authorization:'Bearer '+driver.token,'Content-Type':'application/json'},body:JSON.stringify({decision:'reject'})});
+  await check('Account search via shared QR handle creates pending friend request',async()=>{await op.goto(base+'/connections');await op.getByLabel('Email hoặc mã tài khoản').fill(card.account_id);await op.getByRole('button',{name:'Tìm tài khoản',exact:true}).click();await op.getByRole('button',{name:'Gửi lời mời kết bạn'}).click();await expect(op.getByRole('status').filter({hasText:'Đã gửi lời mời'})).toBeVisible();});
+  await check('Recipient accepts own invitation; accepted friend survives reload',async()=>{await dp.goto(base+'/connections');await dp.getByRole('tab',{name:'Lời mời',exact:true}).click();await dp.getByRole('button',{name:'Chấp nhận',exact:true}).click();await dp.getByRole('tab',{name:'Bạn bè',exact:true}).click();await dp.reload();await expect(dp.getByRole('region',{name:'Bạn bè'}).getByRole('article')).toHaveCount(1);});
+  const vehicles=await fetch(session.api_url+'/vehicles',{headers:{Authorization:'Bearer '+owner.token}}).then(r=>r.json());const vehicle=vehicles.vehicles.find(v=>v.brand_model==='Xe trình duyệt QA');assert(vehicle);
+  await check('Owner loan and rental invitations use actual friend list, preflight and cancellation',async()=>{for(const label of ['Mời mượn','Mời thuê']){await op.goto(base+'/vehicles');const row=op.getByRole('article',{name:'Phương tiện '+vehicle.license_plate,exact:true});await row.getByRole('button',{name:label,exact:true}).click();await expect(op.getByRole('heading',{name:'Chuẩn bị thỏa thuận trước khi tiếp tục'})).toBeVisible();await op.getByRole('button',{name:'Đã chuẩn bị, bắt đầu'}).click();await expect(op.getByRole('option',{name:card.public_name,exact:true})).toBeAttached();await op.getByLabel('Chọn bạn trong danh bạ').selectOption(card.account_id);await op.getByRole('button',{name:'Tiếp tục',exact:true}).click();await expect(op.getByRole('heading',{name:'Thời gian và điều khoản'})).toBeVisible();await op.getByRole('button',{name:'Đóng',exact:true}).click();}});
+  await check('QR scanner closes before a delayed camera stream; late track is stopped',async()=>{
+    await dp.goto(base+'/vehicle-access');await dp.evaluate(()=>{Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:()=>new Promise(resolve=>{window.qaCameraResolve=resolve;})});});await dp.getByRole('button',{name:'Quét QR xe',exact:true}).click();await dp.getByRole('button',{name:'Mở camera quét QR'}).click();await dp.getByRole('button',{name:'Đóng',exact:true}).click();await dp.evaluate(()=>{window.qaCameraResolve({getTracks:()=>[{stop:()=>{window.qaLateStopped=true;}}]});});await expect.poll(()=>dp.evaluate(()=>window.qaLateStopped)).toBe(true);
+  });
+  await check('Keyboard Escape closes modal and restores focus to the launch control',async()=>{await dp.bringToFront();const trigger=dp.getByRole('button',{name:'Nhập mã / liên kết xe'});await trigger.click();await dp.keyboard.press('Escape');await expect(dp.getByRole('dialog')).toHaveCount(0);await expect(trigger).toBeFocused();});
+  console.log(`${checks.length}/${checks.length} connections/invitation/camera-lifecycle browser checks PASS`);await browser.close();
+}
+main().catch(async e=>{console.error('Supplemental UI QA failed:',e.message.slice(0,350));if(browser)await browser.close();process.exitCode=1;});

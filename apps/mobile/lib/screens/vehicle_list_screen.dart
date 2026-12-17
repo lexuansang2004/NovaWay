@@ -3,14 +3,21 @@ import '../models/selectable_vehicle.dart';
 import '../repositories/api_exception.dart';
 import '../repositories/api_vehicle_repository.dart';
 import '../repositories/vehicle_repository.dart';
+import '../services/vehicle_photo_capture.dart';
 import '../session/auth_session.dart';
 import '../theme/app_theme.dart';
+import 'add_vehicle_screen.dart';
 import 'home_screen.dart';
 
 class VehicleListScreen extends StatefulWidget {
   final VehicleRepository vehicleRepository;
+  final VehiclePhotoCapture photoCapture;
 
-  const VehicleListScreen({super.key, VehicleRepository? vehicleRepository})
+  const VehicleListScreen({
+    super.key,
+    VehicleRepository? vehicleRepository,
+    this.photoCapture = const IosVehiclePhotoCapture(),
+  })
       : vehicleRepository = vehicleRepository ?? const ApiVehicleRepository();
 
   @override
@@ -23,27 +30,38 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
   _LoadState _state = _LoadState.loading;
   List<SelectableVehicle> _vehicles = [];
   String? _errorMessage;
+  bool _canCapture = false;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _checkCamera();
+  }
+
+  Future<void> _checkCamera() async {
+    if (widget.vehicleRepository is! VehicleCreationRepository) return;
+    final available = await widget.photoCapture.isAvailable();
+    if (mounted && available) setState(() => _canCapture = true);
   }
 
   Future<void> _load() async {
     setState(() => _state = _LoadState.loading);
     try {
       final vehicles = await widget.vehicleRepository.fetchSelectableVehicles();
+      if (!mounted) return;
       setState(() {
         _vehicles = vehicles;
         _state = _LoadState.loaded;
       });
     } on ApiException catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = e.message;
         _state = _LoadState.error;
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Không kết nối được máy chủ. Vui lòng thử lại.';
         _state = _LoadState.error;
@@ -51,8 +69,31 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
     }
   }
 
+  Future<void> _addVehicle() async {
+    final created = await Navigator.of(context).push<SelectableVehicle>(
+      MaterialPageRoute(
+        builder: (_) => AddVehicleScreen(
+          repository: widget.vehicleRepository as VehicleCreationRepository,
+          photoCapture: widget.photoCapture,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (created == null) {
+      await _load();
+      return;
+    }
+    setState(() {
+      _vehicles = [created, ..._vehicles.where((v) => v.id != created.id)];
+      _state = _LoadState.loaded;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã thêm phương tiện.')),
+    );
+  }
+
   void _selectVehicle(SelectableVehicle vehicle) {
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => HomeScreen(vehicle: vehicle)),
     );
   }
@@ -77,7 +118,25 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
           ),
         ],
       ),
-      body: SafeArea(child: _buildBody()),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (_canCapture && _state == _LoadState.loaded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _addVehicle,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Thêm phương tiện'),
+                  ),
+                ),
+              ),
+            Expanded(child: _buildBody()),
+          ],
+        ),
+      ),
     );
   }
 

@@ -20,9 +20,15 @@ import { TerrainWarningsModule } from './terrain-warnings/terrain-warnings.modul
 import { ObservabilityModule } from './observability/metrics.module';
 import { LoggingInterceptor } from './observability/logging.interceptor';
 import { PartitionMaintenanceModule } from './database/partition-maintenance/partition-maintenance.module';
+import { DriverIdentityModule } from './driver-identity/driver-identity.module';
+import { AccountProfileModule } from './account-profile/account-profile.module';
+import { ConnectionsModule } from './connections/connections.module';
+import { VehicleAccessModule } from './vehicle-access/vehicle-access.module';
+import { NavigationModule } from './navigation/navigation.module';
 
 @Module({
   imports: [
+    NavigationModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,
@@ -45,10 +51,14 @@ import { PartitionMaintenanceModule } from './database/partition-maintenance/par
     ObservabilityModule,
     HealthModule,
     UsersModule,
+    AccountProfileModule,
+    ConnectionsModule,
+    VehicleAccessModule,
     AuthModule,
     VehiclesModule,
     VehicleAuthorizationModule,
     BiometricModule,
+    DriverIdentityModule,
     TripsModule,
     RealtimeModule,
     RoutingModule,

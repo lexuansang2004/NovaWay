@@ -38,7 +38,7 @@ const ALL_HREFS = [
 
 // Spec §4.5: none of these may appear on the page. Case-insensitive.
 // "trên điện thoại" (the phone app) is allowed; a phone number, email, contact
-// channel, ticket/chat, a start-trip instruction, internals/debug, Offline Sync
+// channel, ticket/chat, an identity bypass, internals/debug, Offline Sync
 // or privacy-policy wording is not.
 //
 // AGENTS.md terminology is not checked by listing prohibited words here (the
@@ -47,8 +47,8 @@ const ALL_HREFS = [
 // APPROVED_FRAME below plus the H-01…H-26 items, so no other wording can appear.
 const FORBIDDEN = [
   'liên hệ', 'hotline', 'số điện thoại', 'tổng đài', 'hỗ trợ viên', 'gửi yêu cầu', 'ticket', 'chat', 'form', '@', 'http', 'www.',
-  'khuôn mặt', 'chụp ảnh', 'gửi ảnh', 'selfie',
-  'bắt đầu chuyến đi', 'nhấn bắt đầu', 'kết thúc chuyến đi trên web',
+  'chụp ảnh', 'gửi ảnh', 'selfie',
+  'nhấn bắt đầu để bỏ qua', 'kết thúc chuyến đi trên web',
   'offline', 'đồng bộ',
   'chính sách', 'thời hạn lưu', 'lưu trữ', 'bên thứ ba', 'nhà cung cấp',
   'token', 'jwt', 'api', 'websocket', 'socket', 'debug', 'trip id', 'localhost', 'sessionstorage',
@@ -59,7 +59,7 @@ const INTRO = 'Hướng dẫn ngắn cho các chức năng đang có trên trang
 const SECTION_LINKS: Record<string, string> = {
   'dang-nhap': 'Mở trang Đăng nhập',
   'phuong-tien': 'Mở Quản lý phương tiện',
-  'vi-tri': 'Mở Vị trí trực tiếp',
+  'vi-tri': 'Mở Chuyến đi',
   'lich-su': 'Mở Lịch sử chuyến đi',
   'quyen-rieng-tu': 'Mở trang Quyền riêng tư',
   'loi-thuong-gap': 'Đi tới mục Xem vị trí chuyến đi',
@@ -68,11 +68,11 @@ const SECTION_LINKS: Record<string, string> = {
 // Statements the acceptance criteria rest on, written out here (not read from
 // helpContent.ts) so dropping or weakening one fails the test.
 const REQUIRED = {
-  // AC-WEBHELP-01: web only views a trip; the phone app starts and ends it;
+  // TRIP-W01: web observes trips and prepares vehicle/location; identity is gated;
   // an empty map is not proof there is no trip (WEB-G07).
   roles: [
-    'Trang Vị trí trực tiếp chỉ dùng để xem chuyến đi đang diễn ra. Trang web không có nút bắt đầu hay kết thúc chuyến đi; việc bắt đầu và kết thúc chuyến đi thuộc ứng dụng NovaWay trên điện thoại.',
-    'Thông báo này không chắc chắn rằng không có chuyến đi.',
+    'Trang Chuyến đi hiển thị chuyến đi đang diễn ra và có bước chuẩn bị khi bạn chọn “Bắt đầu”. Nếu đã đăng ký xe, trang tự yêu cầu vị trí thiết bị. Chuyến đi chưa thể bắt đầu khi chưa có dịch vụ đối chiếu khuôn mặt tài xế đã đăng ký. Với chuyến đang hoạt động, chọn “Kết thúc chuyến đi”, rồi “Xác nhận kết thúc”; trang chỉ báo thành công sau khi máy chủ xác nhận hoặc được kiểm tra lại.',
+    'Khi chưa kiểm tra được trạng thái, không coi đó là bằng chứng chuyến đi đã kết thúc.',
   ],
   // AC-WEBHELP-02: add / edit / delete / set active, as the vehicles page does
   // it, and the active badge is not a trip.
@@ -314,7 +314,7 @@ test.describe('FR-WEBHELP-01…03 / AC-WEBHELP-01…04 — content', () => {
     expect(items.some((text) => text.endsWith(REQUIRED.roles[1]))).toBe(true);
     await expect(main(page).getByRole('button')).toHaveCount(0);
     const text = (await main(page).innerText()).toLowerCase();
-    for (const phrase of ['bắt đầu chuyến đi', 'nhấn bắt đầu', 'bấm bắt đầu', 'chọn bắt đầu']) expect(text).not.toContain(phrase);
+    for (const phrase of ['nhấn bắt đầu để bỏ qua', 'bấm bắt đầu để bỏ qua', 'chọn bắt đầu để bỏ qua']) expect(text).not.toContain(phrase);
     onlySessionChecks(calls);
   });
 
@@ -341,7 +341,7 @@ test.describe('FR-WEBHELP-01…03 / AC-WEBHELP-01…04 — content', () => {
     const items = await itemTexts(page);
     for (const statement of [...REQUIRED.session, ...REQUIRED.errors]) expect(items).toContain(statement);
     const text = (await main(page).innerText()).toLowerCase();
-    for (const forbidden of ['gửi mật khẩu cho', 'cung cấp mật khẩu', 'jwt', 'token', 'khuôn mặt', 'chụp ảnh', 'gửi ảnh', 'selfie', 'khôi phục', 'cấp quyền', 'cho phép vị trí', 'camera']) {
+    for (const forbidden of ['gửi mật khẩu cho', 'cung cấp mật khẩu', 'jwt', 'token', 'gửi khuôn mặt', 'chụp ảnh', 'gửi ảnh', 'selfie', 'khôi phục', 'cấp quyền', 'cho phép vị trí', 'camera']) {
       expect(text, `help must not contain "${forbidden}"`).not.toContain(forbidden);
     }
     await expect(main(page).getByRole('link', { name: 'Đi tới mục Xem vị trí chuyến đi', exact: true })).toHaveAttribute('href', '#vi-tri');
@@ -610,9 +610,9 @@ test.describe('FR-WEBHELP-01 / AC-WEBHELP-02, -05 — destinations go through th
   const destinations = [
     { label: 'Mở trang Đăng nhập', url: /\/dashboard$/, heading: 'Dashboard', own: [] as string[] },
     { label: 'Mở Quản lý phương tiện', url: /\/vehicles$/, heading: 'Quản lý phương tiện', own: ['/api/vehicles'] },
-    { label: 'Mở Vị trí trực tiếp', url: /\/start-trip$/, heading: null, own: ['/api/trips'] },
+    { label: 'Mở Chuyến đi', url: /\/start-trip$/, heading: null, own: ['/api/trips'] },
     { label: 'Mở Lịch sử chuyến đi', url: /\/trip-history$/, heading: 'Lịch sử & Phân tích chuyến đi', own: ['/api/trips', '/api/vehicles'] },
-    { label: 'Mở trang Quyền riêng tư', url: /\/account\/privacy$/, heading: 'Quyền riêng tư', own: [] },
+    { label: 'Mở trang Quyền riêng tư', url: /\/account\/privacy$/, heading: 'Quyền riêng tư và an toàn', own: [] },
   ];
   for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
     for (const destination of destinations) {
@@ -631,7 +631,7 @@ test.describe('FR-WEBHELP-01 / AC-WEBHELP-02, -05 — destinations go through th
           await expect(page.getByRole('heading', { level: 1, name: destination.heading, exact: true })).toBeVisible();
         } else {
           await expect(page.getByText('Chưa có chuyến đi nào đang diễn ra')).toBeVisible();
-          await expect(main(page).getByRole('button', { name: /bắt đầu/i })).toHaveCount(0);
+          await expect(main(page).getByRole('button', { name: 'Bắt đầu', exact: true })).toHaveCount(1);
         }
         // The /login link uses the existing behaviour: a valid session is sent
         // on to the dashboard, the session is not ended.
@@ -799,8 +799,8 @@ test.describe('WEB-T11 — reflow, text stress, resize, touch', () => {
       await expectAtSection(page, 'vi-tri');
       onlySessionChecks(calls);
 
-      await reachableTarget(mainLink(page, 'Mở Vị trí trực tiếp'));
-      await mainLink(page, 'Mở Vị trí trực tiếp').tap();
+      await reachableTarget(mainLink(page, 'Mở Chuyến đi'));
+      await mainLink(page, 'Mở Chuyến đi').tap();
       await expect(page).toHaveURL(/\/start-trip$/);
       await expect(page.getByText('Chưa có chuyến đi nào đang diễn ra')).toBeVisible();
       await noSensitiveApis(page);

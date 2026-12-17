@@ -1,0 +1,13 @@
+# Luồng bắt đầu chuyến trên web
+
+Phạm vi: thiết lập quyền trên web khi đăng nhập lần đầu, mở chuyến từng bước, điều khiển bản đồ và menu trên điện thoại. Dùng lại API đối chiếu tài xế và vòng đời chuyến hiện có.
+
+- Thiết lập trước khi vào Dashboard ở lần đăng nhập tương tác đầu tiên. Tách quyền vị trí, camera và lựa chọn sử dụng dữ liệu thành từng thẻ. Có thể bỏ qua để dùng các phần khác. Lưu lựa chọn chia sẻ GPS và đối chiếu cục bộ theo tài khoản trên trình duyệt. Trình duyệt quản lý và có thể thu hồi hoặc chỉ cấp quyền tạm thời. Mở lại thiết lập từ Cài đặt hoặc bước chuyến đi. Khi trình duyệt báo chưa cấp quyền hoặc đã chặn, luồng chuyến hướng về màn thiết lập, không tự yêu cầu lại. Trình duyệt không hỗ trợ kiểm tra trạng thái quyền có thể tự hiện hộp thoại.
+- Chuyến đi hiển thị từng thẻ với chỉ báo tròn, chọn xe rồi đối chiếu hồ sơ đã đăng ký. Bấm xác thực mở camera trước, thu ba khung trong RAM theo nhịp có chỉ dẫn và tự gửi yêu cầu đối chiếu. Đóng camera khi hủy, chuyển nền, xong hoặc rời trang. API phải xác nhận đúng mã yêu cầu và xe trước khi báo bắt đầu.
+- GPS không còn chặn việc đối chiếu và bắt đầu qua API. Thử nguồn định vị thường nếu định vị độ chính xác cao hết thời gian hoặc không có mẫu. Hiển thị độ chính xác thiết bị báo và tốc độ chưa xác định khi dữ liệu thiếu. Giữ nguyên tiêu chí gửi GPS cho chuyến, bao gồm vị trí mới, sai số tối đa 50 m và tốc độ tin cậy. Cấp quyền hệ thống và đồng ý gửi dữ liệu là hai lựa chọn riêng.
+- Mở bản đồ khi chuyến đã xác nhận. Phát lời chào song ngữ một lần khi xác nhận active, kể cả khi kết quả được đối chiếu bằng GET. Chuẩn bị âm thanh từ thao tác bấm, giữ im lặng tới khi xác nhận. Bỏ lời chào, nút nghe thử và trạng thái phát khỏi giao diện.
+- Menu di động trượt khi mở và đóng, lớp nền chuyển độ mờ. Giữ thao tác bàn phím, focus và tùy chọn giảm chuyển động. UI quy trình nhiều bước dùng cùng mẫu thẻ và chỉ báo, mỗi màn ưu tiên một tác vụ.
+
+Yêu cầu này cập nhật các bước WEB_TRIP_ENTRY, WEB_DRIVER_TRIP_START và TRIP_GPS_PUBLISHING về bố cục, thời điểm thiết lập, việc mở camera khi chưa có GPS tốt và thao tác nghe thử. Không đổi hợp đồng API. Kiểm thử các bước, quyền, mất GPS, camera, đối chiếu sai/không rõ, âm thanh, điều hướng và lint/test/build.
+
+Kiểm Chrome thực ngày 12/11/2026 phát hiện thông báo hoàn tất bị ghi đè khi chuyển cửa sổ. WEB-PERM01 sửa giới hạn này: chỉ hủy thao tác kiểm quyền còn đang chờ. Giữ kết quả thành công hoặc lỗi đã hoàn tất khi trang bị ẩn. Yêu cầu camera trả muộn sau khi hủy vẫn phải đóng track và không cập nhật giao diện; callback vị trí cũ cũng không được ghi đè kết quả của lượt mới. Mặc định chia sẻ và đồng ý đối chiếu không tự thay đổi.

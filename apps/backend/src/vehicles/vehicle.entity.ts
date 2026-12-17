@@ -1,4 +1,6 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+
+import type { RoadVehicleProfile } from '@novaway/shared-types';
 
 export type VehicleType = 'motorbike' | 'car';
 
@@ -22,6 +24,18 @@ export class Vehicle {
 
   @Column({ name: 'is_active', type: 'boolean', default: false })
   isActive!: boolean;
+
+  @Column({ name: 'road_profile', type: 'jsonb', nullable: true })
+  roadProfile?: RoadVehicleProfile | null;
+
+  @Column({ name: 'road_photo', type: 'text', nullable: true, select: false })
+  roadPhoto?: string | null;
+
+  @Column({ name: 'road_photo_kind', type: 'varchar', length: 12, nullable: true })
+  roadPhotoKind?: 'captured' | 'reference' | null;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
+  deletedAt?: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

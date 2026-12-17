@@ -1,24 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Entrance } from '@/components/common/Entrance';
 import { useReducedMotionNow } from '@/contexts/motionPreferenceContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { iosSavedSignIn } from '@/services/iosSavedSignIn';
 
-// R5-1 (docs/roadmap/SPRINT_R5_DEPENDENCY_AND_COVERAGE.md): a "Ghi nhớ đăng
-// nhập" checkbox used to sit below the password field. It was a dead control
-// — LoginPage dropped the flag and authService always writes the token to
-// sessionStorage — so it was removed rather than left promising something the
-// app does not do.
-//
-// Điều kiện để làm lại tính năng này (đừng wire lại trước khi có ít nhất một
-// trong số đó): có refresh token để phiên dài không phải là một JWT sống lâu
-// nằm sẵn trên máy; hoặc có chỗ lưu access token an toàn hơn localStorage
-// (localStorage đọc được bằng XSS, và token ở lại trên máy dùng chung); hoặc
-// dự án ra khỏi giai đoạn pilot và chấp nhận đánh đổi đó một cách có chủ đích.
 export interface LoginSubmitPayload {
   email: string;
   password: string;
+  rememberOnDevice?: boolean;
 }
 
 interface LoginFormProps {
@@ -30,14 +21,55 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [canRemember, setCanRemember] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [savedEmail, setSavedEmail] = useState<string>();
+  const [unlocking, setUnlocking] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
   const reducedMotion = useReducedMotionNow();
+
+  useEffect(() => {
+    let active = true;
+    void iosSavedSignIn({ action: 'status' })?.then(result => {
+      if (!active || !result.available) return;
+      setCanRemember(true);
+      setSavedEmail(result.email);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  async function fillSavedSignIn() {
+    setSavedNotice('');
+    setUnlocking(true);
+    try {
+      const result = await iosSavedSignIn({ action: 'read' });
+      if (!result?.email || !result.password) throw new Error();
+      setEmail(result.email);
+      setPassword(result.password);
+    } catch {
+      setSavedNotice('Chưa mở khóa được tài khoản đã lưu. Bạn có thể đăng nhập bằng mật khẩu.');
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  async function forgetSavedSignIn() {
+    try {
+      const result = await iosSavedSignIn({ action: 'remove' });
+      if (!result || result.saved !== false) throw new Error();
+      setSavedEmail(undefined);
+      setPassword('');
+      setRemember(false);
+      setSavedNotice('Đã xóa thông tin đăng nhập đã lưu trên iPhone.');
+    } catch { setSavedNotice('Chưa xóa được tài khoản đã lưu. Vui lòng thử lại.'); }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await onSubmit({ email, password });
+      await onSubmit({ email, password, rememberOnDevice: canRemember && remember });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đã xảy ra lỗi. Vui lòng thử lại.');
     } finally {
@@ -56,6 +88,15 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         <p className="mt-1 text-sm text-cyan-100/60">Truy cập không gian điều hướng thông minh</p>
       </div>
 
+      {savedEmail && <div className="mb-4 grid gap-2">
+        <Button type="button" variant="outline" disabled={unlocking || submitting}
+          className="h-auto min-h-11 whitespace-normal text-left" onClick={() => void fillSavedSignIn()}>
+          Dùng Face ID · {savedEmail}
+        </Button>
+        <button type="button" disabled={unlocking || submitting} className="min-h-11 justify-self-start text-sm text-cyan-200 underline"
+          onClick={() => void forgetSavedSignIn()}>Quên tài khoản đã lưu</button>
+      </div>}
+      {savedNotice && <p role="status" className="mb-3 text-sm text-slate-300">{savedNotice}</p>}
       <form className="flex min-w-0 flex-col gap-4" onSubmit={handleSubmit}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="email" className="text-sm font-medium text-cyan-50/80">
@@ -87,6 +128,11 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
           />
         </div>
 
+        {canRemember && <label className="flex min-h-11 items-center gap-3 text-sm text-cyan-50/90">
+          <input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)}
+            className="size-5 shrink-0 accent-cyan-400" />
+          Ghi nhớ tài khoản trên iPhone để điền bằng Face ID
+        </label>}
         {error && <p className="min-w-0 text-sm font-medium text-red-400 [overflow-wrap:anywhere]">{error}</p>}
 
         {/* WEB-12: no hover/tap scaling while reduced motion applies (OS, live). */}
@@ -98,7 +144,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         >
           <Button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || unlocking}
             className="mt-1 h-auto min-h-11 w-full whitespace-normal border-0 bg-gradient-to-r from-cyan-400 to-emerald-400 font-semibold text-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.35)] [overflow-wrap:anywhere] hover:from-cyan-300 hover:to-emerald-300"
           >
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}

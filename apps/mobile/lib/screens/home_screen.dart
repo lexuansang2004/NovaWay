@@ -4,12 +4,6 @@ import '../session/auth_session.dart';
 import '../theme/app_theme.dart';
 import 'trip_cockpit_screen.dart';
 
-// Biometric Verify (docs/ARCHITECTURE.md §5.1: Login -> Vehicle List ->
-// Biometric Verify -> Trip Cockpit) is deferred past this screen — it only
-// makes sense once a real POST /trips call (step 7.1) can consume its
-// verification_id. Trip Cockpit itself (step 4.3) is reachable now via a
-// manually-provisioned trip_id (ApiConfig.debugTripId), same interim
-// approach as web's mock GPS sender in step 3.2.
 class HomeScreen extends StatelessWidget {
   final SelectableVehicle vehicle;
 
@@ -82,7 +76,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Xác thực khuôn mặt sẽ có ở bước triển khai tiếp theo.',
+                'Mở chuyến đã xác thực trên web bằng cùng tài khoản và phương tiện này.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
@@ -93,7 +87,7 @@ class HomeScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => TripCockpitScreen(vehicle: vehicle)),
                   );
                 },
-                child: const Text('Bắt đầu chuyến đi'),
+                child: const Text('Mở chuyến đang chạy'),
               ),
             ],
           ),

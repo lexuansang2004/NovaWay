@@ -101,6 +101,16 @@ describe('apiClient', () => {
   })
 
   describe('error mapping (API_CONTRACT.md §8)', () => {
+    it.each([['12', 12], ['999999', 3600], ['bad', 60], ['-1', 60], [null, 60]])('reads a bounded retry interval from %s', async (header, seconds) => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 429, headers: header ? { 'Retry-After': header } : {} }));
+      await expect(apiClient.get('/driver-identity/profile')).rejects.toMatchObject({ status: 429, retryAfterSeconds: seconds });
+    });
+    it('reads HTTP-date retry intervals', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-14T12:00:00Z'));
+      fetchMock.mockResolvedValue(new Response(null, { status: 429, headers: { 'Retry-After': 'Sat, 14 Nov 2026 12:00:20 GMT' } }));
+      try { await expect(apiClient.get('/driver-identity/profile')).rejects.toMatchObject({ retryAfterSeconds: 20 }); }
+      finally { vi.restoreAllMocks(); }
+    });
     it('turns a contract error body into an ApiError carrying status and code', async () => {
       fetchMock.mockResolvedValue(
         jsonResponse(

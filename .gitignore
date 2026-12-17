@@ -43,3 +43,6 @@ apps/web/test-results/
 apps/web/playwright-report/
 apps/web/blob-report/
 apps/web/playwright/.cache/
+
+# Local opt-in road perception runtime
+/apps/web/public/local-road-scan/

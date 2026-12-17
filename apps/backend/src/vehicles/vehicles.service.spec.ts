@@ -1,9 +1,10 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VehiclesService } from './vehicles.service';
 import { Vehicle } from './vehicle.entity';
+import type { DocumentProcessor } from '../vehicle-access/document-processor';
 
 describe('VehiclesService', () => {
   let service: VehiclesService;
@@ -31,7 +32,7 @@ describe('VehiclesService', () => {
             findOneBy: jest.fn(),
             create: jest.fn((data) => data),
             save: jest.fn(),
-            delete: jest.fn(),
+            update: jest.fn(),
             manager: { transaction: jest.fn() },
           },
         },
@@ -40,6 +41,22 @@ describe('VehiclesService', () => {
 
     service = module.get(VehiclesService);
     repo = module.get(getRepositoryToken(Vehicle));
+  });
+
+  it('persists the processed image instead of the original or an unprocessed image', async () => {
+    const process = jest.fn().mockResolvedValue(Buffer.from('processed'));
+    const withProcessor = new VehiclesService(repo, { process } as DocumentProcessor);
+    repo.save.mockImplementation(async value => value as Vehicle);
+    const input = { type: 'motorbike' as const, license_plate: '00TEST', vehicle_photo: 'data:image/jpeg;base64,/9j/AA==' };
+    const result = await withProcessor.create('owner-id', input);
+    expect(process).toHaveBeenCalledWith('/9j/AA==');
+    expect(result).toMatchObject({ roadPhoto: 'data:image/png;base64,cHJvY2Vzc2Vk', roadPhotoKind: 'captured' });
+    repo.save.mockClear();
+    process.mockRejectedValueOnce(new Error('Image not permitted'));
+    await expect(withProcessor.create('owner-id', input)).rejects.toThrow('Image not permitted');
+    expect(repo.save).not.toHaveBeenCalled();
+    await expect(withProcessor.create('owner-id', { ...input, road_profile: { geometry_confirmed: true } })).rejects.toThrow();
+    expect(repo.save).not.toHaveBeenCalled();
   });
 
   describe('findAllByUser', () => {
@@ -57,7 +74,7 @@ describe('VehiclesService', () => {
     it('applies only the provided fields for the owner', async () => {
       const vehicle = buildVehicle();
       repo.findOneBy.mockResolvedValue(vehicle);
-      repo.save.mockImplementation(async (v) => v as Vehicle);
+      repo.update.mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
 
       const result = await service.update('vehicle-id', 'owner-id', { brand_model: 'Winner X' });
 
@@ -84,21 +101,39 @@ describe('VehiclesService', () => {
   });
 
   describe('remove', () => {
-    it('deletes only when the requester owns the vehicle', async () => {
-      repo.findOneBy.mockResolvedValue(buildVehicle());
+    function managerFor(vehicle: Vehicle, activeTrip = false, openAccess: unknown[] = []) {
+      const manager = {
+        findOne: jest.fn().mockResolvedValue(vehicle),
+        existsBy: jest.fn().mockResolvedValue(activeTrip),
+        update: jest.fn(),
+        query: jest.fn().mockResolvedValueOnce(openAccess),
+      };
+      (repo.manager.transaction as jest.Mock).mockImplementation(async cb => cb(manager));
+      return manager;
+    }
 
+    it('archives and clears the current selection and photo without deleting referenced history', async () => {
+      const manager = managerFor(buildVehicle({ isActive: true }));
       await service.remove('vehicle-id', 'owner-id');
-
-      expect(repo.delete).toHaveBeenCalledWith('vehicle-id');
+      expect(manager.query).toHaveBeenCalledWith('DELETE FROM account_vehicle_selections WHERE vehicle_id = $1', ['vehicle-id']);
+      expect(manager.update).toHaveBeenCalledWith(Vehicle, 'vehicle-id',
+        { deletedAt: expect.any(Date), isActive: false, roadPhoto: null, roadPhotoKind: null });
     });
 
-    it('rejects with 403 and does not delete when the requester is not the owner', async () => {
-      repo.findOneBy.mockResolvedValue(buildVehicle({ userId: 'owner-id' }));
+    it('rejects an active trip or active access and changes no records', async () => {
+      const trip = managerFor(buildVehicle(), true);
+      await expect(service.remove('vehicle-id', 'owner-id')).rejects.toThrow(ConflictException);
+      expect(trip.update).not.toHaveBeenCalled();
+      const access = managerFor(buildVehicle(), false, [{ exists: 1 }]);
+      await expect(service.remove('vehicle-id', 'owner-id')).rejects.toThrow(ConflictException);
+      expect(access.update).not.toHaveBeenCalled();
+    });
 
-      await expect(service.remove('vehicle-id', 'someone-else-id')).rejects.toThrow(
-        ForbiddenException,
-      );
-      expect(repo.delete).not.toHaveBeenCalled();
+    it('supports a retry by the owner and rejects a different owner', async () => {
+      const manager = managerFor(buildVehicle({ deletedAt: new Date() }));
+      await expect(service.remove('vehicle-id', 'owner-id')).resolves.toBeUndefined();
+      await expect(service.remove('vehicle-id', 'someone-else-id')).rejects.toThrow(ForbiddenException);
+      expect(manager.update).not.toHaveBeenCalled();
     });
   });
 
@@ -110,14 +145,14 @@ describe('VehiclesService', () => {
       const managerUpdate = jest.fn();
       const managerSave = jest.fn(async (v: Vehicle) => v);
       (repo.manager.transaction as jest.Mock).mockImplementation(async (cb) =>
-        cb({ update: managerUpdate, save: managerSave }),
+        cb({ update: managerUpdate, save: managerSave, findOne: jest.fn().mockResolvedValue(vehicle) }),
       );
 
       const result = await service.activate('vehicle-id', 'owner-id');
 
       expect(managerUpdate).toHaveBeenCalledWith(
         Vehicle,
-        { userId: 'owner-id', isActive: true },
+        { userId: 'owner-id', isActive: true, deletedAt: expect.anything() },
         { isActive: false },
       );
       expect(result.isActive).toBe(true);

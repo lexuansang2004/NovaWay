@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 // localhost default. Android emulator needs
 // --dart-define=API_BASE_URL=http://10.0.2.2:3000/api instead of localhost.
 // R2-4: maplibre_gl only supports android/ios/web (no Windows), so the real
@@ -15,14 +17,21 @@ class ApiConfig {
     defaultValue: 'http://localhost:3000',
   );
 
-  // No POST /trips endpoint exists yet (that's step 7.1) — until then, a
-  // trip row must be provisioned manually (SQL/curl) for real-device
-  // verification, and its id passed in here. Empty disables trip start.
-  static const String debugTripId = String.fromEnvironment('DEBUG_TRIP_ID', defaultValue: '');
+  // R2-4 — Protomaps remains the default provider for the trip map.
+  static const String protomapsApiKey = String.fromEnvironment(
+    'PROTOMAPS_API_KEY',
+  );
+  static const bool _simulatorMapPreview = bool.fromEnvironment(
+    'NOVAWAY_SIMULATOR_MAP_PREVIEW',
+  );
 
-  // R2-4 — Protomaps hosted API key, same provider as apps/web's TripMap.tsx
-  // (docs/architecture/TDR-tile-provider-spike.md, R1-7). Free key at
-  // protomaps.com/account. Empty means the map mounts but tiles 401/403 —
-  // matches apps/web's TripMap.tsx behavior for a missing key.
-  static const String protomapsApiKey = String.fromEnvironment('PROTOMAPS_API_KEY', defaultValue: '');
+  static String? get tripMapStyleUrl {
+    if (kDebugMode && _simulatorMapPreview) {
+      return 'https://tiles.openfreemap.org/styles/liberty';
+    }
+    if (protomapsApiKey.isEmpty) return null;
+    return Uri.https('api.protomaps.com', '/styles/v5/dark/en.json', {
+      'key': protomapsApiKey,
+    }).toString();
+  }
 }

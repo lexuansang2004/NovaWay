@@ -7,5 +7,7 @@ export function toVehicleResponse(vehicle: Vehicle) {
     license_plate: vehicle.licensePlate,
     brand_model: vehicle.brandModel,
     is_active: vehicle.isActive,
+    ...(vehicle.roadProfile ? { road_profile: vehicle.roadProfile } : {}),
+    ...(vehicle.roadPhotoKind ? { photo_kind: vehicle.roadPhotoKind } : {}),
   };
 }

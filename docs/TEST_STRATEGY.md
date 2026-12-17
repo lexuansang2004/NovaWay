@@ -1,8 +1,30 @@
 # NovaWay — Test Strategy v0.1
 
+NAV-HUD01: [unit/Chrome/native gate](web/JOURNEY_GUIDANCE_HUD.md) dùng synthetic steps/GPS riêng cho trạng thái tiến bước; native owner chỉ xác nhận theo GPS thật, không sửa accuracy để làm pass. Layout không cần HERE mới, nạp dist bằng ENV-WEB02 có bootstrap smoke.
+
+QA-LANG01: [gate ngôn ngữ](web/HERE_VIETNAMESE_INSTRUCTIONS.md#acceptance-và-test-gate) có unit adapter/gateway strict-lang/mixed alternatives, Chrome lỗi/voice fixture, root và native HERE trong trần có sẵn; không dùng fixture câu Việt làm bằng chứng provider Việt hóa đúng.
+
+NAV-POI01: unit Discover/geocode/access/score, gateway auth/allowlist/cap50, HTTP optionalat validation, Chrome destination/spinner/map/reflow và native named-place/real route; [spec](web/HERE_DESTINATION_SEARCH_REFINEMENT.md). Không cộng các suite con hoặc coi GPS tổng hợp là chạy đường; budget/fee/DB fingerprint ghi riêng.
+
+NAV-W02/NAV-W03 (15/11/2026), theo yêu cầu chủ dự án: [đặc tả activation, đúng loại xe và voice ưu tiên](web/GUIDANCE_ACTIVATION_AND_VOICE_SPEC.md) bổ sung trước code. Hai branch/gate riêng; không đổi schema, HTTP/WS hoặc nâng mức phí. Chỉ tiến bước với GPS tốt; preference voice chỉ boolean theo tài khoản, không lưu vị trí/lời đọc.
+
+NAV-W01/JRN-MINI01 (15/11/2026): [gate chỉ đường](web/DESTINATION_NAVIGATION_SPEC.md#gate-và-giới-hạn) và [gate bản đồ nổi](web/PERSISTENT_JOURNEY_MAP.md) tách unit/HTTP/gateway/Chrome fixture/probe HERE/native Computer Use. Fixture dùng dữ liệu tổng hợp, không tiêu budget/cloud và không ghi dữ liệu mẫu vào DB riêng. PASS có phạm vi, GPS di chuyển/thiết bị chưa chạy giữ NOT_RUN.
+
+> **VEH-ACCESS:** `apps/backend/scripts/verify-vehicle-access.cjs` tạo database QA mới có manifest/marker trên loopback5433, chạy migrations và compiled Nest HTTP. `--discovery --agreements` mở rộng kiểm nguồn/revision/crypto/review/retention, worker tài liệu thật với ảnh tổng hợp không người. Không chạy trên owner5434/dev, không gửi private user/face. DB prototype, product SQL/API, UI fixture, Computer Use và thiết bị là các lớp riêng.
+
+> **VEH-UX03:** [Spec](web/VEHICLE_DISCOVERY_UX_SPEC.md) và [verification](web/VEHICLE_DISCOVERY_UX_VERIFICATION.md) kiểm ba entry point, ACL mô phỏng, QR encode/decode, cross-tab link/revoke và regression UX02. Chỉ metadata mã xe tổng hợp có key fixture riêng; contracts/signatures không persistence. Root gate và prototype QA tách bằng chứng, không thay API/auth/DB/real device.
+
+> **VEH-UX02:** [đặc tả](web/VEHICLE_PARTNER_CONSENT_UX_SPEC.md) và [verification](web/VEHICLE_PARTNER_CONSENT_UX_VERIFICATION.md) tách QR decode ảnh/video tổng hợp, lifecycle camera deferred, calendar/date-only và chữ ký theo version ở prototype khỏi API/DB/registry/audit thật. Không mở camera thật hoặc thu hợp đồng thật để tạo dữ liệu QA. Actual sản phẩm mới NOT_RUN.
+
+> **ACCOUNT-VEH00 (12/11/2026) — DESIGN CANDIDATE, NOT IMPLEMENTED.** [Ứng viên ACCOUNT-VEH00](web/ACCOUNT_VEHICLE_RELATIONSHIP_DESIGN.md) §8 tách unit/UI/API/DB concurrency/storage/adapter. Kiểm chứng phải gồm tài khoản chỉ mượn xe, ACL tải hợp đồng, revision, cooldown đúng biên, ảnh chứa portrait và revoke giữa capture/start. Dữ liệu tổng hợp, DB QA riêng; chưa chạy test sản phẩm mới.
+
+> **ACCOUNT-P01:** [spec](web/ACCOUNT_PERSONAL_PROFILE_SPEC.md) và [verification](web/ACCOUNT_PERSONAL_PROFILE_VERIFICATION.md) tách unit crypto/validation, fixture UI, PostgreSQL+HTTP thật, UI nối API thật và kiểm runtime cá nhân. Mọi kiểm thử ghi dùng tài khoản tổng hợp trên DB QA riêng. Test status chuyển động chọn vùng theo tên truy cập, không giả định main chỉ có một thông báo của mọi nghiệp vụ.
+
 > Step D0.2. Chiến lược test cho MVP; test case cụ thể (file, tool version) sẽ được viết ở từng micro-step theo `NovaWay_COMPLETE_MICRO_STEP_PLAN.md`, mỗi step tự có "Test gate" riêng. Tài liệu này định hình **loại test nào chạy ở đâu** và cách test những tình huống khó tái hiện ngoài đời thật.
 
 ## 1. Test Levels
+
+MAP-H01 (30/10/2026): HERE transport fixtures chỉ chứng minh code/UI, không chứng minh hình ảnh HERE thật. Unit/Playwright/live gate tách tại `docs/maps/HERE_MAP_INTEGRATION.md`; live gate hiện NOT_RUN do chưa có account/key. Không gửi GPS/JWT thực vào fixture provider. Root gates và full regression vẫn bắt buộc.
 
 | Level | Phạm vi | Công cụ đề xuất | Chạy khi nào |
 |---|---|---|---|
@@ -171,3 +193,39 @@ Quy tắc: không dùng kết quả [P] hay [M] để báo PASS cho [I]/[O]; kh�
 - Load test quy mô lớn (nghìn client đồng thời) — chỉ test số lượng nhỏ đủ để xác nhận cơ chế backoff/jitter hoạt động đúng logic, không phải benchmark hiệu năng thật.
 - AR Terrain Mesh là R&D có test plan riêng, không làm required CI của sản phẩm chính thành bằng chứng AR. Cập nhật thiết bị ngày 2026-09-22 (`docs/REVIEW_NOTES.md` §25, baseline §4/§11): **`8.1a` Windows Editor** đã hoàn tất; **`8.1b` MacBook Air M3/Xcode 16.4/iPhone 11 Pro iOS 18.3.1** vẫn kiểm tra build/ký/cài/chạy ≥60 giây và chưa PASS khi mới tải tool. Hai gate độc lập; `8.2` chỉ bắt đầu sau `8.1b` PASS và thiết bị LiDAR thật có mặt, smoke/capability check thật. iPhone 11 Pro chỉ smoke/compatibility và về sau có thể test Drive Mode từ catalog quét sẵn; không thay LiDAR. Test PLY/transform/RMSE hoặc Drive Mode bằng fixture phải gắn nhãn fixture và nằm trong micro-step được duyệt riêng. Test hiển thị tương lai phải phủ TPP mặc định, FPP fallback về TPP, không có Second-Person runtime, không lặp cảnh báo và log lead time. Required PR checks vẫn bắt buộc trước merge. Xem handoff và addendum Survey/Drive.
 - Penetration testing/security audit toàn diện — chỉ có test baseline (payload validation, auth guard, rate limit) ở MVP.
+
+**MAP-H01 bổ sung 01/11/2026:** regression metadata tới sau khi control đã mount và đổi supplier theo style; device lookup chỉ sau click, báo accuracy, lỗi quyền/timeout/stale, không thay marker/speed chuyến hoặc ghi GPS/storage; map browse không trip không tạo marker/speed giả. Geo fixture không chứng minh vị trí thật. Native lookup ghi riêng kết quả có/không, chỉ lưu sai số/trạng thái, không log toạ độ cá nhân. Gateway ngoài Git test cap đồng thời/restart/corruption và không dùng key thật trong E2E.
+
+**MAP-H01 retry regression (01/11/2026):** assert the original canvas remains attached after an ended-trip poll; on retry with continuing image failures, compare rendered canvas pixels before/after, assert additional retry transport activity and zero page errors, then recover the transport. The no-fallback mutant must be caught by the pixel comparison. The two regression cases passed three repeats without retry. Real account tests remain budgeted separately from synthetic transports.
+
+**TRIP-W01 (01/11/2026, yêu cầu mới của chủ dự án):** UI chuẩn bị chuyến, định vị một lần tự động và lịch bản đồ 06:00/17:30 được đặc tả trước code tại `docs/web/WEB_TRIP_ENTRY_SPEC.md`. AC-ENTRY-01…07. Thay hướng observer-only ở mức entry/preflight; chưa cho phép start thật khi thiếu enrollment/face matching. Không đổi API/schema, không lưu ảnh mặt và không gọi dịch vụ trả phí. Liveness/mock không được tính là nhận diện đúng tài xế. Chính sách ignition/end còn PROPOSED, không suy app close thành tắt máy.
+
+TRIP-W01 speech refinement (2026-11-02): test bundled WAV integrity, VI→EN segment order, real browser media duration/ended, missing system voices, playback errors/timeout and abort on navigation. A media ended event is separate from human assessment of loudspeaker audibility and pronunciation. No audio upload or runtime TTS provider call.
+
+
+TRIP-LIFE00 (02/11/2026, yêu cầu chủ dự án tiếp tục hoàn thiện chuyến): web được kết thúc một chuyến đang có qua contract hiện hành, xác nhận và đối chiếu kết quả chưa rõ; phân biệt active chưa GPS / lookup lỗi / không có chuyến. Đặc tả trước code tại `docs/web/WEB_TRIP_END_SPEC.md` AC-END-01…08, thay giới hạn observer-only cho thao tác end. Không mở khoá start/nhận diện hay giả tín hiệu tắt máy; không đổi API/schema.
+
+
+**ID-B01 — owner policy, 2026-11-02:** persistent encrypted derived driver reference, fixed30-day expiry and early deletion are explicitly selected by the owner. `docs/web/DRIVER_FACE_PROFILE_SPEC.md` is the authoritative schema/API/lifecycle and AC-PROFILE-01…07. This narrowly supersedes result-only/all-binary wording for encrypted derived references only; raw face image/video persistence remains prohibited. Enrollment is account-bound self-enrollment, not trusted initial identity vetting; matching/start is a separate dependency. Local presentation only, no paid fallback; backup/WAL erasure and production anti-spoof certification remain OPEN.
+
+
+GPS-W01 (owner request2026-11-02, hardware deferred): foreground continuous device position/speed/trail with explicit local-only start/stop is specified before code in `docs/web/LIVE_DEVICE_GPS_SPEC.md`, AC-GPSW-01…06. Separate from server trip GPS and verification; no GPS upload/schema/API change or ignition/terrain certification.
+
+ID-B02 (2026-11-02, owner-requested local software completion): docs/web/LOCAL_DRIVER_TRIP_START_SPEC.md AC-LOCALSTART-01…06 specifies atomic local matching/start before code, not production anti-spoof approval. Existing encrypted profile lock/expiry, no raw storage or paid fallback; owners only pending separate borrower track. No reusable matching proof. Partial unique index uniq_trips_active_per_vehicle, request UUID equals trip id; API/errors and idempotence are defined there. Hardware, physical GPS, terrain and independent/device gates remain separate.
+
+TRIP-W02 (2026-11-02): docs/web/WEB_DRIVER_TRIP_START_SPEC.md AC-WSTART-01…06 defines real-profile/active-vehicle/fresh-fix/consent gates, explicit RAM-only camera, atomic local start and exact uncertain-result reconciliation before code. Active ACK alone triggers greeting. No mock/AWS fallback, GPS upload, new schema or production anti-spoof claim.
+
+AUTH-W01 (owner request2026-11-03): docs/web/ACCOUNT_PASSWORD_SPEC.md AC-ACCOUNT-01…07 defines registration UI and authenticated POST /auth/password (current_password/new_password,204/no-store), atomic hash/version replacement, users.auth_version INTEGER default0/check>=0, versioned HTTP/WS authentication and single-process realtime revocation before code. Existing JWT missing ver is accepted only at account version0. No private face/account in shared QA; owner enters/confirms passwords; private local environment is a separate next step. Password change does not end trips or delete face references.
+
+ENV-OWNER01 (2026-11-03): docs/web/PRIVATE_LOCAL_OWNER_SPEC.md AC-OWNERENV-01…07 specifies a separate free loopback Docker/DB/API workspace with DPAPI-protected random secrets and no account/face seed. Operational marker schema is novaway_local_control.workspace_marker(id UUID primary key,purpose TEXT,created_at TIMESTAMPTZ default now()), admin-only. BIND_HOST defaults0.0.0.0; private runtime uses127.0.0.1. REQUIRE_LOCAL_DRIVER_MATCH defaultsfalse; private=true disables legacy provider/start paths with DRIVER_MATCH_REQUIRED before paid/mock calls or writes. Existing500-attempt HERE ledger unchanged, no public/LAN exposure or cloud/billing change. Owner enters their password; no real identity/terrain/device certification.
+
+GPS-W02 (2026-11-03): docs/web/TRIP_GPS_PUBLISHING_SPEC.md AC-GPSPUB-01…06 specifies foreground real device GPS to existing location:update after exact active-trip confirmation and sharing consent. Fresh known-speed samples only, volatile/no offline replay, stop on hidden/end/session/lifetime boundaries. Local presentation scope; raw retention/privacy/physical device/terrain gates remain OPEN. No schema/API change.
+
+ID-B01Q (2026-11-03): docs/web/DRIVER_CAPTURE_GUIDANCE_SPEC.md specifies fixed actionable quality messages under existing400 DRIVER_CAPTURE_INVALID. No field/status/schema or threshold change; worker reason tokens are allowlisted and contain no biometric measurements/raw data. Actual owner rejection is not identity/anti-spoof evidence.
+SAF-AHEAD01 mẫu: unit/Chrome/native theo [contract](web/ROAD_SAFETY_SAMPLE_CONTRACT.md), không network HERE, GPS/camera hoặc dữ liệu owner. Root gates và tách TESTED_WITH_FIXTURE khỏi kiểm đường thật; không đánh dấu 9 mục từ một preview.
+
+SAF-DATA03: [candidate import contract](web/ROAD_SAFETY_IMPORT_CONTRACT.md) defines normalization/QA bounds and tests before code; no DB/HTTP/WS schema, raw owner data or live-source promotion.
+
+SAF-VOICE01 user-approved17/11: [traffic sign voice contract](web/TRAFFIC_SIGN_VOICE_CONTRACT.md) specifies input/filter precedence, QCVN dictionary, shared local audio, RAM cooldown and five-case native acceptance before code; no DB/HTTP/WS changes.
+
+SAF-VOICE02 user-approved17/11: [journey sign integration](web/JOURNEY_SIGN_INTEGRATION.md) defines source/context gate, LiveMap HUD, independent safety voice preference and shared arbiter before implementation; RAM only, no DB/HTTP/WS or fee changes.

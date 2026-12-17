@@ -84,7 +84,8 @@ describe('TripsService', () => {
         TripsService,
         { provide: getRepositoryToken(Trip), useValue: { create: jest.fn((d) => d), save: jest.fn(), find: jest.fn(), findOneBy: jest.fn() } },
         { provide: getRepositoryToken(TripLog), useValue: { find: jest.fn(), findOneBy: jest.fn() } },
-        { provide: DataSource, useValue: { query: jest.fn() } },
+        { provide: DataSource, useValue: { query: jest.fn(), transaction: async (work: (manager: unknown) => unknown) =>
+          work({ findOne: () => vehiclesService.findById(VEHICLE_ID), save: (_entity: unknown, value: Trip) => tripsRepository.save(value) }) } },
         { provide: VehiclesService, useValue: { findById: jest.fn() } },
         { provide: VehicleAuthorizationService, useValue: { findActiveForBorrower: jest.fn() } },
         { provide: BiometricService, useValue: { findById: jest.fn() } },
@@ -108,6 +109,11 @@ describe('TripsService', () => {
   });
 
   describe('start', () => {
+    it('rejects local presentation proof reuse outside its atomic start operation', async () => {
+      biometricService.findById.mockResolvedValue(buildVerification({ provider: 'local-sface-presentation-v1' }));
+      await expect(service.start(USER_ID, validDto)).rejects.toThrow(BadRequestException);
+      expect(tripsRepository.save).not.toHaveBeenCalled();
+    });
     it('rejects with CONSENT_REQUIRED when consent is false', async () => {
       await expect(service.start(USER_ID, { ...validDto, consent: false })).rejects.toThrow(
         BadRequestException,

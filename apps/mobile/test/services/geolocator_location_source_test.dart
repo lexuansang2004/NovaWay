@@ -129,6 +129,14 @@ void main() {
       expect(fixes.single.longitude, 106.7);
       expect(fixes.single.speedKmh, closeTo(36, 0.001));
       expect(fixes.single.accuracyM, 5);
+      expect(fixes.single.timestamp, DateTime.utc(2026, 1, 1));
+
+      // A platform can use zero for both fields when it has no speed reading.
+      fakePlatform.emitPosition(
+        _buildPosition(latitude: 10.77, longitude: 106.7, speed: 0, accuracy: 5),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(fixes.last.speedKmh, isNull);
 
       await subscription.cancel();
     });

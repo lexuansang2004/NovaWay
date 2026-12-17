@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { motion, useAnimationControls, type TargetAndTransition } from 'framer-motion';
 import { useReducedMotionNow } from '@/contexts/motionPreferenceContext';
 
@@ -25,14 +25,14 @@ export function Entrance({ from, duration, className, children }: {
     else void controls.start({ ...SHOWN, transition: { duration, ease: 'easeOut' } });
   }, [controls, duration, reducedAtMount]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!reduced) return;
     controls.stop();
     controls.set(SHOWN);
   }, [controls, reduced]);
 
   return (
-    <motion.div className={className} initial={reducedAtMount ? false : from} animate={controls}>
+    <motion.div data-motion-entrance="" className={className} initial={reducedAtMount ? false : from} animate={controls}>
       {children}
     </motion.div>
   );
