@@ -31,7 +31,11 @@ flutter run --release --dart-define-from-file=config/novaway-ios-railway.json
 The Web/API service is built from the root Dockerfile. Production settings,
 database access and private API keys remain configured in Railway. The
 GitHub deployment commit is exposed in `/version.json`. The project retains
-the protected branch and required CI checks for code changes.
+the protected branch and required CI checks for code changes. CI runs the
+golden trip, session and 404 integration tests against its real database;
+the existing isolated-fixture job runs the reviewed allowlist with road
+camera support enabled. The broader local browser suite remains available
+through `pnpm --filter @novaway/web test:e2e`.
 
 TTC is experimental. With reliable device GPS, the moving TTC pipeline begins
 at 5 km/h and requires a stable closing target. The camera mount preset only

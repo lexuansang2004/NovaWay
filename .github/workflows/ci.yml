@@ -139,9 +139,11 @@ jobs:
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
-      - name: Run E2E suite
+      # Real-backend checks belong here. Fixture and manual browser scenarios
+      # use a different origin, feature flags and network isolation.
+      - name: Run real-backend E2E suite
         working-directory: apps/web
-        run: pnpm test:e2e
+        run: pnpm exec playwright test golden-path.spec.ts session-auth-regression.spec.ts not-found.spec.ts
 
   mobile:
     name: Mobile (analyze, test)
@@ -182,12 +184,15 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build shared types
         run: pnpm --filter @novaway/shared-types build
+      - name: Prepare pinned road camera models
+        run: node scripts/local-owner/setup-road-scan.mjs
       - name: Verify system Chrome is available
         run: google-chrome --version
       - name: Run only isolated fixture allowlist
         working-directory: apps/web
         env:
           NOVAWAY_FIXTURE_ARTIFACT_DIR: ${{ runner.temp }}/novaway-radar-fixture
+          VITE_ROAD_SCAN_ENABLED: 'true'
         run: pnpm exec playwright test --config playwright.fixture.config.ts --workers 1 --retries 0
       - name: Retain fixture evidence
         if: always()
