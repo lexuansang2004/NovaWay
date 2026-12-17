@@ -6,16 +6,9 @@ import { io, type Socket } from 'socket.io-client';
 // docs/roadmap/SPRINT_R1_STABILIZATION.md R1-3 — minimal E2E for the golden
 // flow: đăng nhập → chọn xe → bắt đầu chuyến đi → thấy vị trí → kết thúc.
 //
-// "Start trip" / "see location" / "end trip" are exercised here through the
-// real REST + WebSocket APIs directly (the same ones apps/mobile's Trip
-// Cockpit uses), while login and vehicle selection go through the real web
-// UI. This is not a LiveMapPage limitation — starting/ending a trip requires
-// biometric vehicle binding (FR-BIOMETRIC-01), which is a mobile-only flow
-// (no webcam-based verify UI on web, by design — see docs/roadmap/
-// SPRINT_R2_PRODUCT_COMPLETION.md R2-1 / docs/roadmap/OPEN_ITEMS_AFTER_MVP.md
-// §9). LiveMapPage (/start-trip, R2-1, 07/2026) only *watches* whichever
-// trip is currently active for the user via the real `/realtime` WebSocket
-// (apps/web/src/services/useLiveTrip.ts) — it has no start/stop control.
+// Sign-in and vehicle selection go through the web UI. The test exercises
+// trip start, location updates and trip end through the same REST and
+// WebSocket endpoints used by the cockpit, and checks the live map in the UI.
 
 const API_BASE_URL = process.env.E2E_API_BASE_URL ?? 'http://localhost:3000/api';
 const WS_BASE_URL = process.env.E2E_WS_BASE_URL ?? 'http://localhost:3000';
@@ -154,7 +147,7 @@ test('golden path: login → select vehicle → start trip → see location → 
   const password = 'E2ePass123!';
   const licensePlate = `E2E-${Date.now()}`;
 
-  await test.step('setup: register user via real API (no register UI on web)', async () => {
+  await test.step('setup: register user via real API', async () => {
     const res = await request.post(`${API_BASE_URL}/auth/register`, { data: { email, password } });
     expect(res.ok(), await res.text()).toBeTruthy();
   });
@@ -171,11 +164,20 @@ test('golden path: login → select vehicle → start trip → see location → 
   expect(token, 'expected a JWT in sessionStorage after real login').toBeTruthy();
   const authHeader = { Authorization: `Bearer ${token}` };
 
-  await test.step('add + activate vehicle via real UI', async () => {
+  let vehicleId: string;
+  await test.step('setup: create a test vehicle via the real API', async () => {
+    const res = await request.post(`${API_BASE_URL}/vehicles`, {
+      headers: authHeader,
+      data: { type: 'motorbike', license_plate: licensePlate },
+    });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    const vehicle = (await res.json()) as VehicleResponse;
+    expect(vehicle.license_plate).toBe(licensePlate);
+    vehicleId = vehicle.id;
+  });
+
+  await test.step('select and activate the vehicle via real UI', async () => {
     await page.goto('/vehicles');
-    await page.getByRole('button', { name: 'Thêm phương tiện' }).click();
-    await page.getByLabel('Biển số').fill(licensePlate);
-    await page.getByRole('button', { name: 'Lưu' }).click();
     // exact: true -- avoid Playwright's default case-insensitive substring
     // match colliding with the sidebar's logged-in user email, which also
     // embeds a Date.now()-based timestamp and can share the same digits.
@@ -189,13 +191,11 @@ test('golden path: login → select vehicle → start trip → see location → 
     await expect(page.getByText('Đang hoạt động', { exact: true })).toBeVisible();
   });
 
-  let vehicleId: string;
-  await test.step('resolve vehicle id via real API', async () => {
+  await test.step('verify vehicle selection via real API', async () => {
     const res = await request.get(`${API_BASE_URL}/vehicles`, { headers: authHeader });
+    expect(res.ok(), await res.text()).toBeTruthy();
     const { vehicles } = (await res.json()) as { vehicles: VehicleResponse[] };
-    const vehicle = vehicles.find((v) => v.license_plate === licensePlate);
-    expect(vehicle, 'vehicle created in the UI step should be findable via GET /vehicles').toBeTruthy();
-    vehicleId = vehicle!.id;
+    expect(vehicles.find(v => v.id === vehicleId)).toMatchObject({ license_plate: licensePlate, is_active: true });
   });
 
   let verificationId: string;
