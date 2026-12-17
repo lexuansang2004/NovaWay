@@ -1,0 +1,44 @@
+@media (width < 48rem) {
+  .dashboard-holiday-hero {
+    padding-block-start: 3.65rem;
+    border-color: rgb(244 207 141 / 35%);
+    background: radial-gradient(ellipse at 78% -8%, #6c4d55 0%, transparent 63%), #23233b;
+  }
+
+  .dashboard-holiday-heading { color: #fff3dc; }
+  .dashboard-holiday-message { color: #e5d7cc; }
+
+  .dashboard-holiday-hero .dashboard-trip-action {
+    background: #122935;
+    color: #e8fbff;
+    border: 1px solid #417482;
+    box-shadow: none;
+  }
+
+  .dashboard-holiday-hero .dashboard-trip-action:hover { background: #193847; }
+
+  .dashboard-holiday-wire {
+    position: absolute;
+    pointer-events: none;
+    inset: -2.75rem 7% auto;
+    height: 4.7rem;
+    border-bottom: 1px solid rgb(244 207 141 / 60%);
+    border-radius: 50%;
+  }
+
+  .dashboard-holiday-wire span {
+    position: absolute;
+    bottom: 0.2rem;
+    width: 0.4rem;
+    height: 0.55rem;
+    color: #f4cf8d;
+    border-radius: 50% 50% 43% 43%;
+    background: currentColor;
+    box-shadow: 0 0.125rem 0.75rem currentColor;
+  }
+
+  .dashboard-holiday-wire span:nth-child(even) { color: #f9ab94; }
+  .dashboard-holiday-wire span:nth-child(3n) { color: #c4efd9; }
+  .dashboard-holiday-wire span:nth-child(1), .dashboard-holiday-wire span:nth-child(7) { bottom: 0.65rem; }
+  .dashboard-holiday-wire span:nth-child(3), .dashboard-holiday-wire span:nth-child(4), .dashboard-holiday-wire span:nth-child(5) { bottom: -0.15rem; }
+}

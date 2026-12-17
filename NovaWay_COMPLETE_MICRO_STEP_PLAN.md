@@ -533,3 +533,9 @@ this step's approval.
 | WEB-LOCAL-PRESENCE | feat/web-presence-dashboard-vehicle-cutout | Xem docs/web/PRESENCE_DASHBOARD_VEHICLE_CUTOUT.md | npm lint/test/build, nhiều tài khoản và thử ảnh xe | feat(web): add private presence and vehicle cutout |
 | WEB-LOCAL-PRESENCE-MINUTES | feat/web-friend-presence-minutes | Nhãn trạng thái bạn bè và số phút ngoại tuyến theo quyền đã chọn | npm lint/test/build, kiểm tra API nhiều tài khoản và viewport điện thoại | feat(web): show last active minutes for friends |
 | WEB-LOCAL-PRESENCE-LIVE | feat/web-friend-presence-live | Chế độ hiện Offline chủ động và cập nhật Danh bạ ngay giữa các phiên | npm lint/test/build, kiểm tra WebSocket và hai trình duyệt | feat(web): sync friend presence changes live |
+
+## Giao diện mùa lễ trên điện thoại
+
+| Step | Branch | Phạm vi | Test gate | Commit |
+| --- | --- | --- | --- | --- |
+| HOLIDAY-01 | style/web-holiday-lights | Ánh đèn mùa lễ trên Dashboard điện thoại từ 18 đến hết 31/12/2026 giờ Việt Nam. Dây đèn tĩnh, nút bắt đầu và lối tắt dùng điều hướng hiện có. | npm lint/test/build, kiểm tra hiển thị điện thoại nhỏ, biên ngày, liên kết và nút bắt đầu | style(web): add holiday lights to the mobile dashboard |

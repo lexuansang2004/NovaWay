@@ -24,6 +24,7 @@ const suites = [
   'journey-sign-integration.fixture.spec.ts',
   'destination-navigation.fixture.spec.ts',
   'driving-assistant.fixture.spec.ts',
+  'dashboard-holiday-lights.fixture.spec.ts',
   'permission-onboarding.fixture.spec.ts',
   'iphone-route-split.fixture.spec.ts',
   'field-test-reroute.fixture.spec.ts',
