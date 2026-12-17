@@ -17,7 +17,8 @@ the reconstructed native source; it does not change the 1.1.9 TTC algorithm.
 The native source incorporates the vehicle creation, WebKit shell, Face ID,
 startup intro, assistant speech, location and camera-permission patches from
 the Mac update kits. The native version and permissions match the build 5
-kit. To sign and run on a connected iPhone using Xcode and an authorized team:
+kit. CI uses Flutter 3.32.5, the SDK used for the release's local tests. To
+sign and run on a connected iPhone using Xcode and an authorized team:
 
 ```sh
 cd apps/mobile
