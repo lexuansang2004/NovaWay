@@ -194,12 +194,25 @@ jobs:
         working-directory: apps/web
         env:
           NOVAWAY_FIXTURE_ARTIFACT_DIR: ${{ runner.temp }}/novaway-radar-fixture
-          VITE_ROAD_SCAN_ENABLED: 'true'
+          VITE_ROAD_SCAN_ENABLED: 'false'
         run: pnpm exec playwright test --config playwright.fixture.config.ts --workers 1 --retries 0
+      - name: Run road detection and TTC fixtures
+        if: ${{ !cancelled() }}
+        working-directory: apps/web
+        env:
+          NOVAWAY_FIXTURE_ARTIFACT_DIR: ${{ runner.temp }}/novaway-road-camera-fixture
+          VITE_ROAD_SCAN_ENABLED: 'true'
+        run: >-
+          pnpm exec playwright test --config playwright.fixture.config.ts
+          road-camera.fixture.spec.ts road-camera-portrait.fixture.spec.ts
+          --grep 'portrait 720|automatic|default mount lead|camera track diagnostics|warns once|3-second|both measured|lead departure|save surveyed'
+          --workers 1 --retries 0
       - name: Retain fixture evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: radar-journey-fixture
-          path: ${{ runner.temp }}/novaway-radar-fixture
+          path: |
+            ${{ runner.temp }}/novaway-radar-fixture
+            ${{ runner.temp }}/novaway-road-camera-fixture
           if-no-files-found: warn

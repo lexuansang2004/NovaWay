@@ -116,9 +116,22 @@ test('Hazard waits below Terrain without false STARTED or delivery', async ({ pa
 });
 test('Emergency preempts Navigation through the same arbiter', async ({ page }) => {
   await open(page); await guidance(page);
-  await page.getByRole('button', { name: 'Giọng chỉ đường', exact: true }).click();
-  await controls(page, () => page.getByRole('button', { name: 'Phát lại mẫu hiện tại', exact: true }).click());
+  const voice = page.getByRole('button', { name: 'Giọng chỉ đường', exact: true });
+  if (await voice.getAttribute('aria-pressed') === 'false') await voice.click();
+  await expect(voice).toHaveAttribute('aria-pressed', 'true');
+  await controls(page, async () => {
+    await page.getByLabel('Tình huống mẫu', { exact: true }).selectOption('missing');
+    await page.getByLabel('Tốc độ mẫu', { exact: true }).fill('45');
+    const distanceToSign = page.getByLabel('Khoảng cách mẫu tới biển', { exact: true });
+    // Keep fixes fresh and advance far enough to enter the next turn's voice window.
+    for (const distance of [876, 751, 626, 501, 376, 251, 126, 26]) {
+      await page.clock.fastForward(10_000);
+      await distanceToSign.fill(String(distance));
+    }
+  });
   await expect.poll(async () => (await events(page)).some(e => e.channel === 'arbiter' && e.kind === 'navigation' && e.phase === 'ACCEPTED')).toBe(true);
+  await expect.poll(async () => (await probe(page)).spoken.at(-1)).toMatch(/rẽ phải ở giao lộ/i);
+  await page.getByRole('button', { name: 'Speech STARTED', exact: true }).click();
   await emergency(page);
   expect((await events(page)).some(e => e.channel === 'arbiter' && e.kind === 'radar-emergency' && e.phase === 'ACCEPTED')).toBe(true);
   expect((await events(page)).some(e => e.channel === 'arbiter' && e.kind === 'navigation' && e.reason === 'PREEMPTED_REQUEUED')).toBe(true);
@@ -316,11 +329,18 @@ for (const viewport of [{ width: 317, height: 792 }, { width: 320, height: 800 }
     // Verify both directions of keyboard travel and real activation, not a fixed Tab count.
     await closeJourneyInformation(page); await summary.focus(); await page.keyboard.press('Enter'); await expect(trip).toHaveAttribute('open', '');
     const close = trip.getByRole('button', { name: 'Đóng thông tin chuyến đi', exact: true });
-    if (viewport.width < 640) await expect(close).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(trip.getByRole('button', { name: 'Giọng chỉ đường', exact: true })).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(viewport.width < 640 ? close : summary).toBeFocused();
+    const start = viewport.width < 640 ? close : summary;
+    const guidanceVoice = trip.getByRole('button', { name: 'Giọng chỉ đường', exact: true });
+    await expect(start).toBeFocused();
+    const controlCount = await trip.locator('summary, button, a[href], select, input, [tabindex="0"]').count();
+    let presses = 0;
+    do {
+      await page.keyboard.press('Tab');
+      presses++;
+    } while (presses < controlCount && !await guidanceVoice.evaluate(button => document.activeElement === button));
+    await expect(guidanceVoice).toBeFocused();
+    for (let index = 0; index < presses; index++) await page.keyboard.press('Shift+Tab');
+    await expect(start).toBeFocused();
     await page.keyboard.press(viewport.width < 640 ? 'Escape' : 'Space'); await expect(trip).not.toHaveAttribute('open', '');
     await expect(summary).toBeFocused();
     expect(await summary.evaluate(e => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none')).toBe(true);

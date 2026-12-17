@@ -178,6 +178,8 @@ test('denial, OS change, granting, new journey and revocation release GPS and ca
   expect(await counters(page)).toMatchObject({ watch: 1, camera: 1, live: 0 });
   await gps.getByRole('button', { name: 'Tiếp tục chia sẻ GPS' }).click();
   await expect.poll(async () => (await counters(page)).watch).toBe(2);
+  await gps.getByRole('button', { name: 'Đóng GPS chuyến đi', exact: true }).click();
+  await expect(gps).not.toHaveAttribute('open', '');
   await camera.getByRole('button', { name: 'Bật camera sau' }).click();
   await expect.poll(() => counters(page)).toMatchObject({ camera: 2, live: 1 });
 });

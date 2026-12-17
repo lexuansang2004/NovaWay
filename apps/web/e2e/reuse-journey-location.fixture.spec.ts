@@ -69,7 +69,7 @@ test('inaccurate result blocks HERE, but explicit retry obtains a valid origin',
 
 test('denied and deadline show controlled errors, release busy state and do not auto retry', async ({ page }) => {
   const f = await fixture(page, { holdLocation: true }); await destination(page); await calculate(page).click(); await deliver(page, 5, 1);
-  await expect(page.getByRole('alert')).toContainText('Chưa được cấp quyền'); await expect(calculate(page)).toBeEnabled();
+  await expect(page.getByRole('alert')).toContainText('Vị trí bị chặn'); await expect(calculate(page)).toBeEnabled();
   await page.clock.install(); await calculate(page).click(); await expect.poll(() => calls(page)).toBe(2); await page.clock.fastForward(32_001);
   await expect(calculate(page)).toBeEnabled(); await expect(page.getByRole('alert')).toContainText('Thiết bị chưa trả vị trí');
   await deliver(page); await page.clock.fastForward(60_000); expect(await calls(page)).toBe(2); expect(f.requests.filter(r => r.path.endsWith('/routes'))).toHaveLength(0); expect(f.errors).toEqual([]);
