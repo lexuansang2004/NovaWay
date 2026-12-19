@@ -8,6 +8,7 @@ import { observeOfflineGps, offlineGpsCounts } from '@/services/offlineTripSync'
 import { MapPin, Route, Car, CloudUpload, TriangleAlert, History, Users } from 'lucide-react';
 import { MapGridBackdrop } from '@/components/common/MapGridBackdrop';
 import { Entrance } from '@/components/common/Entrance';
+import { NearbyServices } from '@/components/dashboard/NearbyServices';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { Button } from '@/components/ui/button';
 import { vehicleAccessEnabled } from '@/services/vehicleAccess';
@@ -163,6 +164,8 @@ export default function DashboardPage() {
             </li>)}
           </ul>
         </nav>}
+
+        <NearbyServices />
 
         {/* Stat cards */}
         <div className="grid min-w-0 grid-cols-1 gap-4 @min-[28rem]:grid-cols-2 @min-[56rem]:grid-cols-4">

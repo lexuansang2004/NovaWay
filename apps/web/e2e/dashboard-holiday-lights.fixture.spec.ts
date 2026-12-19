@@ -24,12 +24,12 @@ test('the decoration is mobile only and ends at midnight in Vietnam', async ({ p
   await page.clock.setFixedTime(new Date('2026-12-31T23:59:59+07:00'));
   await fixture(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Chuyến đi', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chuyến đi', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByTestId('dashboard-holiday-lights')).toBeHidden();
   await page.setViewportSize({ width: 430, height: 860 });
   await expect(page.getByTestId('dashboard-holiday-lights')).toBeVisible();
   await page.clock.setFixedTime(new Date('2027-01-01T00:00:00+07:00'));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Chuyến đi', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Chuyến đi', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByTestId('dashboard-holiday-lights')).toHaveCount(0);
 });

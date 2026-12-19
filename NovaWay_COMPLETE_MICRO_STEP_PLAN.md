@@ -545,3 +545,9 @@ this step's approval.
 | Step | Branch | Phạm vi | Test gate | Commit |
 | --- | --- | --- | --- | --- |
 | NANO-01W | chore/web-release-1.1.10 | Đưa HOLIDAY-01 và client [Hey Nano](docs/web/NANO_HANDS_FREE.md) lên Railway. Bản iOS có cầu nối mới do Mac ký và nghiệm thu riêng. | npm lint/test/build, fixture Nano và Dashboard, ba kiểm tra bắt buộc GitHub, đối chiếu `/version.json` và `/health` Railway | chore(release): ship holiday lights and Nano web client |
+
+## Tra cứu dịch vụ trước chuyến đi (19/12/2026)
+
+| Bước | Nhánh | Phạm vi | Kiểm thử | Commit |
+|---|---|---|---|---|
+| WEB-PLACES | feat/web-google-maps-explore | [Tìm dịch vụ trên Dashboard](docs/web/GOOGLE_MAPS_EXPLORE.md) | npm lint/test/build, Playwright, kiểm tra Railway sau phát hành | feat(web): add vehicle-aware Google Maps service search |
