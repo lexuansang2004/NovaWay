@@ -1,0 +1,9 @@
+# SIGN — pilot kho mốc và ảnh đường bộ
+
+Đã duyệt SIGN-01…13. Một luồng kiểm chứng cục bộ trước khi mở rộng lên máy chủ. Không phát cảnh báo cho người lái khi chưa xác minh tuyến, quyền dữ liệu và kiểm thử thiết bị.
+
+* 01–02. Phạm vi Lê Lợi, TP.HCM. [Trích OSM](https://api.openstreetmap.org/api/0.6/map.json?bbox=106.682,10.819,106.686,10.821), © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). 545 phần tử, way 126327308, không thấy khóa traffic_sign/maxspeed trong mẫu. Không suy ra đường không có biển. Mapillary chỉ nhập GeoJSON có quyền sử dụng, không sao chép ảnh. Đếm riêng điểm và đoạn.
+* 03–07. Duyệt từng điểm, xác minh nguồn, loại xe, chiều, tầng, vị trí và hiệu lực. Đoạn maxspeed không tự trở thành biển. Dùng adapter RoadSafetySource và evaluateRoadSafety ở chế độ fixture cho phát lại. Chặn phát hành đến khi có đối chứng thực địa, xác nhận quyền và kiểm thử HUD/voice.
+* 08–09. IndexedDB riêng cho pilot trên localhost, mốc (id, loại, liên kết đường, tầng, hướng, vị trí dọc tuyến, xe, thời gian quan sát, nguồn, hạn) tách ảnh (id, markerId, thời điểm, JPEG đã che). Camera tùy chọn, chỉ giữ crop trong RAM trước duyệt. STOP cần ba lần nhận dạng liên tiếp. Biển tốc độ, ổ gà và ngập do người kiểm tra gán. Chỉ lưu ảnh sau khi loại bỏ thông tin cá nhân, không lưu khung hình gốc. Chỉ thử khi dừng. Không có API, WS hay đồng bộ ảnh ở giai đoạn này.
+* 10–11. Gộp cùng loại, đường, tầng, chiều và xe trong 8 m, giữ nhiều ảnh, từ chối tốc độ mâu thuẫn. Thử hạn biển 180 ngày, ổ gà 7 ngày, ngập 2 giờ. Tính từ lúc ghi nhận, dọn ảnh hết hạn khi mở và trong phiên. Có thể xóa thủ công.
+* 12–13. Vẽ mốc trên tuyến, hiện ảnh cũ tối đa 3 giây trong 100 m trước mốc, một lần mỗi lượt, mất điều kiện thì ẩn. Không suy diễn camera đã xác nhận từ ảnh cũ. Kiểm thử dữ liệu sai, hướng ngược, trùng, hết hạn, bỏ qua điểm đã qua, lưu và xóa ảnh. Gate npm run lint, npm run test, npm run build. Thiết bị thực và triển khai ghi riêng.

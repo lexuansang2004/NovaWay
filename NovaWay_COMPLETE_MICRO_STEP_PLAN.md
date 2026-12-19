@@ -551,3 +551,8 @@ this step's approval.
 | Bước | Nhánh | Phạm vi | Kiểm thử | Commit |
 |---|---|---|---|---|
 | WEB-PLACES | feat/web-google-maps-explore | [Tìm dịch vụ trên Dashboard](docs/web/GOOGLE_MAPS_EXPLORE.md) | npm lint/test/build, Playwright, kiểm tra Railway sau phát hành | feat(web): add vehicle-aware Google Maps service search |
+
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| SIGN-D | docs/sign-pilot | Contract SIGN-01…13 | diff check | docs(sign): define evidence pilot |
+| SIGN-P | feat/sign-pilot | One local road observation review and replay flow per docs/web/SIGN_PILOT.md | root lint/test/build | feat(sign): review and replay local road evidence |
