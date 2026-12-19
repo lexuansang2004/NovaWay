@@ -2367,3 +2367,5 @@ Sửa active-limit tại0m bị đọc thành phía trước và layout ngang ch
 Managed build/bootstrap và nạp local asset DGLe6a6P/hash tại JOURNEY_SIGN_VERIFICATION,backup trước nạp;không QA data/private key trong bundle. Owner API/HERE được chặn hoặc fixture trong artifact smoke;fingerprint21bảng/protectedKeys vàledger931/NAV22/map909 giữ nguyên. Chưa có catalog thật/matcher được duyệt hoặc camera,main hiển thị unknown đúng;không nhận đã nghiệm thu biển ngoài đường. Không merge/push,checkoutD: giữ nguyên. §1–129 giữ lịch sử.
 
 SIGN-01…13 — [Kho mốc và ảnh đường bộ, phạm vi pilot và điều kiện phát hành](web/SIGN_PILOT.md).
+
+SIGN-N — [Quyền, hợp đồng và kiểm thử chia sẻ mốc thực địa](web/SIGN_PILOT.md#sign-n--chia-sẻ-quan-sát-đã-xác-minh-trên-đoạn-thí-điểm).

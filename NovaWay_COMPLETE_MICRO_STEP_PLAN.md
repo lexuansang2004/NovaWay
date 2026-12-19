@@ -556,3 +556,5 @@ this step's approval.
 |---|---|---|---|---|
 | SIGN-D | docs/sign-pilot | Contract SIGN-01…13 | diff check | docs(sign): define evidence pilot |
 | SIGN-P | feat/sign-pilot | One local road observation review and replay flow per docs/web/SIGN_PILOT.md | root lint/test/build | feat(sign): review and replay local road evidence |
+| SIGN-ND | docs/sign-network | SIGN-N contract | diff check | docs(sign): specify reviewed marker sharing |
+| SIGN-N | feat/sign-network | Share one verified observation on the pilot corridor per SIGN-N | npm run lint/test/build | feat(sign): share reviewed observations on pilot corridor |
