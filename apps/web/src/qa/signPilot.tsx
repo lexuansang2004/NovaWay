@@ -1,3 +1,4 @@
+import { SignCoveragePanel } from './SignCoveragePanel';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -289,6 +290,7 @@ function Pilot() {
           ))}
         </section>
         <section>
+          <SignCoveragePanel key={vehicle} markers={visible} />
           <h2>Đối chiếu nguồn</h2>
           <label>
             OSM JSON hoặc Mapillary GeoJSON
