@@ -570,3 +570,9 @@ this step's approval.
 |---|---|---|---|---|
 | SIGN-CD | docs/sign-coverage-defense | Quy tắc đối chiếu biển | git diff --check | docs(sign): define corridor coverage measurement |
 | SIGN-C | feat/sign-coverage-defense | Đối chiếu kiểm kê độc lập tại trang pilot | npm run lint/test/build | feat(sign): measure reviewed sign coverage |
+
+## NANO-Q · Giao tiếp rảnh tay trong chuyến
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| NANO-QD | docs/nano-quiet-defense | Trạng thái chờ và lượt hỏi tiếng Việt | git diff --check | docs(web): specify compact Nano voice sessions |
+| NANO-Q | feat/nano-quiet-defense | Ẩn tên Nano khi chờ gọi, giới hạn lượt hỏi tiếng Việt | npm run lint/test/build + fixture | feat(web): surface Nano only during voice conversations |
