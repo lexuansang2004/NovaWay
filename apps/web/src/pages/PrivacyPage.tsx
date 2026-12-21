@@ -1,3 +1,4 @@
+import { MicrophonePermission } from '@/components/MicrophonePermission';
 import { connectionsApi, vehicleAccessEnabled, type SafetyFriend } from '@/services/vehicleAccess';
 import { PresencePreference } from '@/components/PresencePreference';
 import { friendAlias } from '@/services/friendAlias';
@@ -196,6 +197,7 @@ function PrivacySettings({ owner }: { owner: string }) {
       <ShieldCheck aria-hidden="true" className="size-8 text-cyan-300" />
       <h1 className="text-2xl font-semibold text-white sm:text-3xl">{t('Quyền riêng tư và an toàn', 'Privacy and safety')}</h1>
       <p className="text-sm text-slate-300">{t('Chọn từng người và thông tin bạn muốn chia sẻ với họ. Danh bạ lưu cho tài khoản này trên trình duyệt này.', 'Choose who to contact and what to share. Contacts are saved for this account in this browser.')}</p>
+      <MicrophonePermission />
       <Link to="/setup?privacy=1" className="inline-flex min-h-11 w-fit max-w-full items-center rounded-xl border border-cyan-400/30 px-4 py-2 text-cyan-100 focus-visible:outline-2">{t('Quyền thiết bị và chia sẻ GPS', 'Device permissions and GPS sharing')}</Link>
       {!acceptedTerms && <TermsLink from="privacy" />}
     </header>

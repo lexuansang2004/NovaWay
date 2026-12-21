@@ -343,6 +343,7 @@ test('Nano keeps the microphone closed when iOS cannot recognize the two languag
   await fixture(page, { voice: 'local' });
   const panel = await openAssistant(page);
   await panel.getByRole('button', { name: 'Bật Hey Nano' }).click();
+  await expect(panel.getByRole('img', { name: 'Mèo Nano' })).toBeVisible();
   await expect(panel.getByText('Thiết bị chưa hỗ trợ nhận dạng Hey Nano và tiếng Việt tại thiết bị.')).toBeVisible();
   await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
   await expect(panel.getByRole('textbox', { name: 'Hỏi về chuyến đi' })).toBeVisible();
@@ -403,4 +404,26 @@ test('Nano uses AI only with consent, filters personal text and confirms memory 
   await panel.getByRole('button',{name:'Xác nhận',exact:true}).click();
   await expect(panel.getByText('Đã cập nhật bộ nhớ.')).toBeVisible();
   expect(calls.at(-1)).toBe('PUT /api/nano/preferences');
+});
+
+test('optional setup microphone requests access only on tap and does not start Nano', async ({page}) => {
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    Object.defineProperty(window, '__micCalls', {value:calls});
+    Object.defineProperty(window, 'webkit', { configurable:true, value:{messageHandlers:{novaWayAssistantSpeech:{
+      async postMessage({action}:{action:string}) {
+        calls.push(action);
+        return {state: action === 'mic-request' ? 'granted' : 'prompt'};
+      },
+    }}}});
+  });
+  await fixture(page,{voice:'local'});
+  await page.route('**/api/trips', route => route.fulfill({json:{trips:[]}}));
+  await page.goto('/setup?step=camera');
+  const section = page.getByRole('region',{name:'Quyền micro'});
+  await expect(section.getByText('Bạn có thể cấp quyền sau.')).toBeVisible();
+  await section.getByRole('button',{name:'Cấp quyền micro'}).click();
+  await expect(section.getByText('Đã cấp quyền micro.')).toBeVisible();
+  const calls = await page.evaluate(()=>(window as unknown as {__micCalls:string[]}).__micCalls);
+  expect(calls.filter(x=>x !== 'mic-status')).toEqual(['mic-request']);
 });

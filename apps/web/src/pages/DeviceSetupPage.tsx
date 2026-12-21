@@ -1,3 +1,4 @@
+import { MicrophonePermission } from '@/components/MicrophonePermission';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { JourneyCard, journeyPrimary, journeySecondary } from '@/components/JourneyCard';
@@ -119,7 +120,7 @@ export default function DeviceSetupPage() {
     } finally { setSaving(false); }
   }
 
-  return <JourneyCard title="Thiết lập thiết bị" steps={['Vị trí', 'Camera', 'Điều khoản', 'Chia sẻ']} step={step}>
+  return <JourneyCard title="Thiết lập thiết bị" steps={['Vị trí', 'Camera & Micro', 'Điều khoản', 'Chia sẻ']} step={step}>
     <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-white">{['Quyền vị trí', 'Quyền camera', 'Điều khoản sử dụng NovaWay', 'Lựa chọn cho chuyến đi'][step]}</h2>
     {step === 0 && <p>Cho phép NovaWay lấy vị trí để hiển thị trên bản đồ và đo tốc độ khi thiết bị cung cấp dữ liệu.</p>}
     {step === 1 && <p>Cho phép dùng camera trước để đối chiếu với mẫu tài xế đã đăng ký. Bước kiểm tra này không chụp ảnh.</p>}
@@ -132,6 +133,7 @@ export default function DeviceSetupPage() {
           (permissionState === 'unknown' && lastDevicePermission(permissionName) !== null) ? 'Kiểm tra lại quyền' : step === 0 ? 'Cấp quyền vị trí' : 'Cấp quyền camera'}</button>
       </>}
       {message && (permissionState !== 'denied' || message !== settingsHelp) && <p role="status">{message}</p>}
+      {step === 1 && <MicrophonePermission />}
       <p className="text-slate-400">Trình duyệt quản lý thời hạn quyền. Bạn có thể kiểm tra lại tại đây nếu quyền thay đổi.</p>
     </> : step === 2 ? <div className="space-y-3">
       <p className="text-xs text-slate-400">Phiên bản {NOVAWAY_TERMS_VERSION}</p>

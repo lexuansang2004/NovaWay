@@ -597,3 +597,8 @@ this step's approval.
 |---|---|---|---|---|
 | GPS-GD | docs/gps-gap-lab | Định nghĩa phép thử GPS gián đoạn | git diff --check | docs(gps): define gap evaluation and recovery gates |
 | GPS-G | feat/gps-gap-lab | Ngắt vệt qua khoảng trống và kiểm chứng ước lượng | npm run lint, npm run test, npm run build và replay | feat(gps): break stale trails and evaluate gap predictors |
+
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| N8D | docs/nano-local-vi | Quyền micro và nhận dạng cục bộ | git diff --check | docs(nano): specify local Vietnamese voice fallback |
+| N8 | feat/nano-local-vi | Phiên thoại Nano trên thiết bị thiếu vi-VN | lint test build, fixture, bàn giao iOS riêng | feat(nano): expose microphone permission and support offline Vietnamese decoding |
