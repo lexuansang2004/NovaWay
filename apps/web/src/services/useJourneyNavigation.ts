@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { calculateNavigation, findDestinations, navigationEnabled, navigationError, navigationStatus, navigationBudgetMessage, isNavigationBudgetError, usableOrigin, type NavPlace, type NavPlan } from './journeyNavigation';
-import { advanceNavigation, initialProgress } from './navigationProgress';
+import { advanceNavigation, initialProgress, pauseNavigation } from './navigationProgress';
 import type { DeviceFix } from './deviceLocation';
 import type { MotionSample } from './deviceMotion';
 import { ApiError } from '@/lib/apiClient';
@@ -36,10 +36,10 @@ export function useJourneyNavigation(tripId: string | undefined, fix: DeviceFix 
   const route = plan?.routes[selected] ?? null;
   // A newly delivered fix can precede the next one-second UI clock tick.
   const currentTime = Math.max(now, Date.now());
-  const quality = !!sample && !sample.discontinuity && usableOrigin(sample.fix, currentTime, 50, 15000);
+  const quality = !!sample && !sample.discontinuity && usableOrigin(sample.fix, currentTime, 50, 8000);
   useEffect(() => {
     if (guiding && route && quality && sample) setProgress(p => advanceNavigation(route.polyline, sample.fix, p));
-    else if (guiding && !quality) setProgress(p => p.nearEnd || p.outside ? { ...p, nearEnd: 0, outside: 0, rejoining: undefined } : p);
+    else if (guiding && !quality) setProgress(pauseNavigation);
   }, [sample, quality, guiding, route]);
   useEffect(() => observeJourneyVisibility(() => {
     if (journeyIsVisible()) return;
@@ -49,7 +49,11 @@ export function useJourneyNavigation(tripId: string | undefined, fix: DeviceFix 
   }), []);
   useEffect(() => {
     if (!guiding || !tripId || !destination || !route || progress.arrived || !journeyIsVisible()) return;
-    if (!sample || !quality || !usableOrigin(sample.fix, currentTime, 35, 10_000)) {
+    if (progress.recovery !== undefined || !sample || !quality || !usableOrigin(sample.fix, currentTime, 35, 10_000)) {
+      if (reroute.current) {
+        stopReroute();
+        evidence.current = allowTransientRerouteRetry(evidence.current);
+      }
       evidence.current = clearRerouteSamples(evidence.current);
       return;
     }
@@ -137,7 +141,7 @@ export function useJourneyNavigation(tripId: string | undefined, fix: DeviceFix 
     stopReroute(true); cancelRequest(); setDestination(null); setPlan(null); setPlaces([]); setSelected(0); setGuiding(false);
     setProgress(initialProgress()); setOpen(keepOpen); setPicking(false); setError(budgetExhausted ? navigationBudgetMessage : '');
   }
-  return { available, open, setOpen, picking, destination, places, plan, selected, route, guiding, progress, quality, error, busy, rerouting, waitingOrigin: origin.waiting, budgetExhausted, choose, search, calculate, start, stop: () => clearDestination(false), changeDestination: () => clearDestination(true),
+  return { available, open, setOpen, picking, destination, places, plan, selected, route, guiding, progress, quality: quality && progress.recovery === undefined, error, busy, rerouting, waitingOrigin: origin.waiting, budgetExhausted, choose, search, calculate, start, stop: () => clearDestination(false), changeDestination: () => clearDestination(true),
     select: (index: number) => { if (!guiding && plan?.routes[index]) { setSelected(index); setProgress(initialProgress()); } },
     pick: () => { cancelRequest(); setOpen(false); setPicking(true); }, cancelPick: () => setPicking(false),
     close: () => { cancelRequest(); setOpen(false); setPicking(false); },

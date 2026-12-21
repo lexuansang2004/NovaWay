@@ -1,3 +1,5 @@
+import {RoadModule} from './road-memory/road.module';
+import { NanoModule } from './nano/nano.module';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -29,6 +31,8 @@ import { NavigationModule } from './navigation/navigation.module';
 @Module({
   imports: [
     NavigationModule,
+    NanoModule,
+    RoadModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envValidationSchema,

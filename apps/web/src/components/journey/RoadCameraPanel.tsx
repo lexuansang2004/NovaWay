@@ -1,3 +1,5 @@
+import nanoKitten from './nano-kitten.png';
+import {RoadMemory} from './RoadMemory';
 import { useRoadForwardCue } from '@/services/useRoadForwardCue';
 import { useLocale } from '@/contexts/locale';
 import { useAuth } from '@/contexts/AuthContext';
@@ -71,7 +73,7 @@ function usePortraitVideo() {
   }, []);
   return portrait;
 }
-export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStatus }: {
+export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStandby, nanoStatus }: {
   speed: Speed;
   vehicle: JourneyVehiclePhoto | null;
   vehicleId: string;
@@ -79,6 +81,9 @@ export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarn
   now: number;
   onWarning: (warning: RoadCameraWarning | null) => void;
   activateTone: () => void;
+  nanoStandby?: boolean;
+  memoryUser?: string;
+  memoryTrip?: string;
   nanoStatus?: string;
 }) {
   const settings = useRef<HTMLDetailsElement>(null);
@@ -377,10 +382,17 @@ export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarn
   }
 
   return <section className="journey-camera-pane text-slate-100" aria-labelledby="road-camera-title" data-testid="journey-camera-pane" data-live-video={liveVideo}>
-    <header className="journey-camera-header flex min-w-0 items-center gap-1.5">
-      <h2 id="road-camera-title" className="min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">{t("Camera trước đường", "Road camera")}</h2>
-      {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
-        className="shrink-0 rounded-full border border-cyan-400/40 bg-slate-900 px-1.5 py-1 text-xs font-semibold text-cyan-100">Nano</span>}
+    <header className="journey-camera-header relative flex min-w-0 items-center gap-1.5">
+      <h2 id="road-camera-title" className="relative min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">
+        <span className={nanoStatus ? 'sr-only' : undefined}>{t("Camera trước đường", "Road camera")}</span>
+        {nanoStandby && <span role="status" aria-label="Đang chờ Hey Nano" title="Đang chờ Hey Nano"
+          data-testid="nano-standby" className="absolute -left-2.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-emerald-300" />}
+        {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
+          className="flex min-w-0 items-center gap-1 text-cyan-200">
+          <img src={nanoKitten} alt="" className="size-10 shrink-0 object-contain" draggable={false} />
+          <span className="min-w-0 text-xs leading-tight sm:text-sm">{nanoStatus === 'Đang nghe câu hỏi' ? t('Nano · Đang nghe', 'Nano · Listening') : t('Nano · Đang nói', 'Nano · Speaking')}</span>
+        </span>}
+      </h2>
       {!acceptedTerms && phase === 'idle' ? <TermsLink from="trip" /> : <button type="button" className={journeySecondary + ' shrink-0 min-h-11 px-2! py-1! text-xs sm:text-sm'}
         onClick={() => phase === 'idle' ? void start() : stop('')}>
         {phase === 'idle' ? (laptopCamera ? t("Bật webcam laptop", "Turn on laptop webcam") : t("Bật camera sau", "Turn on rear camera")) : phase === 'starting' ? t("Hủy mở camera", "Cancel camera startup") : t("Tắt camera", "Turn off camera")}
@@ -393,6 +405,7 @@ export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarn
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
         </summary>
         <div className="journey-camera-settings rounded-xl border border-cyan-300/25 bg-slate-950/95 p-3 text-xs text-slate-200 shadow-xl">
+          {memoryUser && !laptopCamera && <RoadMemory tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
           <p className="font-semibold">{t("Thông số luồng camera", "Camera stream format")}</p>
           <p className="mt-2" data-testid="camera-track-format">
             {cameraFormat?.width && cameraFormat.height ? cameraFormat.width + ' × ' + cameraFormat.height : t("Độ phân giải chưa báo", "Resolution unavailable")}

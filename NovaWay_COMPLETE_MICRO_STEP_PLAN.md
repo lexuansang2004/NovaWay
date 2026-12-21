@@ -551,3 +551,49 @@ this step's approval.
 | Bước | Nhánh | Phạm vi | Kiểm thử | Commit |
 |---|---|---|---|---|
 | WEB-PLACES | feat/web-google-maps-explore | [Tìm dịch vụ trên Dashboard](docs/web/GOOGLE_MAPS_EXPLORE.md) | npm lint/test/build, Playwright, kiểm tra Railway sau phát hành | feat(web): add vehicle-aware Google Maps service search |
+
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| SIGN-D | docs/sign-pilot | Contract SIGN-01…13 | diff check | docs(sign): define evidence pilot |
+| SIGN-P | feat/sign-pilot | One local road observation review and replay flow per docs/web/SIGN_PILOT.md | root lint/test/build | feat(sign): review and replay local road evidence |
+| SIGN-ND | docs/sign-network | SIGN-N contract | diff check | docs(sign): specify reviewed marker sharing |
+| SIGN-N | feat/sign-network | Share one verified observation on the pilot corridor per SIGN-N | npm run lint/test/build | feat(sign): share reviewed observations on pilot corridor |
+
+## GPS-R · Phục hồi chỉ dẫn sau gián đoạn (KLTN §7.3)
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| GPS-RD | docs/gps-recovery-defense | Điều kiện xác nhận lại vị trí | git diff --check | docs(web): specify GPS recovery after signal loss |
+| GPS-R | feat/gps-recovery-defense | Xác nhận tiến độ và phát lại kiểm chứng theo GPS-R | npm run lint/test/build | feat(web): confirm route progress after GPS gaps |
+
+## SIGN-C · Đo độ phủ (KLTN §7.3)
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| SIGN-CD | docs/sign-coverage-defense | Quy tắc đối chiếu biển | git diff --check | docs(sign): define corridor coverage measurement |
+| SIGN-C | feat/sign-coverage-defense | Đối chiếu kiểm kê độc lập tại trang pilot | npm run lint/test/build | feat(sign): measure reviewed sign coverage |
+
+## NANO-Q · Giao tiếp rảnh tay trong chuyến
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| NANO-QD | docs/nano-quiet-defense | Trạng thái chờ và lượt hỏi tiếng Việt | git diff --check | docs(web): specify compact Nano voice sessions |
+| NANO-Q | feat/nano-quiet-defense | Ẩn tên Nano khi chờ gọi, giới hạn lượt hỏi tiếng Việt | npm run lint/test/build + fixture | feat(web): surface Nano only during voice conversations |
+
+## Nano Intelligence 1.0
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| NI-D | docs/nano-intelligence | Hợp đồng lượt hỏi và bộ nhớ | git diff --check | docs(nano): specify consented agent turns |
+| NI-A | feat/nano-intelligence-api | Một lượt chọn công cụ cá nhân hóa | npm run lint/test/build | feat(nano): select verified trip tools with confirmed preferences |
+| NI-W | feat/nano-intelligence-web | Tích hợp lượt hỏi vào chuyến đi | npm run lint/test/build + fixture | feat(web): connect Nano voice and text to trip tools |
+
+| SIGN-MD | docs/road-memory | Đặc tả kho quan sát riêng | git diff --check | docs(sign): specify private road memory |
+| SIGN-M | feat/road-memory | Ghi và xem lại mốc từ camera trong hành trình | npm run lint/test/build và kiểm thử IndexedDB | feat(sign): remember private roadside observations across trips |
+
+| NANO-PD | docs/nano-pet | Đặc tả mèo Nano | git diff --check | docs(nano): define conversation mascot |
+| NANO-P | feat/nano-pet | Linh vật trong lượt thoại | npm run lint/test/build và kiểm thử Hey Nano | feat(web): show Nano kitten during conversation |
+
+| SIGN-CD | docs/sign-cloud | Hợp đồng đóng góp mốc | git diff --check | docs(sign): specify shared camera observations |
+| SIGN-CL | feat/sign-cloud | Luồng đối chiếu và lưu mốc camera dùng chung | npm run lint/test/build, PostGIS và trình duyệt | feat(sign): reconcile camera observations against OSM and Mapillary |
+
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| GPS-GD | docs/gps-gap-lab | Định nghĩa phép thử GPS gián đoạn | git diff --check | docs(gps): define gap evaluation and recovery gates |
+| GPS-G | feat/gps-gap-lab | Ngắt vệt qua khoảng trống và kiểm chứng ước lượng | npm run lint, npm run test, npm run build và replay | feat(gps): break stale trails and evaluate gap predictors |

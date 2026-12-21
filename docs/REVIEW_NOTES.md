@@ -2365,3 +2365,23 @@ User yêu cầu tích hợp vào dự án và kiểm hoạt động. JOURNEY_SIG
 Sửa active-limit tại0m bị đọc thành phía trước và layout ngang che HUD;thêm gate QA trước giả GPS,không đưa preview vào main build. Root438/357,lint/build0 sau xử lý lượt song song thiếu tài nguyên;Chrome59/59,15integration sau guard và1artifact5173. Native tìm/chọn/tính/start,1001→1000m,current60/upcoming50,real TTS start/end/cooldown,mute/terrain/sai tầng đạt có phạm vi;không đo âm học hoặc chạy đường. Hết thời gian helper/geometry popup là vấn đề harness được ghi riêng,không tính PASS sản phẩm.
 
 Managed build/bootstrap và nạp local asset DGLe6a6P/hash tại JOURNEY_SIGN_VERIFICATION,backup trước nạp;không QA data/private key trong bundle. Owner API/HERE được chặn hoặc fixture trong artifact smoke;fingerprint21bảng/protectedKeys vàledger931/NAV22/map909 giữ nguyên. Chưa có catalog thật/matcher được duyệt hoặc camera,main hiển thị unknown đúng;không nhận đã nghiệm thu biển ngoài đường. Không merge/push,checkoutD: giữ nguyên. §1–129 giữ lịch sử.
+
+SIGN-01…13 — [Kho mốc và ảnh đường bộ, phạm vi pilot và điều kiện phát hành](web/SIGN_PILOT.md).
+
+SIGN-N — [Quyền, hợp đồng và kiểm thử chia sẻ mốc thực địa](web/SIGN_PILOT.md#sign-n--chia-sẻ-quan-sát-đã-xác-minh-trên-đoạn-thí-điểm).
+
+GPS-R — [Xác nhận tiến độ sau gián đoạn GPS, chỉ ở máy khách](web/GPS_RECOVERY.md).
+
+SIGN-C — [Đo độ phủ biển tại trang thử nghiệm cục bộ](web/SIGN_PILOT.md#sign-c--đo-độ-phủ-tại-trang-thử-nghiệm).
+
+NANO-Q — [Lượt thoại và trạng thái chờ Nano](web/NANO_HANDS_FREE.md#nano-q--hiển-thị-theo-lượt-nói).
+
+NI-A, NI-W — [Nano Intelligence, lượt hỏi có đồng ý và bộ nhớ theo tài khoản](web/NANO_INTELLIGENCE.md).
+
+SIGN-M · [Kho mốc camera theo tài khoản trên thiết bị](web/SIGN_PILOT.md#sign-m)
+
+NANO-P · [Mèo Nano khi trò chuyện](web/NANO_INTELLIGENCE.md#nano-p)
+
+SIGN-CL · [Đóng góp mốc camera và đối chiếu trực tuyến](web/SIGN_PILOT.md#sign-cl)
+
+GPS-G · Xem [quy trình đánh giá khoảng trống GPS](web/GPS_RECOVERY.md). Ngắt vệt hiển thị khi dữ liệu mất tin cậy. Giữ nguyên API và dữ liệu đo, tách mô hình thử nghiệm khỏi đồng bộ.

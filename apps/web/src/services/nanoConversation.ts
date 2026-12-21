@@ -3,12 +3,13 @@ import type { NanoInput } from './assistantSpeechInput';
 export const NANO_QUESTION_MS = 10_000;
 export const NANO_GREETING = 'Nano đây. Bạn muốn hỏi gì?';
 export const NANO_FAREWELL = 'Nếu không có gì, chúc bạn đi vui vẻ.';
-export type NanoPhase = 'standby' | 'speaking' | 'question';
+export type NanoPhase = 'standby' | 'farewell' | 'speaking' | 'question';
 
+type SpokenAnswer = { text: string; expires?: number; isCurrent?: () => boolean };
 export interface NanoConversationPort {
   capture(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput>;
   say(text: string, signal: AbortSignal, expires?: number, isCurrent?: () => boolean): Promise<boolean>;
-  answer(query: string): { text: string; expires?: number; isCurrent?: () => boolean };
+  answer(query: string): SpokenAnswer | Promise<SpokenAnswer>;
   setPhase(phase: NanoPhase): void;
 }
 
@@ -32,6 +33,7 @@ async function waitForQuestion(port: NanoConversationPort, signal: AbortSignal):
     const remaining = Math.ceil(deadline - performance.now());
     if (remaining <= 0) return 'silent';
     const input = await port.capture('question', signal, Math.min(remaining, NANO_QUESTION_MS));
+    if (input !== 'interrupted' && performance.now() >= deadline) return 'silent';
     if (input !== 'silent' && input !== 'busy') return input;
     // iOS sometimes closes a silent task early. Keep the rest of the same window.
     const waitMs = Math.min(250, deadline - performance.now());
@@ -55,13 +57,15 @@ export async function runNanoConversation(port: NanoConversationPort, signal: Ab
       const next = await waitForQuestion(port, signal);
       if (signal.aborted || next === 'interrupted') break;
       if (next === 'unavailable') return 'unavailable';
-      port.setPhase('speaking');
       if (next === 'silent') {
+        port.setPhase('farewell');
         await port.say(NANO_FAREWELL, signal);
         break;
       }
       if (typeof next !== 'object') break;
-      const answer = port.answer(next.question);
+      port.setPhase('speaking');
+      const answer = await port.answer(next.question);
+      if (signal.aborted || (answer.isCurrent && !answer.isCurrent())) break;
       heard = await port.say(answer.text, signal, answer.expires, answer.isCurrent);
     }
     await wait(250, signal);

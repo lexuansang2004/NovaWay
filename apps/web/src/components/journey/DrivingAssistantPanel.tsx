@@ -1,7 +1,9 @@
+import nanoKitten from './nano-kitten.png';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { journeySecondary } from '@/components/JourneyCard';
-import { assistantChoices, parseDrivingIntent, type AssistantAnswer, type DrivingIntent } from '@/services/drivingAssistant';
+import { changes, concise, settingsText, type Change, type NanoBrain } from '@/services/nanoBrain';
+import { assistantChoices, type AssistantAnswer, type DrivingIntent } from '@/services/drivingAssistant';
 import { createLocalRecognition, installLocalRecognition, localRecognitionStatus, requestNativeRecognitionPermission, type AssistantRecognition, type LocalRecognitionStatus } from '@/services/assistantSpeechInput';
 import type { useJourneyVoice } from '@/services/useJourneyVoice';
 import { nanoLabel, type useNano } from '@/services/useNano';
@@ -51,9 +53,12 @@ export function DrivingAssistantPanel(props: {
 }
 
 function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Parameters<typeof DrivingAssistantPanel>[0]) {
+  const sequence = useRef(0);
+  const brain = nano.brain;
+  useLayoutEffect(()=>()=>{sequence.current++;},[brain,scope]);
   const queryId = useId();
   const [query, setQuery] = useState('');
-  const [result, setResult] = useState<{ scope: object; intent: DrivingIntent; answer: AssistantAnswer } | null>(null);
+  const [result, setResult] = useState<{ scope: object; intent?: DrivingIntent; answer: AssistantAnswer } | null>(null);
   const [consent, setConsent] = useState(false);
   const [capability, setCapability] = useState<LocalRecognitionStatus | 'checking' | 'downloading' | 'authorizing'>('checking');
   const [listening, setListening] = useState(false);
@@ -113,7 +118,7 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
   function readAnswer(response: AssistantAnswer, owner: object, intent: DrivingIntent) {
     const valid = () => {
       if (current.current.scope !== owner || document.hidden) return false;
-      const fresh = current.current.ask(intent);
+      const fresh = concise(current.current.ask(intent),!!brain.preferences?.brief);
       return fresh.text === response.text && fresh.status === response.status &&
         fresh.evidence?.source === response.evidence?.source;
     };
@@ -126,16 +131,34 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
     endRecording();
     cancelSpeech();
     const snapshot = current.current;
-    const answer = snapshot.ask(intent);
+    sequence.current++;
+    brain.cancel();
+    brain.remember(intent);
+    const answer = concise(snapshot.ask(intent),!!brain.preferences?.brief);
     setQuery('');
     setMessage('');
     setResult({ scope: snapshot.scope, intent, answer });
     if (read && snapshot.voice.enabled && snapshot.voice.available) readAnswer(answer, snapshot.scope, intent);
   }
 
+  async function resolveText(text:string,read=false) {
+    endRecording();
+    cancelSpeech();
+    const id=++sequence.current;
+    setResult(null);setQuery('');setMessage('Đang xử lý…');
+    const resolved=await brain.resolve(text.trim(),i=>current.current.ask(i));
+    if(id!==sequence.current||document.hidden||current.current.scope!==scope)return;
+    setMessage('');
+    setResult({scope,...resolved});
+    if(read && current.current.voice.enabled && current.current.voice.available){
+      if(resolved.intent)readAnswer(resolved.answer,scope,resolved.intent);
+      else current.current.voice.speakAssistant(resolved.answer.text,Date.now()+8000,()=>sequence.current===id&&!document.hidden);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (query.trim()) reply(parseDrivingIntent(query));
+    if (query.trim()) void resolveText(query);
   }
 
   function stopAndRecognize() {
@@ -167,7 +190,7 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
     api.onresult = event => {
       if (active.current !== recording || current.current.scope !== scope || !current.current.consent || document.hidden) return;
       const item = event.results[event.resultIndex];
-      if (item?.isFinal && typeof item[0]?.transcript === 'string') reply(parseDrivingIntent(item[0].transcript), true);
+      if (item?.isFinal && typeof item[0]?.transcript === 'string') void resolveText(item[0].transcript, true);
     };
     api.onerror = event => {
       if (active.current !== recording) return;
@@ -214,14 +237,19 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
   const nanoActive = nano.phase !== 'off';
   return <div className="space-y-3 border-t border-cyan-300/15 p-3" data-testid="driving-assistant">
     <p className="text-xs text-slate-300">Khi bật giọng chỉ đường, NovaWay tự đọc tóm tắt tuyến. Dùng các câu hỏi dưới đây khi đã dừng xe.</p>
+    <NanoSettings brain={brain} />
     {nano.available && <div className="space-y-2 rounded-lg border border-cyan-300/20 bg-slate-950/70 p-3">
       <button type="button" className={journeySecondary + ' gap-2 px-3 text-xs'} aria-pressed={nanoActive}
         onClick={() => {
           if (nanoActive) nano.stop();
           else { endRecording(); setConsent(false); void nano.enable(); }
         }}><Mic aria-hidden="true" className="size-4" />{nanoActive ? 'Tắt Hey Nano' : 'Bật Hey Nano'}</button>
-      <p className="text-xs text-slate-300">Xử lý giọng nói trên thiết bị, chỉ trong chuyến đi đang mở.</p>
-      <p role="status" className="text-xs text-cyan-100">{nano.message || nanoLabel[nano.phase]}</p>
+      <p className="text-xs text-slate-300">Nhận dạng trên thiết bị trong chuyến đang mở. Khi bật AI, câu chưa hiểu sẽ được gửi dưới dạng chữ.</p>
+      <p role="status" className="flex items-center gap-2 text-xs text-cyan-100">
+        {(nano.phase === 'speaking' || nano.phase === 'question') &&
+          <img src={nanoKitten} alt="" className="size-16 shrink-0 object-contain" draggable={false} />}
+        {nano.message || nanoLabel[nano.phase]}
+      </p>
     </div>}
     <div className="flex flex-wrap gap-1.5" aria-label="Câu hỏi nhanh">
       {assistantChoices.map(choice => <button key={choice.intent} type="button" onClick={() => reply(choice.intent)}
@@ -241,8 +269,8 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
       {!expired && response.evidence && <p className="text-xs text-slate-300">
         {response.evidence.source} · {qualityLabels[response.evidence.quality]}
       </p>}
-      {!expired && voice.enabled && voice.available && <button type="button" className={journeySecondary + ' mt-1 gap-2 px-3 text-xs'}
-        onClick={() => reply(shown.intent, true)}>
+      {!expired && shown.intent && voice.enabled && voice.available && <button type="button" className={journeySecondary + ' mt-1 gap-2 px-3 text-xs'}
+        onClick={() => reply(shown.intent!, true)}>
         <Volume2 aria-hidden="true" className="size-4" />Đọc câu trả lời
       </button>}
     </div>}
@@ -271,4 +299,40 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
       {message && <p role="status" className="text-xs text-slate-300">{message}</p>}
     </div>
   </div>;
+}
+
+
+function NanoSettings({brain}:{brain:NanoBrain}) {
+  const [pending,select]=useState<Change|null>(null);
+  const [notice,setNotice]=useState('');
+  const [busy,setBusy]=useState(false);
+  const change=pending??brain.proposed;
+  async function load(value?:Change){
+    setBusy(true);setNotice('');
+    const ok=await brain.settings(value);
+    setBusy(false);
+    if(ok)select(null);
+    setNotice(ok?(value?'Đã cập nhật bộ nhớ.':''):'Không kết nối được bộ nhớ Nano.');
+  }
+  return <details className="rounded-lg border border-cyan-300/20 p-3 text-sm">
+    <summary className="cursor-pointer text-cyan-100">AI và bộ nhớ Nano</summary>
+    <p className="my-2 text-xs">Chỉ thao tác khi đã dừng xe. Sở thích gắn với tài khoản cho tới khi bạn xóa.</p>
+    {!brain.preferences ? <button type="button" className={journeySecondary} disabled={busy} onClick={()=>void load()}>Xem cài đặt Nano</button> :
+      <div className="space-y-2">
+        {brain.provider ? <>
+          <p className="text-xs">Khi bật, câu hỏi chưa hiểu (kể cả lời nói chuyển thành chữ) và tối đa 4 chủ đề gần nhất được gửi tới {brain.provider==='gemini'?'Google Gemini':'OpenAI'}. Không đọc thông tin riêng tư. Tự tắt khi rời chuyến hoặc ẩn ứng dụng.</p>
+          <button className={journeySecondary} type="button" aria-pressed={brain.enabled} onClick={()=>brain.toggle()}>{brain.enabled?'Tắt AI trực tuyến':'Đồng ý bật AI trực tuyến'}</button>
+        </> : <p>Hiện chỉ có xử lý tại máy.</p>}
+        <p>{settingsText(brain.preferences)}</p>
+        {change ? <div className="space-y-1">
+          <p>{changes[change]}{change==='major'?' (chỉ ghi nhớ, không tự đổi tuyến)':''}?</p>
+          <button type="button" className={journeySecondary} disabled={busy} onClick={()=>void load(change)}>Xác nhận</button>
+          <button type="button" className={journeySecondary} disabled={busy} onClick={()=>{select(null);brain.proposed=null;setNotice('Đã hủy.')}}>Hủy</button>
+        </div> : <div className="flex flex-wrap gap-2">
+          {([brain.preferences.brief?'normal':'brief','major','clear'] as Change[]).map(c=>
+            <button key={c} type="button" className={journeySecondary} onClick={()=>{setNotice('');select(c)}}>{changes[c]}</button>)}
+        </div>}
+      </div>}
+    <p role="status">{busy?'Đang tải…':notice}</p>
+  </details>
 }

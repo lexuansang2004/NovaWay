@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { captureNano, hasNativeNano, prepareNano } from './assistantSpeechInput';
-import { parseDrivingIntent, type AssistantAnswer, type DrivingIntent } from './drivingAssistant';
+import { NanoBrain } from './nanoBrain';
+import { type AssistantAnswer, type DrivingIntent } from './drivingAssistant';
 import { runNanoConversation, type NanoConversationPort, type NanoPhase } from './nanoConversation';
 import type { useJourneyVoice } from './useJourneyVoice';
 
@@ -17,11 +18,14 @@ export function useNano(scope: string | null, context: object,
   ask: (intent: DrivingIntent) => AssistantAnswer, welcomePlaying: () => boolean) {
   const [phase, setPhase] = useState<NanoPhase | 'off' | 'preparing'>('off');
   const [message, setMessage] = useState('');
+  const [,refresh] = useReducer((n:number)=>n+1,0);
+  const brain = useMemo(()=>new NanoBrain(scope,refresh),[scope]);
   const session = useRef<{ scope: string; controller: AbortController } | null>(null);
   const current = useRef({ scope, context, voice, ask, welcomePlaying });
   current.current = { scope, context, voice, ask, welcomePlaying };
 
   function stop() {
+    brain.cancel();
     const previous = session.current;
     session.current = null;
     previous?.controller.abort();
@@ -31,16 +35,18 @@ export function useNano(scope: string | null, context: object,
   useEffect(() => {
     setPhase('off');
     setMessage('');
-    const suspend = () => { if (document.hidden) stop(); };
-    window.addEventListener('pagehide', stop);
+    const suspend = () => { if (document.hidden) {brain.reset();stop();refresh();} };
+    const hide = () => {brain.reset();stop();refresh();};
+    window.addEventListener('pagehide', hide);
     document.addEventListener('visibilitychange', suspend);
     return () => {
       const owner = session.current;
       if (owner && owner.scope === scope) { session.current = null; owner.controller.abort(); }
-      window.removeEventListener('pagehide', stop);
+      brain.reset();
+      window.removeEventListener('pagehide', hide);
       document.removeEventListener('visibilitychange', suspend);
     };
-  }, [scope]);
+  }, [scope,brain]);
 
   async function enable() {
     if (!scope || session.current || document.hidden) return;
@@ -74,13 +80,11 @@ export function useNano(scope: string | null, context: object,
       const result = await runNanoConversation({
         capture,
         say: (...args) => current.current.voice.speakNano(...args),
-        answer: query => {
-          const intent = parseDrivingIntent(query);
-          if (intent === 'unrecognized') return { text: 'Bạn có thể hỏi Nano về xe, tốc độ hoặc quãng đường còn lại.' };
-          const { ask, context } = current.current;
-          const answer = ask(intent);
-          return { text: answer.text, expires: answer.evidence?.expiresAt ?? undefined,
-            isCurrent: () => owns() && current.current.context === context };
+        answer: async query => {
+          const ownerContext=current.current.context;
+          const {answer}=await brain.resolve(query,i=>current.current.ask(i));
+          return {text:answer.text,expires:answer.evidence?.expiresAt??undefined,
+            isCurrent:()=>owns() && !document.hidden && current.current.context===ownerContext};
         },
         setPhase: next => { if (owns()) setPhase(next); },
       }, signal);
@@ -88,10 +92,10 @@ export function useNano(scope: string | null, context: object,
     } catch { close(errors['check-failed']); }
   }
 
-  return { available: hasNativeNano(), phase, message, enable, stop };
+  return { brain, available: hasNativeNano(), phase, message, enable, stop };
 }
 
 export const nanoLabel: Record<NanoPhase | 'off' | 'preparing', string> = {
   off: 'Nano đang tắt', preparing: 'Đang kiểm tra micro', standby: 'Đang chờ Hey Nano',
-  speaking: 'Nano đang trả lời', question: 'Đang nghe câu hỏi',
+  farewell: 'Nano chào tạm biệt', speaking: 'Nano đang trả lời', question: 'Đang nghe câu hỏi',
 };
