@@ -1,3 +1,4 @@
+import {RoadPins} from '@/components/journey/RoadMemory';
 import { useLocale } from '@/contexts/locale';
 import { Gauge, MapPin, WifiOff, Maximize2, Minimize2, PictureInPicture2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -211,7 +212,7 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
       className={'absolute inset-0 min-h-0 min-w-0 overflow-hidden bg-slate-950 ' + (compact ? 'journey-map-compact' : splitCockpit ? 'journey-road-split' : '')}>
       <h1 className="sr-only">{t("Chuyến đi", "Journey")}</h1>
       {startMessage && <p role="status" aria-label="Xác nhận chuyến đi" className="sr-only">{startMessage}</p>}
-      {splitCockpit && <RoadCameraPanel key={'road-camera:' + trip.id + ':' + cameraReset}
+      {splitCockpit && <RoadCameraPanel memoryUser={journeyLocked ? undefined : user?.id} key={'road-camera:' + trip.id + ':' + cameraReset}
         speed={cameraSpeed} vehicleId={trip.vehicle_id} vehicle={loadedVehicle?.value ?? null} motion={freshDevice}
         now={clockNow} onWarning={voice.updateCameraWarning} activateTone={voice.activateCameraTone}
         nanoStandby={nano.phase === 'standby'}
@@ -231,7 +232,9 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
         destination={navigation.destination ? [navigation.destination.position.lat, navigation.destination.position.lng] : null} locateVersion={locateVersion} onLocationChange={receiveLocation} onLocatingChange={setLocatingDevice}
         autoLocate={!compact && !!trip && !setup?.share && !mapFix} position={trip ? position : null} trail={trip ? trail : []}
         externalDeviceFix={deviceMotion.sample?.fix ?? null} deviceTrail={deviceMotion.sample?.trail ?? []}
-        followDevice={deviceMotion.follow} onDevicePan={() => setFollowDevice(false)} onDeviceRecenter={() => setFollowDevice(true)} />, mapHost)}
+        followDevice={deviceMotion.follow} onDevicePan={() => setFollowDevice(false)} onDeviceRecenter={() => setFollowDevice(true)}>
+          {trip && user && !journeyLocked && !compact && <RoadPins key={user.id} uid={user.id} />}
+        </TripMap>, mapHost)}
       {trip && !navigation.guiding && <div data-journey-full data-journey-overlay-control className="journey-voice-launcher absolute left-[max(12px,env(safe-area-inset-left))] top-[190px] z-20"><JourneyVoiceControl voice={voice} /></div>}
       {trip && <JourneyTerrainDemo state={terrainDemo.view} />}
       {trip && <JourneyNavigation key={trip.id} nav={navigation} fix={navFix} now={clockNow} voice={voice} guidanceDock={guidanceDock} attachPreviewMap={attachPreviewMap}
