@@ -558,3 +558,9 @@ this step's approval.
 | SIGN-P | feat/sign-pilot | One local road observation review and replay flow per docs/web/SIGN_PILOT.md | root lint/test/build | feat(sign): review and replay local road evidence |
 | SIGN-ND | docs/sign-network | SIGN-N contract | diff check | docs(sign): specify reviewed marker sharing |
 | SIGN-N | feat/sign-network | Share one verified observation on the pilot corridor per SIGN-N | npm run lint/test/build | feat(sign): share reviewed observations on pilot corridor |
+
+## GPS-R · Phục hồi chỉ dẫn sau gián đoạn (KLTN §7.3)
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| GPS-RD | docs/gps-recovery-defense | Điều kiện xác nhận lại vị trí | git diff --check | docs(web): specify GPS recovery after signal loss |
+| GPS-R | feat/gps-recovery-defense | Xác nhận tiến độ và phát lại kiểm chứng theo GPS-R | npm run lint/test/build | feat(web): confirm route progress after GPS gaps |
