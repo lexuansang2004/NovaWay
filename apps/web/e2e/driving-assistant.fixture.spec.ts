@@ -360,3 +360,42 @@ test('uses the existing Vietnamese voice and blocks input while reading', async 
   await expect(panel.getByRole('status')).toContainText('đọc xong');
   expect((await mic(page)).starts).toEqual([]);
 });
+
+test('Nano uses AI only with consent, filters personal text and confirms memory separately', async ({page})=>{
+  await fixture(page,{vehiclePhoto:true});
+  const calls:string[]=[];
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS'};
+  await page.route('**/api/nano/**',async route=>{
+    const req=route.request();
+    if(req.method()==='OPTIONS') return route.fulfill({headers,status:204});
+    const path=new URL(req.url()).pathname;
+    calls.push(req.method()+' '+path);
+    if(path.endsWith('/status'))return route.fulfill({headers,json:{provider:'gemini'}});
+    if(path.endsWith('/turn')){
+      expect(Object.keys(req.postDataJSON()).sort()).toEqual(['consent','history','provider','query','tripId']);
+      return route.fulfill({headers,json:{tool:'major'}});
+    }
+    if(req.method()==='PUT')expect(req.postDataJSON()).toMatchObject({confirmed:true,preference:'major'});
+    return route.fulfill({headers,json:{brief:false,major:req.method()==='PUT'}});
+  });
+  const panel=await openAssistant(page);
+  const send=async(text:string)=>{
+    await panel.getByLabel('Hỏi về chuyến đi').fill(text);
+    await panel.getByRole('button',{name:'Hỏi',exact:true}).click();
+  };
+  await send('Mình thích đường lớn');
+  await expect(result(page)).toHaveAttribute('data-status','UNKNOWN');
+  expect(calls).toHaveLength(0);
+  await panel.getByText('AI và bộ nhớ Nano').click();
+  await panel.getByText('Xem cài đặt Nano').click();
+  await panel.getByText('Đồng ý bật AI trực tuyến').click();
+  await send('Liên hệ a@example.org');
+  await expect(result(page)).toContainText('thông tin cá nhân');
+  expect(calls).toHaveLength(2);
+  await send('Mình thích đường lớn');
+  await expect(result(page)).toContainText('chưa lưu');
+  expect(calls).toHaveLength(3);
+  await panel.getByRole('button',{name:'Xác nhận',exact:true}).click();
+  await expect(panel.getByText('Đã cập nhật bộ nhớ.')).toBeVisible();
+  expect(calls.at(-1)).toBe('PUT /api/nano/preferences');
+});

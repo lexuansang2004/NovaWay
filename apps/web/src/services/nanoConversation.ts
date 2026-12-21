@@ -5,10 +5,11 @@ export const NANO_GREETING = 'Nano đây. Bạn muốn hỏi gì?';
 export const NANO_FAREWELL = 'Nếu không có gì, chúc bạn đi vui vẻ.';
 export type NanoPhase = 'standby' | 'farewell' | 'speaking' | 'question';
 
+type SpokenAnswer = { text: string; expires?: number; isCurrent?: () => boolean };
 export interface NanoConversationPort {
   capture(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput>;
   say(text: string, signal: AbortSignal, expires?: number, isCurrent?: () => boolean): Promise<boolean>;
-  answer(query: string): { text: string; expires?: number; isCurrent?: () => boolean };
+  answer(query: string): SpokenAnswer | Promise<SpokenAnswer>;
   setPhase(phase: NanoPhase): void;
 }
 
@@ -63,7 +64,8 @@ export async function runNanoConversation(port: NanoConversationPort, signal: Ab
       }
       if (typeof next !== 'object') break;
       port.setPhase('speaking');
-      const answer = port.answer(next.question);
+      const answer = await port.answer(next.question);
+      if (signal.aborted || (answer.isCurrent && !answer.isCurrent())) break;
       heard = await port.say(answer.text, signal, answer.expires, answer.isCurrent);
     }
     await wait(250, signal);
