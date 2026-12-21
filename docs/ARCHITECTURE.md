@@ -222,3 +222,5 @@ NI-A, NI-W — [Nano Intelligence, lượt hỏi có đồng ý và bộ nhớ t
 SIGN-M · [Kho mốc camera theo tài khoản trên thiết bị](web/SIGN_PILOT.md#sign-m)
 
 NANO-P · [Mèo Nano khi trò chuyện](web/NANO_INTELLIGENCE.md#nano-p)
+
+SIGN-CL · [Đóng góp mốc camera và đối chiếu trực tuyến](web/SIGN_PILOT.md#sign-cl)

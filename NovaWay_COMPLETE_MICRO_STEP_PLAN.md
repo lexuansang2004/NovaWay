@@ -589,3 +589,6 @@ this step's approval.
 
 | NANO-PD | docs/nano-pet | Đặc tả mèo Nano | git diff --check | docs(nano): define conversation mascot |
 | NANO-P | feat/nano-pet | Linh vật trong lượt thoại | npm run lint/test/build và kiểm thử Hey Nano | feat(web): show Nano kitten during conversation |
+
+| SIGN-CD | docs/sign-cloud | Hợp đồng đóng góp mốc | git diff --check | docs(sign): specify shared camera observations |
+| SIGN-CL | feat/sign-cloud | Luồng đối chiếu và lưu mốc camera dùng chung | npm run lint/test/build, PostGIS và trình duyệt | feat(sign): reconcile camera observations against OSM and Mapillary |
