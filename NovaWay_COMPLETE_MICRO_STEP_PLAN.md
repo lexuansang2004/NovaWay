@@ -564,3 +564,9 @@ this step's approval.
 |---|---|---|---|---|
 | GPS-RD | docs/gps-recovery-defense | Điều kiện xác nhận lại vị trí | git diff --check | docs(web): specify GPS recovery after signal loss |
 | GPS-R | feat/gps-recovery-defense | Xác nhận tiến độ và phát lại kiểm chứng theo GPS-R | npm run lint/test/build | feat(web): confirm route progress after GPS gaps |
+
+## SIGN-C · Đo độ phủ (KLTN §7.3)
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| SIGN-CD | docs/sign-coverage-defense | Quy tắc đối chiếu biển | git diff --check | docs(sign): define corridor coverage measurement |
+| SIGN-C | feat/sign-coverage-defense | Đối chiếu kiểm kê độc lập tại trang pilot | npm run lint/test/build | feat(sign): measure reviewed sign coverage |
