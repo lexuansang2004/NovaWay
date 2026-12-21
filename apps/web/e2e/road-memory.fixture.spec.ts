@@ -134,3 +134,38 @@ test('camera control records three frames and previews the mask for three second
   await page.getByRole('button', { name: 'Xóa', exact: true }).click();
   await expect(page.getByText('0 mốc · Tọa độ nơi quan sát')).toBeVisible();
 });
+
+test('shares only opted-in evidence and recovers from a network failure', async ({ page }) => {
+  await page.goto('/');
+  const events: Record<string, unknown>[] = [];
+  await page.route('**/road-memory/observe', async (route) => {
+    const data = route.request().postDataJSON();
+    events.push(data);
+    if (events.length === 1) return route.abort();
+    return route.fulfill({ json: { id: data.id, state: 'review', osm: 'miss', mapillary: 'miss' } });
+  });
+  const result = await page.evaluate(async () => {
+    const load = (url: string) => import(/* @vite-ignore */ url);
+    const { syncRoad } = await load('/src/services/roadCloud.ts');
+    const { record, transact } = await load('/src/services/roadMemory.ts');
+    sessionStorage.setItem('novaway_web_token', 'fixture');
+    const uid = 'test-road-offline',
+      tripId = crypto.randomUUID();
+    const spot = { lat: 10.77, lng: 106.69, heading: 60, accuracy: 7, at: Date.now() };
+    const controller = new AbortController();
+    await transact(uid, (b: unknown) => record(b, spot, 'stop'));
+    await syncRoad(uid, tripId, controller.signal);
+    const obs = { ...spot, id: crypto.randomUUID(), mask: '01'.repeat(1152), state: 'waiting', kind: 'light' };
+    await transact(uid, (b: unknown) => record(b, spot, 'light', undefined, obs));
+    await syncRoad(uid, tripId, controller.signal).catch(() => null);
+    const before = (await transact(uid)).marks[0].shared[0];
+    await syncRoad(uid, tripId, controller.signal);
+    const after = (await transact(uid)).marks[0].shared[0];
+    return [before.state, after.state, after.mask === undefined];
+  });
+  expect(events).toHaveLength(2);
+  expect(events[0]).toEqual(events[1]);
+  expect(events[0]).toMatchObject({ kind: 'light', consent: true });
+  expect(events[0]).not.toHaveProperty('image');
+  expect(result).toEqual(['waiting', 'review', true]);
+});

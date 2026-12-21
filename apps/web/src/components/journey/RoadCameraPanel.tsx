@@ -73,7 +73,7 @@ function usePortraitVideo() {
   }, []);
   return portrait;
 }
-export function RoadCameraPanel({ memoryUser, speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStandby, nanoStatus }: {
+export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStandby, nanoStatus }: {
   speed: Speed;
   vehicle: JourneyVehiclePhoto | null;
   vehicleId: string;
@@ -83,6 +83,7 @@ export function RoadCameraPanel({ memoryUser, speed, vehicle, vehicleId, motion,
   activateTone: () => void;
   nanoStandby?: boolean;
   memoryUser?: string;
+  memoryTrip?: string;
   nanoStatus?: string;
 }) {
   const settings = useRef<HTMLDetailsElement>(null);
@@ -404,7 +405,7 @@ export function RoadCameraPanel({ memoryUser, speed, vehicle, vehicleId, motion,
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
         </summary>
         <div className="journey-camera-settings rounded-xl border border-cyan-300/25 bg-slate-950/95 p-3 text-xs text-slate-200 shadow-xl">
-          {memoryUser && !laptopCamera && <RoadMemory key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
+          {memoryUser && !laptopCamera && <RoadMemory tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
           <p className="font-semibold">{t("Thông số luồng camera", "Camera stream format")}</p>
           <p className="mt-2" data-testid="camera-track-format">
             {cameraFormat?.width && cameraFormat.height ? cameraFormat.width + ' × ' + cameraFormat.height : t("Độ phân giải chưa báo", "Resolution unavailable")}

@@ -1,3 +1,6 @@
+import { apiClient } from '@/lib/apiClient';
+import { getToken } from '@/services/authService';
+import { maskFrom, sendRoad, states, syncRoad, type Pin } from '@/services/roadCloud';
 import { useEffect, useState, useMemo, useCallback, useRef, type RefObject } from 'react';
 import { Marker } from 'react-map-gl/maplibre';
 import type { MotionSample } from '@/services/deviceMotion';
@@ -16,7 +19,48 @@ import {
   type Source,
 } from '@/services/roadMemory';
 
-export function RoadPins({ uid }: { uid: string }) {
+export function RoadPins({ uid, tripId, motion }: { uid: string; tripId: string; motion: MotionSample | null }) {
+  const [pins, showPins] = useState<Pin[]>([]);
+  const latest = useRef(motion);
+  latest.current = motion;
+  useEffect(() => {
+    const controller = new AbortController();
+    let enabled = false,
+      loading = false;
+    async function fetchPins() {
+      const fix = latest.current?.fix;
+      if (!enabled || document.hidden || loading || !fix || fix.accuracy > 50 || Date.now() - fix.timestamp > 15000) {
+        if (!enabled || !fix || Date.now() - fix.timestamp > 15000) showPins([]);
+        return;
+      }
+      loading = true;
+      try {
+        const result = await sendRoad<Pin[]>(
+          'nearby',
+          { tripId, lat: fix.latitude, lng: fix.longitude },
+          controller.signal,
+        );
+        if (enabled) showPins(result);
+      } catch {
+        showPins([]);
+      } finally {
+        loading = false;
+      }
+    }
+    function toggle(event: Event) {
+      const d = (event as CustomEvent).detail;
+      if (d.tripId !== tripId) return;
+      enabled = d.enabled;
+      void fetchPins();
+    }
+    window.addEventListener('road-pins', toggle);
+    const id = setInterval(() => void fetchPins(), 20000);
+    return () => {
+      controller.abort();
+      clearInterval(id);
+      window.removeEventListener('road-pins', toggle);
+    };
+  }, [tripId]);
   const [marks, set] = useState<Mark[]>([]);
   useEffect(() => {
     let live = true;
@@ -40,6 +84,13 @@ export function RoadPins({ uid }: { uid: string }) {
   }, [uid]);
   return (
     <>
+      {pins.map((p) => (
+        <Marker key={p.id} longitude={p.lng} latitude={p.lat} anchor="bottom">
+          <span className="pointer-events-none rounded bg-teal-900 px-1 text-xs text-white">
+            NovaWay · {labels[p.kind]}
+          </span>
+        </Marker>
+      ))}
       {marks.map((m) => (
         <Marker key={m.id} latitude={m.lat} longitude={m.lng} anchor="bottom">
           <span
@@ -57,6 +108,7 @@ export function RoadPins({ uid }: { uid: string }) {
 type Frame = { at: number; objects: RoadObject[]; width: number; height: number };
 const button = 'rounded-md border border-cyan-300/40 px-2 py-2 text-cyan-100';
 export function RoadMemory({
+  tripId,
   uid,
   motion,
   frame,
@@ -65,9 +117,14 @@ export function RoadMemory({
   uid: string;
   motion: MotionSample | null;
   frame: Frame | null;
+  tripId?: string;
   video: RefObject<HTMLVideoElement | null>;
 }) {
   const [enabled, enable] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [share, setShare] = useState(false);
+  const [nearby, setNearby] = useState(false);
+  const [warning, warn] = useState('');
   const [book, set] = useState<Book>();
   const [notice, say] = useState('');
   const [preview, show] = useState<string>();
@@ -109,8 +166,72 @@ export function RoadMemory({
     if (!spot || !v || v.videoWidth !== frame.width || v.videoHeight !== frame.height) return;
     last.current = frame.at;
     const image = proof(v, box, frame.objects);
-    void edit((b) => messages[record(b, spot, box.kind === 'stop sign' ? 'stop' : 'light', image)]);
-  }, [scan, frame, video, edit, motion]);
+    const kind = box.kind === 'stop sign' ? 'stop' : 'light';
+    if (!share || !tripId) void edit((b) => messages[record(b, spot, kind, image)]);
+    else
+      void maskFrom(image).then(async (mask) => {
+        await edit(
+          (b) =>
+            messages[
+              record(b, spot, kind, image, { ...spot, kind, mask, id: crypto.randomUUID(), state: 'waiting' })
+            ],
+        );
+        window.dispatchEvent(new Event('road-upload'));
+      });
+  }, [scan, frame, video, edit, motion, share, tripId]);
+  useEffect(() => {
+    if (!tripId || !nearby) return;
+    const toggle = (enabled: boolean) =>
+      window.dispatchEvent(new CustomEvent('road-pins', { detail: { tripId, enabled } }));
+    toggle(true);
+    return () => {
+      toggle(false);
+    };
+  }, [nearby, tripId]);
+  useEffect(() => {
+    if (!share || !enabled || !tripId) return;
+    const controller = new AbortController();
+    let running = false;
+    const run = async () => {
+      if (running || document.hidden || !navigator.onLine) return;
+      running = true;
+      setSyncing(true);
+      try {
+        await syncRoad(uid, tripId, controller.signal);
+        if (!controller.signal.aborted) {
+          set(await transact(uid));
+          warn('');
+        }
+      } catch {
+        if (!controller.signal.aborted) warn('Chưa đồng bộ được. Mốc riêng vẫn lưu trên máy.');
+      } finally {
+        running = false;
+        setSyncing(false);
+      }
+    };
+    void run();
+    const timer = setInterval(() => void run(), 30000);
+    window.addEventListener('online', run);
+    window.addEventListener('road-upload', run);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener('online', run);
+      window.removeEventListener('road-upload', run);
+    };
+  }, [enabled, share, tripId, uid]);
+  async function withdraw(m: Mark) {
+    try {
+      for (const c of m.shared ?? []) await sendRoad('withdraw', { id: c.id });
+      await edit((b) => {
+        const item = b.marks.find((x) => x.id === m.id);
+        if (item) item.shared = item.shared?.filter((c) => !m.shared?.some((t) => t.id === c.id));
+        return 'Đã thu hồi đóng góp.';
+      });
+    } catch {
+      say('Chưa thu hồi được. Kiểm tra kết nối và thử lại.');
+    }
+  }
   async function load(file: File, source: Source) {
     try {
       if (file.size > 3000000) throw Error();
@@ -136,9 +257,41 @@ export function RoadMemory({
       <div className="mt-2 max-h-[36dvh] space-y-2 overflow-auto text-xs">
         <p>Lưu trên máy theo tài khoản. Chỉ thao tác khi đã dừng xe.</p>
         <label className="flex gap-2">
-          <input type="checkbox" checked={enabled} onChange={(e) => enable(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(e) => {
+              enable(e.target.checked);
+              setShare(false);
+            }}
+          />
           Ghi GPS và ảnh lọc màu của biển STOP, đèn giao thông trong chuyến này
         </label>
+        {tripId && (
+          <div className="space-y-2">
+            <label className="flex gap-2">
+              <input type="checkbox" checked={nearby} onChange={(e) => setNearby(e.target.checked)} />
+              Gửi vị trí đến NovaWay để xem mốc đã duyệt trong 1 km
+            </label>
+            {enabled && (
+              <label className="flex gap-2">
+                <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+                Đóng góp GPS, thời điểm, hướng và ảnh lọc màu cho NovaWay, gồm lượt chờ gửi trong 24 giờ. Vùng lân cận
+                được đối chiếu với OpenStreetMap và Mapillary. Mốc đã duyệt sẽ hiện cho người khác trong tối đa 180
+                ngày.
+              </label>
+            )}
+            <p>
+              ©{' '}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                OpenStreetMap contributors
+              </a>{' '}
+              · Mapillary
+            </p>
+            <p role="status">{warning}</p>
+            {stopped && <Reviewer />}
+          </div>
+        )}
         {enabled && !locate(motion, Date.now()) && <p>Chờ GPS mới, sai số ≤ 15 m và có hướng di chuyển.</p>}
         <p role="status">{notice}</p>
         {stopped && (
@@ -183,8 +336,21 @@ export function RoadMemory({
               const status = compare(book, m, m.kind, Date.now());
               return (
                 <section key={m.id} className="space-y-1 border-t border-white/20 py-2">
+                  {m.shared?.length ? (
+                    <div>
+                      <p>
+                        Kho chung · {states[m.shared.at(-1)!.state]} · {m.shared.length} lượt
+                      </p>
+                      <p>
+                        OSM · {checkText(m.shared.at(-1)?.osm)} / Mapillary · {checkText(m.shared.at(-1)?.mapillary)}
+                      </p>
+                      <button disabled={syncing} type="button" className={button} onClick={() => void withdraw(m)}>
+                        Thu hồi đóng góp
+                      </button>
+                    </div>
+                  ) : null}
                   <b>
-                    {labels[m.kind]} ·{' '}
+                    Trên máy · {labels[m.kind]} ·{' '}
                     {
                       { known: 'Đã có trong nguồn', pending: 'Chờ đối chiếu', missing: 'Thiếu trong hai bản trích' }[
                         status
@@ -219,6 +385,8 @@ export function RoadMemory({
                       className={button}
                       onClick={() =>
                         void edit((b) => {
+                          if (b.marks.find((t) => t.id === m.id)?.shared?.length)
+                            return 'Hãy thu hồi đóng góp trước khi xóa.';
                           b.marks = b.marks.filter((t) => t.id !== m.id);
                           return 'Đã xóa mốc và ảnh.';
                         })
@@ -269,3 +437,74 @@ const messages = {
   duplicate: 'Đã ghi gần đây.',
   full: 'Đã đủ 500 mốc.',
 };
+
+function checkText(value?: string) {
+  return value === 'hit'
+    ? 'Có mốc'
+    : value === 'miss'
+      ? 'Chưa thấy'
+      : value === 'unknown'
+        ? 'Chưa có phản hồi hợp lệ'
+        : 'Chưa gửi';
+}
+
+type ReviewItem = Pin & { owner: string; observed_at: string; accuracy: number; mask: string | null };
+function Reviewer() {
+  const [list, setList] = useState<ReviewItem[]>([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function refresh(item?: ReviewItem, approve?: boolean) {
+    const token = getToken();
+    if (!token || busy) return;
+    setBusy(true);
+    try {
+      if (item) await sendRoad('review', { id: item.id, owner: item.owner, approve });
+      const rows = await apiClient.get<ReviewItem[]>('/road-memory/queue', token);
+      if (getToken() !== token) return;
+      setList(rows);
+      setMsg(rows.length ? 'Chỉ duyệt khi đã kiểm chứng ngoài thực địa.' : 'Không còn mốc chờ duyệt.');
+    } catch {
+      setList([]);
+      setMsg('Không thể truy cập hàng duyệt. Cần quyền kiểm duyệt NovaWay.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details>
+      <summary>Kiểm duyệt viên</summary>
+      <button type="button" className={button} disabled={busy} onClick={() => void refresh()}>
+        Tải hàng duyệt
+      </button>
+      <p>{msg}</p>
+      {list.map((m) => (
+        <div key={m.owner + m.id} className="my-2 border-t border-white/20 py-1">
+          <b>
+            {labels[m.kind]} · {new Date(m.observed_at).toLocaleString('vi-VN')}
+          </b>
+          <p>
+            {m.lat.toFixed(5)}, {m.lng.toFixed(5)} · ±{Math.ceil(m.accuracy)} m · {Math.round(m.heading ?? 0)}°
+          </p>
+          {m.mask && (
+            <svg width="72" height="72" viewBox="0 0 48 48" aria-label="Ảnh lọc màu" className="bg-black">
+              <path
+                fill="white"
+                d={Array.from(m.mask, (h) => parseInt(h, 16).toString(2).padStart(4, '0'))
+                  .join('')
+                  .split('')
+                  .map((bit, i) => (bit === '1' ? 'M' + (i % 48) + ' ' + Math.floor(i / 48) + 'h1v1h-1z' : ''))
+                  .join('')}
+              />
+            </svg>
+          )}
+          <button className={button} type="button" disabled={busy} onClick={() => void refresh(m, true)}>
+            Đã xác minh, công bố
+          </button>
+          <button className={button} type="button" disabled={busy} onClick={() => void refresh(m, false)}>
+            Từ chối
+          </button>
+        </div>
+      ))}
+    </details>
+  );
+}

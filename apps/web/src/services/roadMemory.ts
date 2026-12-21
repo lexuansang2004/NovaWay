@@ -6,12 +6,22 @@ type Point = { lat: number; lng: number };
 export type Spot = Point & { heading: number | null; at: number; accuracy: number };
 export type Source = 'osm' | 'mapillary';
 type ExtractData = { bbox: number[]; date: number; points: (Point & { kind: Kind })[] };
+export type Contribution = Spot & {
+  checked?: number;
+  id: string;
+  kind: 'stop' | 'light';
+  mask?: string;
+  state: 'waiting' | 'pending' | 'approved' | 'known' | 'rejected' | 'review' | 'expired';
+  osm?: string;
+  mapillary?: string;
+};
 export type Mark = Spot & {
   id: string;
   kind: Kind;
   expires: number;
   verified: boolean;
   last: number;
+  shared?: Contribution[];
   photos: { at: number; image: string }[];
 };
 export type Book = { marks: Mark[]; sources: Partial<Record<Source, ExtractData>> };
@@ -112,8 +122,8 @@ export function compare(book: Book, spot: Point, kind: Kind, now: number) {
   }
   return complete ? 'missing' : 'pending';
 }
-export function record(book: Book, p: Spot, kind: Kind, image?: string) {
-  if (compare(book, p, kind, p.at) === 'known') return 'known';
+export function record(book: Book, p: Spot, kind: Kind, image?: string, share?: Contribution) {
+  if (!share && compare(book, p, kind, p.at) === 'known') return 'known';
   let m = book.marks.find((a) => a.kind === kind && a.expires > p.at && aligned(a, p) && meters(a, p) <= 25);
   if (m && p.at - m.last < 60000) return 'duplicate';
   if (!m) {
@@ -130,6 +140,7 @@ export function record(book: Book, p: Spot, kind: Kind, image?: string) {
     book.marks.unshift(m);
   }
   m.last = p.at;
+  if (share) (m.shared ??= []).push(share);
   if (image) m.photos = [{ at: p.at, image }, ...m.photos].slice(0, 5);
   return 'saved';
 }
