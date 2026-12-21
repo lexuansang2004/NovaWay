@@ -29,8 +29,8 @@ const localOptions: LocalOptions = { langs: [language], processLocally: true };
 export type LocalRecognitionStatus = 'available' | 'downloadable' | 'unavailable' | 'no-local-api' | 'blocked' | 'check-failed'
   | 'native-permission' | 'native-denied' | 'native-unavailable';
 
-type NativeAction = 'status' | 'prepare' | 'start' | 'stop' | 'abort' | 'nano-status' | 'nano-prepare' | 'nano-wake' | 'nano-question';
-type NativeReply = { state?: unknown; transcript?: unknown; error?: unknown; wake?: unknown; nano?: unknown };
+type NativeAction = 'mic-status' | 'mic-request' | 'status' | 'prepare' | 'start' | 'stop' | 'abort' | 'nano-status' | 'nano-prepare' | 'nano-wake' | 'nano-question';
+type NativeReply = { state?: unknown; transcript?: unknown; error?: unknown; wake?: unknown; nano?: unknown; localDecode?: unknown; captured?: unknown };
 interface NativeChannel {
   postMessage(request: { action: NativeAction; id?: string; timeoutMs?: number }): Promise<unknown>;
 }
@@ -48,6 +48,7 @@ async function nativeMessage(channel: NativeChannel, action: NativeAction, id?: 
 
 export const hasNativeNano = () => window.isSecureContext && !!nativeSpeechChannel();
 export type NanoCapability = 'available' | 'native-denied' | 'native-unavailable' | 'update-required' | 'check-failed';
+let localDecode = false;
 export async function prepareNano(): Promise<NanoCapability> {
   const channel = hasNativeNano() && nativeSpeechChannel();
   if (!channel) return 'update-required';
@@ -57,12 +58,13 @@ export async function prepareNano(): Promise<NanoCapability> {
   if (status.nano !== true) return 'update-required';
   try {
     if (status.state === 'native-permission') status = await nativeMessage(channel, 'nano-prepare');
+    localDecode = status.localDecode === true;
     if (status.state === 'available' || status.state === 'native-denied' || status.state === 'native-unavailable') return status.state;
   } catch { /* Keep the mic closed if permission cannot be verified. */ }
   return 'check-failed';
 }
 
-export type NanoInput = 'wake' | 'silent' | 'busy' | 'interrupted' | 'unavailable' | { question: string };
+export type NanoInput = 'wake' | 'silent' | 'busy' | 'interrupted' | 'unavailable' | { question: string; captured?: boolean };
 export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput> {
   const channel = nativeSpeechChannel();
   if (!channel || !window.isSecureContext) return Promise.resolve('unavailable');
@@ -74,21 +76,26 @@ export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, mill
       if (settled) return;
       settled = true;
       clearTimeout(watchdog);
+      clearTimeout(cutoff);
       signal.removeEventListener('abort', abort);
       resolve(value);
     };
     const stop = () => { void nativeMessage(channel, 'abort', id).catch(() => {}); };
     const abort = () => { stop(); finish('interrupted'); };
     const questionWindow = mode === 'question' ? (milliseconds ?? 10_000) : null;
+    const decoding = questionWindow !== null && localDecode;
+    const cutoff = decoding ? setTimeout(() => {
+      void nativeMessage(channel, 'stop', id).catch(() => {});
+    }, questionWindow!) : undefined;
     const watchdog = setTimeout(() => {
       stop();
       finish(questionWindow === null ? 'unavailable' : 'silent');
-    }, questionWindow ?? 40_000);
+    }, (questionWindow ?? 40_000) + (decoding ? 12000 : 0));
     signal.addEventListener('abort', abort, { once: true });
     void nativeMessage(channel, mode === 'wake' ? 'nano-wake' : 'nano-question', id, milliseconds).then(reply => {
       if (mode === 'wake' && reply.wake === true) { finish('wake'); return; }
       if (mode === 'question' && typeof reply.transcript === 'string' && reply.transcript.trim() && reply.transcript.length <= 120) {
-        finish({ question: reply.transcript.trim() }); return;
+        finish({ question: reply.transcript.trim(), ...(decoding && reply.captured === true && { captured: true }) }); return;
       }
       if (reply.error === 'no-speech') finish('silent');
       else if (reply.error === 'aborted' || reply.error === 'interrupted') finish('interrupted');
@@ -188,4 +195,25 @@ export function createLocalRecognition(): AssistantRecognition | null {
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   return recognition;
+}
+
+export async function microphonePermission(request = false): Promise<string> {
+  const channel = nativeSpeechChannel();
+  if (channel) {
+    try {
+      const { state } = await nativeMessage(channel, request ? 'mic-request' : 'mic-status');
+      if (state === 'granted' || state === 'denied' || state === 'prompt') return state;
+    } catch { /* Older shells expose microphone access through WebKit only. */ }
+  }
+  if (!request) {
+    try { return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state; }
+    catch { return 'unknown'; }
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
+    stream.getTracks().forEach(track => track.stop());
+    return 'granted';
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'NotAllowedError' ? 'denied' : 'unavailable';
+  }
 }

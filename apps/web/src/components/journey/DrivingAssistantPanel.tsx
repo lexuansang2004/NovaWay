@@ -170,7 +170,7 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
       recording.api.stop();
       if (active.current === recording) {
         setMessage('Đang nhận dạng trên thiết bị…');
-        recording.timer = setTimeout(() => endRecording('Chưa nhận được lời nói. Bạn có thể thử lại.'), 2500);
+        recording.timer = setTimeout(() => endRecording('Chưa nhận được lời nói. Bạn có thể thử lại.'), 12000);
       }
     } catch { endRecording('Chưa nhận được lời nói. Bạn có thể thử lại.'); }
   }
@@ -237,6 +237,10 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
   const nanoActive = nano.phase !== 'off';
   return <div className="space-y-3 border-t border-cyan-300/15 p-3" data-testid="driving-assistant">
     <p className="text-xs text-slate-300">Khi bật giọng chỉ đường, NovaWay tự đọc tóm tắt tuyến. Dùng các câu hỏi dưới đây khi đã dừng xe.</p>
+    <div className="flex items-center gap-3">
+      <img src={nanoKitten} alt="Mèo Nano" className="size-16 shrink-0 object-contain" draggable={false} />
+      <div><strong className="text-cyan-100">Nano</strong><p className="text-xs text-slate-300">Trợ lý chuyến đi</p></div>
+    </div>
     <NanoSettings brain={brain} />
     {nano.available && <div className="space-y-2 rounded-lg border border-cyan-300/20 bg-slate-950/70 p-3">
       <button type="button" className={journeySecondary + ' gap-2 px-3 text-xs'} aria-pressed={nanoActive}
@@ -246,8 +250,6 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
         }}><Mic aria-hidden="true" className="size-4" />{nanoActive ? 'Tắt Hey Nano' : 'Bật Hey Nano'}</button>
       <p className="text-xs text-slate-300">Nhận dạng trên thiết bị trong chuyến đang mở. Khi bật AI, câu chưa hiểu sẽ được gửi dưới dạng chữ.</p>
       <p role="status" className="flex items-center gap-2 text-xs text-cyan-100">
-        {(nano.phase === 'speaking' || nano.phase === 'question') &&
-          <img src={nanoKitten} alt="" className="size-16 shrink-0 object-contain" draggable={false} />}
         {nano.message || nanoLabel[nano.phase]}
       </p>
     </div>}

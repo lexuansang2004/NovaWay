@@ -33,7 +33,7 @@ async function waitForQuestion(port: NanoConversationPort, signal: AbortSignal):
     const remaining = Math.ceil(deadline - performance.now());
     if (remaining <= 0) return 'silent';
     const input = await port.capture('question', signal, Math.min(remaining, NANO_QUESTION_MS));
-    if (input !== 'interrupted' && performance.now() >= deadline) return 'silent';
+    if (input !== 'interrupted' && !(typeof input === 'object' && input.captured) && performance.now() >= deadline) return 'silent';
     if (input !== 'silent' && input !== 'busy') return input;
     // iOS sometimes closes a silent task early. Keep the rest of the same window.
     const waitMs = Math.min(250, deadline - performance.now());
