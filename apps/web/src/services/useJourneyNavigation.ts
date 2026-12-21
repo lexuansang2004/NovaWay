@@ -36,7 +36,7 @@ export function useJourneyNavigation(tripId: string | undefined, fix: DeviceFix 
   const route = plan?.routes[selected] ?? null;
   // A newly delivered fix can precede the next one-second UI clock tick.
   const currentTime = Math.max(now, Date.now());
-  const quality = !!sample && !sample.discontinuity && usableOrigin(sample.fix, currentTime, 50, 15000);
+  const quality = !!sample && !sample.discontinuity && usableOrigin(sample.fix, currentTime, 50, 8000);
   useEffect(() => {
     if (guiding && route && quality && sample) setProgress(p => advanceNavigation(route.polyline, sample.fix, p));
     else if (guiding && !quality) setProgress(pauseNavigation);

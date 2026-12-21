@@ -201,3 +201,21 @@ describe('heading from the accepted geolocation sample', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('GPS gap boundaries', () => {
+  it.each([8001, 12000, 60000])('starts a new trail after %i ms without inferring speed', ms => {
+    const f = new DeviceMotion();
+    f.read(sample(), epoch);
+    const next = f.read(sample({ lat: 10.0004, ms }), epoch + ms)!;
+    expect(next.trail).toEqual([[10.0004, 106]]);
+    expect(next.speedKmh).toBeNull();
+    expect(f.read(sample({ ms: ms + 1000, speed: 4 }), epoch + ms + 1000)?.speedKmh).toBe(14.4);
+  });
+  it('retains the boundary sample but cannot bridge an inaccurate fix', () => {
+    const f = new DeviceMotion();
+    f.read(sample(), epoch);
+    expect(f.read(sample({ ms: 8000 }), epoch + 8000)?.trail).toHaveLength(2);
+    expect(f.read(sample({ ms: 9000, accuracy: 51 }), epoch + 9000)?.trail).toEqual([]);
+    expect(f.read(sample({ ms: 10000 }), epoch + 10000)?.trail).toHaveLength(1);
+  });
+});

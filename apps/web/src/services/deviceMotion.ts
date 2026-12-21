@@ -52,7 +52,7 @@ export class DeviceMotion {
     const dt = this.previous ? (fix.timestamp - this.previous.timestamp) / 1000 : 0;
     const distance = this.previous ? metersBetween(this.previous, fix) : 0;
     const discontinuity = !!this.previous && dt > 0 && distance > Math.max(100 * dt, this.previous.accuracy + fix.accuracy);
-    if (discontinuity) { this.trail = []; this.anchor = null; }
+    if (discontinuity || dt > 8 || fix.accuracy > 50) { this.trail = []; this.anchor = null; }
     let speedKmh: number | null = null;
     let speedSource: MotionSample['speedSource'] = 'unknown';
     const native = position.coords.speed;
