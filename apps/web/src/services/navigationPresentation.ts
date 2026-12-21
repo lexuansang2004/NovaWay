@@ -14,6 +14,7 @@ export function navigationGuidance(nav: Model): GuidanceDetail | null {
   const status = (state: GuidanceDetail['state'], instruction: string): GuidanceDetail => ({ state, instruction, distance: null, action: '', direction: '', following: null });
   if (nav.progress.arrived) return status('arrived', 'Đã đến gần điểm đến');
   if (nav.rerouting || nav.busy) return status('rerouting', 'Đang tính lại tuyến');
+  if (nav.progress.recovery) return status('waiting', 'Đang xác nhận lại vị trí GPS');
   if (!nav.quality) return status('waiting', 'Chờ GPS chính xác để chỉ dẫn');
   if (nav.progress.outside >= 3) return status('off-route', 'Bạn có thể đã ra ngoài tuyến');
   const route = nav.route, measure = navigationMeasure(route.polyline);
