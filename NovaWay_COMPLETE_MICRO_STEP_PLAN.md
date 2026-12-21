@@ -586,3 +586,6 @@ this step's approval.
 
 | SIGN-MD | docs/road-memory | Đặc tả kho quan sát riêng | git diff --check | docs(sign): specify private road memory |
 | SIGN-M | feat/road-memory | Ghi và xem lại mốc từ camera trong hành trình | npm run lint/test/build và kiểm thử IndexedDB | feat(sign): remember private roadside observations across trips |
+
+| NANO-PD | docs/nano-pet | Đặc tả mèo Nano | git diff --check | docs(nano): define conversation mascot |
+| NANO-P | feat/nano-pet | Linh vật trong lượt thoại | npm run lint/test/build và kiểm thử Hey Nano | feat(web): show Nano kitten during conversation |

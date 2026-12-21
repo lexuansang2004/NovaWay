@@ -186,3 +186,5 @@ NANO-Q — [Lượt thoại và trạng thái chờ Nano](web/NANO_HANDS_FREE.md
 NI-A, NI-W — [Nano Intelligence, lượt hỏi có đồng ý và bộ nhớ theo tài khoản](web/NANO_INTELLIGENCE.md).
 
 SIGN-M · [Kho mốc camera theo tài khoản trên thiết bị](web/SIGN_PILOT.md#sign-m)
+
+NANO-P · [Mèo Nano khi trò chuyện](web/NANO_INTELLIGENCE.md#nano-p)
