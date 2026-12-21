@@ -592,3 +592,8 @@ this step's approval.
 
 | SIGN-CD | docs/sign-cloud | Hợp đồng đóng góp mốc | git diff --check | docs(sign): specify shared camera observations |
 | SIGN-CL | feat/sign-cloud | Luồng đối chiếu và lưu mốc camera dùng chung | npm run lint/test/build, PostGIS và trình duyệt | feat(sign): reconcile camera observations against OSM and Mapillary |
+
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| GPS-GD | docs/gps-gap-lab | Định nghĩa phép thử GPS gián đoạn | git diff --check | docs(gps): define gap evaluation and recovery gates |
+| GPS-G | feat/gps-gap-lab | Ngắt vệt qua khoảng trống và kiểm chứng ước lượng | npm run lint, npm run test, npm run build và replay | feat(gps): break stale trails and evaluate gap predictors |
