@@ -26,7 +26,7 @@ export const assistantChoices = [
 
 type Intent = typeof assistantChoices[number]['intent'];
 type UnknownIntent = 'traffic' | 'cameras' | 'charge' | 'odometer' | 'expense' | 'maintenance';
-export type DrivingIntent = Intent | UnknownIntent | 'safety' | 'ttc' | 'unrecognized';
+export type DrivingIntent = Intent | UnknownIntent | 'rest' | 'safety' | 'ttc' | 'unrecognized';
 type Navigation = ReturnType<typeof useJourneyNavigation>;
 type Safety = ReturnType<typeof useJourneySafety>;
 export interface LoadedJourneyVehicle { value: JourneyVehiclePhoto; observedAt: number }
@@ -81,8 +81,14 @@ export function parseDrivingIntent(query: string): DrivingIntent {
   if (query.length > 120) return 'unrecognized';
   const input = query.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9 ]+/g, ' ').trim().replace(/\s+/g, ' ')
-    .replace(/^(?:nova(?:way)? |xin |lam on |cho toi biet )+/, '').replace(/ (?:vay|nhe|a)$/, '');
+    .replace(/^(?:nova(?:way)? |(?:hey )?nano(?: oi)? |xin |lam on |cho toi biet )+/, '').replace(/ (?:vay|nhe|a|khong nhi|nhi)$/, '');
   const patterns: [DrivingIntent, RegExp][] = [
+    ['rest', /^(?:(?:toi|minh|em|anh) )?(?:dang |hoi |rat )?(?:buon ngu|met moi|met qua|can nghi ngoi)(?: qua| roi)?$/],
+    ['turn', /^(?:sap toi |tiep theo )?(?:toi |minh )?(?:can |phai )?re (?:trai hay phai|huong nao|ben nao)$/],
+    ['distance', /^con bao xa(?: nua)?(?: (?:thi |khi )?(?:den|toi)(?: noi| dich)?)?$/],
+    ['eta', /^con bao lau(?: nua)?(?: thi)? (?:den|toi)(?: noi| dich)?$/],
+    ['speed', /^(?:(?:toi|minh|xe|xe toi) )?dang (?:chay|di) (?:voi toc do )?bao nhieu(?: (?:km h|ki lo met|kilomet|km)(?: mot gio| tren gio| gio)?)?$/],
+    ['speed', /^toc do (?:cua (?:toi|xe) |hien tai )?(?:la )?bao nhieu$/],
     ['turn', /^(?:(?:nhac lai |doc lai )?(?:huong re|buoc re|chi dan)(?: tiep theo)?|re (?:huong nao|o dau)|di huong nao)$/],
     ['distance', /^(?:con bao xa|khoang cach(?: con lai)?|con bao nhieu (?:km|cay so))$/],
     ['eta', /^(?:eta|con bao lau|bao lau (?:thi )?(?:den|toi)|thoi gian(?: con lai)?)$/],
@@ -130,6 +136,10 @@ function turnText(action: string, direction: string): string | null {
 
 export function respondToDriver(intent: DrivingIntent, context: ReturnType<typeof drivingContext>): AssistantAnswer {
   const { guidance, eta, speed, speedLimit, vehicle, safetyEvents } = context;
+  if (intent === 'rest') return {
+    text: 'Bạn hãy tìm nơi được phép dừng xe an toàn để nghỉ ngơi. Chỉ tiếp tục khi đã tỉnh táo.',
+    status: 'AVAILABLE',
+  };
   if (intent === 'turn' && guidance) {
     const turn = turnText(guidance.value.action, guidance.value.direction);
     const meters = guidance.value.distance;

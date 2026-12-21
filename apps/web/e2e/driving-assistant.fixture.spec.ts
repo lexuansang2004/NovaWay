@@ -288,12 +288,15 @@ test('Nano follows two spoken questions after the panel closes, says goodbye, an
   await panel.getByRole('button', { name: 'Bật Hey Nano', exact: true }).click();
   await expect.poll(async () => (await calls()).map(call => call.action)).toEqual(['nano-status', 'nano-prepare', 'nano-wake']);
   await closeJourneyInformation(page);
-  await expect(page.getByTestId('nano-indicator')).toHaveAccessibleName('Đang chờ Hey Nano');
+  await expect(page.getByTestId('nano-standby')).toHaveAccessibleName('Đang chờ Hey Nano');
+  await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
   await reply({ wake: true });
   await expect.poll(speak).toEqual(['Nano đây. Bạn muốn hỏi gì?']);
+  await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nói');
   expect(await calls()).toHaveLength(3);
   await finishSpeech();
   await expect.poll(async () => (await calls()).at(-1)?.action).toBe('nano-question');
+  await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nghe');
   const firstWindow = (await calls()).at(-1)?.timeoutMs ?? 0;
   expect(firstWindow).toBeGreaterThan(9_500);
   expect(firstWindow).toBeLessThanOrEqual(10_000);
@@ -307,7 +310,7 @@ test('Nano follows two spoken questions after the panel closes, says goodbye, an
   await finishSpeech();
   await expect.poll(async () => (await calls()).filter(call => call.action === 'nano-question')).toHaveLength(3);
   await page.clock.fastForward(10_005);
-  await reply({ error: 'no-speech' });
+  await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
   await expect.poll(async () => (await speak()).at(-1)).toBe('Nếu không có gì, chúc bạn đi vui vẻ.');
   await finishSpeech();
   await page.clock.runFor(300);

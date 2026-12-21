@@ -1,3 +1,4 @@
+import { parseDrivingIntent } from './drivingAssistant';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NanoInput } from './assistantSpeechInput';
 import { NANO_FAREWELL, NANO_GREETING, runNanoConversation, type NanoConversationPort } from './nanoConversation';
@@ -96,4 +97,18 @@ describe('Nano conversation', () => {
     expect(capture.mock.calls.map(call => call[0])).toEqual(['wake', 'question', 'wake']);
     expect(say.mock.calls.map(call => call[0])).toEqual([NANO_GREETING]);
   });
+});
+
+it.each([
+  ['Nano ơi, tôi đang chạy bao nhiêu ki lô mét một giờ?', 'speed'],
+  ['Tốc độ của tôi là bao nhiêu?', 'speed'],
+  ['Còn bao xa nữa khi đến nơi?', 'distance'],
+  ['Còn bao lâu nữa thì đến nơi?', 'eta'],
+  ['Tiếp theo mình rẽ bên nào?', 'turn'],
+  ['Tôi hơi buồn ngủ', 'rest'],
+  ['Tôi không buồn ngủ', 'unrecognized'],
+  ['Đu tắc', 'unrecognized'],
+  ['Chúa bao nhiêu ki lô mét giờ', 'unrecognized'],
+])('handles spoken Vietnamese: %s', (phrase, intent) => {
+  expect(parseDrivingIntent(phrase)).toBe(intent);
 });

@@ -93,5 +93,5 @@ export function useNano(scope: string | null, context: object,
 
 export const nanoLabel: Record<NanoPhase | 'off' | 'preparing', string> = {
   off: 'Nano đang tắt', preparing: 'Đang kiểm tra micro', standby: 'Đang chờ Hey Nano',
-  speaking: 'Nano đang trả lời', question: 'Đang nghe câu hỏi',
+  farewell: 'Nano chào tạm biệt', speaking: 'Nano đang trả lời', question: 'Đang nghe câu hỏi',
 };

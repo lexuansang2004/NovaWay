@@ -71,7 +71,7 @@ function usePortraitVideo() {
   }, []);
   return portrait;
 }
-export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStatus }: {
+export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarning, activateTone, nanoStandby, nanoStatus }: {
   speed: Speed;
   vehicle: JourneyVehiclePhoto | null;
   vehicleId: string;
@@ -79,6 +79,7 @@ export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarn
   now: number;
   onWarning: (warning: RoadCameraWarning | null) => void;
   activateTone: () => void;
+  nanoStandby?: boolean;
   nanoStatus?: string;
 }) {
   const settings = useRef<HTMLDetailsElement>(null);
@@ -377,10 +378,16 @@ export function RoadCameraPanel({ speed, vehicle, vehicleId, motion, now, onWarn
   }
 
   return <section className="journey-camera-pane text-slate-100" aria-labelledby="road-camera-title" data-testid="journey-camera-pane" data-live-video={liveVideo}>
-    <header className="journey-camera-header flex min-w-0 items-center gap-1.5">
-      <h2 id="road-camera-title" className="min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">{t("Camera trước đường", "Road camera")}</h2>
-      {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
-        className="shrink-0 rounded-full border border-cyan-400/40 bg-slate-900 px-1.5 py-1 text-xs font-semibold text-cyan-100">Nano</span>}
+    <header className="journey-camera-header relative flex min-w-0 items-center gap-1.5">
+      <h2 id="road-camera-title" className="relative min-w-0 flex-1 text-sm font-semibold leading-tight sm:text-base">
+        <span className={nanoStatus ? 'sr-only' : undefined}>{t("Camera trước đường", "Road camera")}</span>
+        {nanoStandby && <span role="status" aria-label="Đang chờ Hey Nano" title="Đang chờ Hey Nano"
+          data-testid="nano-standby" className="absolute -left-2.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-emerald-300" />}
+        {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
+          className="text-cyan-200">
+          {nanoStatus === 'Đang nghe câu hỏi' ? t('Nano · Đang nghe', 'Nano · Listening') : t('Nano · Đang nói', 'Nano · Speaking')}
+        </span>}
+      </h2>
       {!acceptedTerms && phase === 'idle' ? <TermsLink from="trip" /> : <button type="button" className={journeySecondary + ' shrink-0 min-h-11 px-2! py-1! text-xs sm:text-sm'}
         onClick={() => phase === 'idle' ? void start() : stop('')}>
         {phase === 'idle' ? (laptopCamera ? t("Bật webcam laptop", "Turn on laptop webcam") : t("Bật camera sau", "Turn on rear camera")) : phase === 'starting' ? t("Hủy mở camera", "Cancel camera startup") : t("Tắt camera", "Turn off camera")}

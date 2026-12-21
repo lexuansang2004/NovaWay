@@ -79,7 +79,11 @@ export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, mill
     };
     const stop = () => { void nativeMessage(channel, 'abort', id).catch(() => {}); };
     const abort = () => { stop(); finish('interrupted'); };
-    const watchdog = setTimeout(() => { stop(); finish('unavailable'); }, (milliseconds ?? 38_000) + 2_000);
+    const questionWindow = mode === 'question' ? (milliseconds ?? 10_000) : null;
+    const watchdog = setTimeout(() => {
+      stop();
+      finish(questionWindow === null ? 'unavailable' : 'silent');
+    }, questionWindow ?? 40_000);
     signal.addEventListener('abort', abort, { once: true });
     void nativeMessage(channel, mode === 'wake' ? 'nano-wake' : 'nano-question', id, milliseconds).then(reply => {
       if (mode === 'wake' && reply.wake === true) { finish('wake'); return; }
