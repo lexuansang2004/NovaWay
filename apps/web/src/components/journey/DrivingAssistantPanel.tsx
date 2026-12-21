@@ -1,3 +1,4 @@
+import nanoKitten from './nano-kitten.png';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { journeySecondary } from '@/components/JourneyCard';
@@ -244,7 +245,11 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
           else { endRecording(); setConsent(false); void nano.enable(); }
         }}><Mic aria-hidden="true" className="size-4" />{nanoActive ? 'Tắt Hey Nano' : 'Bật Hey Nano'}</button>
       <p className="text-xs text-slate-300">Nhận dạng trên thiết bị trong chuyến đang mở. Khi bật AI, câu chưa hiểu sẽ được gửi dưới dạng chữ.</p>
-      <p role="status" className="text-xs text-cyan-100">{nano.message || nanoLabel[nano.phase]}</p>
+      <p role="status" className="flex items-center gap-2 text-xs text-cyan-100">
+        {(nano.phase === 'speaking' || nano.phase === 'question') &&
+          <img src={nanoKitten} alt="" className="size-16 shrink-0 object-contain" draggable={false} />}
+        {nano.message || nanoLabel[nano.phase]}
+      </p>
     </div>}
     <div className="flex flex-wrap gap-1.5" aria-label="Câu hỏi nhanh">
       {assistantChoices.map(choice => <button key={choice.intent} type="button" onClick={() => reply(choice.intent)}

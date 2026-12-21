@@ -293,10 +293,15 @@ test('Nano follows two spoken questions after the panel closes, says goodbye, an
   await reply({ wake: true });
   await expect.poll(speak).toEqual(['Nano đây. Bạn muốn hỏi gì?']);
   await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nói');
+  const kitten = page.getByTestId('nano-indicator').locator('img');
+  await expect(kitten).toBeVisible();
+  await expect.poll(() => kitten.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => page.getByTestId('nano-indicator').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await calls()).toHaveLength(3);
   await finishSpeech();
   await expect.poll(async () => (await calls()).at(-1)?.action).toBe('nano-question');
   await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nghe');
+  await expect(kitten).toBeVisible();
   const firstWindow = (await calls()).at(-1)?.timeoutMs ?? 0;
   expect(firstWindow).toBeGreaterThan(9_500);
   expect(firstWindow).toBeLessThanOrEqual(10_000);
