@@ -583,3 +583,6 @@ this step's approval.
 | NI-D | docs/nano-intelligence | Hợp đồng lượt hỏi và bộ nhớ | git diff --check | docs(nano): specify consented agent turns |
 | NI-A | feat/nano-intelligence-api | Một lượt chọn công cụ cá nhân hóa | npm run lint/test/build | feat(nano): select verified trip tools with confirmed preferences |
 | NI-W | feat/nano-intelligence-web | Tích hợp lượt hỏi vào chuyến đi | npm run lint/test/build + fixture | feat(web): connect Nano voice and text to trip tools |
+
+| SIGN-MD | docs/road-memory | Đặc tả kho quan sát riêng | git diff --check | docs(sign): specify private road memory |
+| SIGN-M | feat/road-memory | Ghi và xem lại mốc từ camera trong hành trình | npm run lint/test/build và kiểm thử IndexedDB | feat(sign): remember private roadside observations across trips |
