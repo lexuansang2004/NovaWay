@@ -576,3 +576,10 @@ this step's approval.
 |---|---|---|---|---|
 | NANO-QD | docs/nano-quiet-defense | Trạng thái chờ và lượt hỏi tiếng Việt | git diff --check | docs(web): specify compact Nano voice sessions |
 | NANO-Q | feat/nano-quiet-defense | Ẩn tên Nano khi chờ gọi, giới hạn lượt hỏi tiếng Việt | npm run lint/test/build + fixture | feat(web): surface Nano only during voice conversations |
+
+## Nano Intelligence 1.0
+| Step | Branch | Scope | Gate | Commit |
+|---|---|---|---|---|
+| NI-D | docs/nano-intelligence | Hợp đồng lượt hỏi và bộ nhớ | git diff --check | docs(nano): specify consented agent turns |
+| NI-A | feat/nano-intelligence-api | Một lượt chọn công cụ cá nhân hóa | npm run lint/test/build | feat(nano): select verified trip tools with confirmed preferences |
+| NI-W | feat/nano-intelligence-web | Tích hợp lượt hỏi vào chuyến đi | npm run lint/test/build + fixture | feat(web): connect Nano voice and text to trip tools |
