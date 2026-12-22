@@ -78,6 +78,7 @@ export function useNano(scope: string | null, context: object,
       if (capability !== 'available') { close(errors[capability]); return; }
       if (!current.current.voice.available) { close(errors['voice-unavailable']); return; }
       const result = await runNanoConversation({
+        suggest: true,
         capture,
         say: (...args) => current.current.voice.speakNano(...args),
         answer: async query => {

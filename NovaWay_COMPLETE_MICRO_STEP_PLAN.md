@@ -608,3 +608,5 @@ this step's approval.
 | SIGN-T | feat/road-t-junction | Nhận diện thử và lưu mốc biển chữ T | npm run lint/test/build, replay | feat(sign): record candidate T junction signs |
 
 | GPS-RT | test/gps-gap-reroute | Lệch đường sau mất GPS | Chrome fixture | test(gps): confirm recovery before counting off-route fixes |
+
+| NANO-T | fix/nano-turn-deadline | Một đáp án mỗi câu, gợi ý trong 10 giây | npm run lint/test/build | fix(nano): bound follow-up prompts to one ten-second turn |
