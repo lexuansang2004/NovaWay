@@ -264,6 +264,8 @@ test('replacing the active route invalidates a response while the assistant rema
 
 test('Nano follows two spoken questions after the panel closes, says goodbye, and releases the mic when disabled', async ({ page }) => {
   await page.addInitScript(() => {
+    // Exercise speech synthesis fallback without Web Audio.
+    Object.defineProperty(window, 'AudioContext', {configurable:true, value:undefined});
     type Message = { action: string; id?: string; timeoutMs?: number };
     const calls: Message[] = [];
     let settle: (reply: object) => void = () => {};
@@ -291,7 +293,7 @@ test('Nano follows two spoken questions after the panel closes, says goodbye, an
   await expect(page.getByTestId('nano-standby')).toHaveAccessibleName('Đang chờ Hey Nano');
   await expect(page.getByTestId('nano-indicator')).toHaveCount(0);
   await reply({ wake: true });
-  await expect.poll(speak).toEqual(['Nano đây. Bạn muốn hỏi gì?']);
+  await expect.poll(speak).toEqual(['Nano đây, bạn cần giúp đỡ gì?']);
   await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nói');
   const kitten = page.getByTestId('nano-indicator').locator('img');
   await expect(kitten).toBeVisible();
@@ -426,4 +428,35 @@ test('optional setup microphone requests access only on tap and does not start N
   await expect(section.getByText('Đã cấp quyền micro.')).toBeVisible();
   const calls = await page.evaluate(()=>(window as unknown as {__micCalls:string[]}).__micCalls);
   expect(calls.filter(x=>x !== 'mic-status')).toEqual(['mic-request']);
+});
+
+test('Nano preview uses the packaged MP3 or falls back when Web Audio is unavailable', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('novaway.journey-voice.v1:nav-user', JSON.stringify({ version: 1, enabled: true })));
+  const app = await fixture(page, {voice:'local', controlledSpeech:true});
+  await page.route('**/api/nano/voice-v13', route => route.fulfill({
+    path: '../backend/src/nano/voice-v13.json', contentType:'application/json',
+    headers: { 'Access-Control-Allow-Origin':'*' },
+  }));
+  if (!await page.evaluate(() => typeof AudioContext !== 'undefined')) {
+    const panel = await openAssistant(page);
+    await panel.getByRole('button', {name:'Nghe thử giọng Nano'}).click();
+    await expect.poll(() => page.evaluate(() =>
+      (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken
+    )).toEqual(['Nano đây, bạn cần giúp đỡ gì?']);
+    return;
+  }
+  await page.evaluate(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      const probe = document.documentElement.dataset;
+      probe.nanoClip = String(this.buffer?.duration);
+      this.addEventListener('ended', () => { probe.nanoEnded = 'true'; });
+      start.apply(this,args);
+    };
+  });
+  const panel = await openAssistant(page);
+  await panel.getByRole('button', {name:'Nghe thử giọng Nano'}).click();
+  await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.nanoClip))).toBeGreaterThan(1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.nanoEnded)).toBe('true');
+  expect(app.errors).toEqual([]);
 });

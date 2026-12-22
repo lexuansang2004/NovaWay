@@ -14,7 +14,7 @@ const errors = {
 };
 
 export function useNano(scope: string | null, context: object,
-  voice: Pick<ReturnType<typeof useJourneyVoice>, 'available' | 'listenAssistant' | 'speakNano'>,
+  voice: Pick<ReturnType<typeof useJourneyVoice>, 'available' | 'listenAssistant' | 'speakNano' | 'unlockNano'>,
   ask: (intent: DrivingIntent) => AssistantAnswer, welcomePlaying: () => boolean) {
   const [phase, setPhase] = useState<NanoPhase | 'off' | 'preparing'>('off');
   const [message, setMessage] = useState('');
@@ -50,6 +50,7 @@ export function useNano(scope: string | null, context: object,
 
   async function enable() {
     if (!scope || session.current || document.hidden) return;
+    voice.unlockNano();
     const owner = { scope, controller: new AbortController() };
     session.current = owner;
     setMessage('');

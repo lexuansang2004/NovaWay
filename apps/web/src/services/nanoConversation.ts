@@ -1,7 +1,7 @@
 import type { NanoInput } from './assistantSpeechInput';
 
 export const NANO_QUESTION_MS = 10_000;
-export const NANO_GREETING = 'Nano đây. Bạn muốn hỏi gì?';
+export const NANO_GREETING = 'Nano đây, bạn cần giúp đỡ gì?';
 export const NANO_FAREWELL = 'Nếu không có gì, chúc bạn đi vui vẻ.';
 export const NANO_TIP = 'Bạn có thể hỏi còn bao xa.';
 export type NanoPhase = 'standby' | 'farewell' | 'speaking' | 'question';

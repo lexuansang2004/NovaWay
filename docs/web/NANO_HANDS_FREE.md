@@ -18,3 +18,6 @@ Gói Mac riêng dùng Apple ngoại tuyến cho từ gọi và ưu tiên Apple t
 
 ## NANO-T
 Sau mỗi câu trả lời giữ đúng hạn 10 giây, không đọc lại câu vừa phát. Sau đáp án đầu tiên nghe 4 giây, nếu im lặng có thể gợi ý một lần trong cùng thời hạn, khóa mic khi nói và chỉ nghe tiếp thời gian còn lại. Tự hủy lượt chờ quá hạn kể cả khi cầu nối chưa phản hồi. Kết quả nhận dạng đến sau hạn có thể bị loại. Tín hiệu cảnh báo được ưu tiên. Kiểm thử đồng hồ giả, không thay thế đo thiết bị.
+
+## NANO-V
+Giọng chào và tạm biệt lấy từ demo. Web mở âm thanh khi chạm bật Nano, phát theo kênh trợ lý có thể ngắt khi cảnh báo. GET /nano/voice-v13 trả gói công khai cố định {clips: Record<string,string>} (MP3 base64). Không gửi nội dung câu hỏi, GPS hay thông tin xe để tạo giọng. Không đổi lược đồ cơ sở dữ liệu. Web ghép số và đơn vị theo câu trả lời đã xác định, lưu đệm gói âm thanh. Nếu không có mẫu, lỗi mạng hay bị chặn phát, đọc bằng giọng máy. Không phát lại sau khi đã bắt đầu. Kiểm tra số lẻ, mất mạng, hủy, chờ kết thúc phát mới nghe 10 giây và giọng máy dự phòng. Đo riêng trên iPhone.
