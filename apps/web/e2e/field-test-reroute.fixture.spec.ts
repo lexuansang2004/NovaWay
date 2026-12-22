@@ -49,7 +49,10 @@ test('GPS jitter stays local and a rejected reroute is not repeated during a sus
   await moveOutside(page);
   await expect.poll(() => app.routes().length).toBe(2);
   await expect(page.getByRole('button', {name:'Bạn có thể đã ra ngoài tuyến',exact:true})).toBeVisible();
-  await page.clock.fastForward(61000);
+  await page.clock.fastForward(61_000);
+  await sample(page, 10.77004, 8, 0, 106.70065);
+  await expect(page.getByTestId('journey-guidance-hud')).toContainText('Đang xác nhận lại vị trí GPS');
+  expect(app.routes()).toHaveLength(2);
   await moveOutside(page);
   expect(app.routes()).toHaveLength(2);
   await page.getByRole('button', {name:'Bạn có thể đã ra ngoài tuyến',exact:true}).click();
@@ -64,6 +67,9 @@ test('resumes the same destination after a transient routing failure during a de
   const spoken = () => page.evaluate(() => (window as unknown as { __voiceProbe: { spoken: string[] } }).__voiceProbe.spoken);
   await expect.poll(async () => (await spoken()).filter(text => text === 'Bạn đã lệch tuyến.')).toHaveLength(1);
   await page.clock.fastForward(61_000);
+  await sample(page, 10.77004, 8, 0, 106.70065);
+  await expect(page.getByTestId('journey-guidance-hud')).toContainText('Đang xác nhận lại vị trí GPS');
+  expect(app.routes()).toHaveLength(2);
   await moveOutside(page);
   await expect.poll(() => app.routes().length).toBe(3);
   expect(app.routes()[2].body.destination).toEqual(app.routes()[0].body.destination);

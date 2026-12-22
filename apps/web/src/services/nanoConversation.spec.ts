@@ -1,7 +1,7 @@
 import { parseDrivingIntent } from './drivingAssistant';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NanoInput } from './assistantSpeechInput';
-import { NANO_FAREWELL, NANO_GREETING, runNanoConversation, type NanoConversationPort } from './nanoConversation';
+import { NANO_TIP, NANO_FAREWELL, NANO_GREETING, runNanoConversation, type NanoConversationPort } from './nanoConversation';
 
 type Say = NanoConversationPort['say'];
 type Capture = NanoConversationPort['capture'];
@@ -111,4 +111,29 @@ it.each([
   ['Chúa bao nhiêu ki lô mét giờ', 'unrecognized'],
 ])('handles spoken Vietnamese: %s', (phrase, intent) => {
   expect(parseDrivingIntent(phrase)).toBe(intent);
+});
+
+it('includes one spoken example in the same ten seconds even if the next capture hangs', async () => {
+  vi.useFakeTimers();
+  try {
+    const stop = new AbortController();
+    const spoken: string[] = [];
+    const capture = vi.fn<Capture>().mockResolvedValueOnce('wake').mockResolvedValueOnce({question:'Còn bao lâu?'})
+      .mockImplementationOnce((_mode,_signal,ms)=>new Promise(r=>setTimeout(()=>r('silent'),ms)))
+      .mockImplementationOnce(()=>new Promise(()=>{}));
+    const run=runNanoConversation({suggest:true,capture,setPhase:vi.fn(),answer:()=>({text:'Hai phút.'}),
+      say:async text=>{
+        spoken.push(text);
+        if(text===NANO_TIP) await new Promise(r=>setTimeout(r,1500));
+        if(text===NANO_FAREWELL) stop.abort();
+        return true;
+      }},stop.signal);
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(spoken).toEqual([NANO_GREETING,'Hai phút.',NANO_TIP]);
+    expect(capture.mock.calls[3][2]).toBe(4500);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(spoken.at(-1)).toBe(NANO_FAREWELL);
+    expect(capture.mock.calls[3][1].aborted).toBe(true);
+    await run;
+  } finally { vi.useRealTimers(); }
 });

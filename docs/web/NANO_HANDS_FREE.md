@@ -15,3 +15,6 @@ Theo yêu cầu của chủ dự án, trạng thái chờ gọi chỉ hiện ch�
 ## N8 · iOS build 8
 Build 7 có en-US nhưng thiếu vi-VN tại thiết bị thử. Màn hình thiết lập hiển thị trạng thái micro và cho xin quyền riêng theo thao tác, không tự bật Nano. Mèo xuất hiện trong cài đặt trợ lý và lúc tương tác. Trên bản đồ vẫn ẩn khi chờ.
 Gói Mac riêng dùng Apple ngoại tuyến cho từ gọi và ưu tiên Apple tiếng Việt. Nếu thiếu tiếng Việt, dùng whisper.cpp đa ngôn ngữ trong bundle. Giữ giới hạn thu 10 giây sau mỗi lượt. Cho phép hoàn tất giải mã sau hạn đối với lời nói đã thu trong cửa sổ. Hủy khi mất tiền cảnh, đổi chuyến hoặc tắt. Không lưu âm thanh. Không đổi đồng ý riêng cho AI dạng chữ. Kiểm thử từ chối, cấp quyền, im lặng, ngắt phiên, hỏi tiếp, thiết bị en-US=1 vi-VN=0. Đo trực tiếp trên iPhone trước khi xác nhận.
+
+## NANO-T
+Sau mỗi câu trả lời giữ đúng hạn 10 giây, không đọc lại câu vừa phát. Sau đáp án đầu tiên nghe 4 giây, nếu im lặng có thể gợi ý một lần trong cùng thời hạn, khóa mic khi nói và chỉ nghe tiếp thời gian còn lại. Tự hủy lượt chờ quá hạn kể cả khi cầu nối chưa phản hồi. Kết quả nhận dạng đến sau hạn có thể bị loại. Tín hiệu cảnh báo được ưu tiên. Kiểm thử đồng hồ giả, không thay thế đo thiết bị.

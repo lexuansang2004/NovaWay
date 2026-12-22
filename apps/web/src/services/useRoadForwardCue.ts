@@ -6,7 +6,7 @@ import type { MotionSample } from './deviceMotion';
 import { appendForwardSample, forwardSample, stableForwardReading, type ForwardSample } from './roadForwardContact';
 import { ROAD_FRAME_FRESH_MS } from './roadCameraWarning';
 import type { RoadOrientation } from './roadHeading';
-import { advanceOpticalTrack, opticalForwardReading } from './roadOpticalContact';
+import { advanceOpticalTrack, opticalForwardReading, recentOpticalReading } from './roadOpticalContact';
 
 type TtcReadiness = 'calibration' | 'vehicle' | 'camera' | 'gps' | 'slow' | 'heading' |
   'target' | 'tracking' | 'closing' | 'ready';
@@ -45,6 +45,7 @@ export function useRoadForwardCue(frame: (RoadImage & { at: number }) | null, gr
     });
   }, [opticalFrame, heading, orientation]);
   const optical = opticalFrame ? opticalForwardReading(nextOptical) : null;
+  const recent = opticalFrame && !optical && !forward?.contact ? recentOpticalReading(nextOptical) : null;
   let readiness: TtcReadiness;
   if (!ground) readiness = 'calibration';
   else if (!profile?.geometry_confirmed || !profile.width_mm) readiness = 'vehicle';
@@ -52,13 +53,15 @@ export function useRoadForwardCue(frame: (RoadImage & { at: number }) | null, gr
   else if (!measured) readiness = 'gps';
   else if (motion.speedKmh! > 1 && motion.speedKmh! < 5) readiness = 'slow';
   else if (heading === null) readiness = 'heading';
-  else if (optical) readiness = 'ready';
+  else if (optical || recent) readiness = 'ready';
+  else if (nextOptical.length) readiness = nextOptical.length < 3 ? 'tracking' : 'closing';
   else if (!sample) readiness = 'target';
   else if (!forward) readiness = 'tracking';
   else readiness = forward.contact ? 'ready' : 'closing';
   return {
     forward,
     optical,
+    recent,
     readiness,
     stopped,
     moving,

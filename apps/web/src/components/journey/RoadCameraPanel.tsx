@@ -97,6 +97,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
   const pending = useRef(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [cameraFormat, setCameraFormat] = useState<MediaTrackSettings | null>(null);
+  const [memoryStatus, setMemoryStatus] = useState('');
   const [notice, setNotice] = useState('');
   const [reference, setReference] = useState('1');
   const [observation, setObservation] = useState<MarkerObservation | null>(null);
@@ -137,10 +138,11 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
   const forwardProfile = useMemo(() => localProfile ? { geometry_confirmed: true, width_mm: localProfile.vehicleWidth * 1000 }
     : !profile && preset ? { geometry_confirmed: true, width_mm: preset.vehicleWidth * 1000 }
       : vehicle?.road_profile, [localProfile, profile, preset, vehicle?.road_profile]);
-  const { forward, optical, readiness, stopped, moving, lead } = useRoadForwardCue(scan.frame, liveGround, forwardProfile, motion,
+  const { forward, optical, recent, readiness, stopped, moving, lead } = useRoadForwardCue(scan.frame, liveGround, forwardProfile, motion,
     Date.now(), compass.orientation, heading?.degrees ?? null);
-  const forwardCue = forward?.contact ?? optical?.contact;
-  const forwardTarget = forward?.contact ? forward.object : optical?.object;
+  const alertCue = forward?.contact ?? optical?.contact;
+  const forwardCue = alertCue ?? recent?.contact;
+  const forwardTarget = forward?.contact ? forward.object : optical?.object ?? recent?.object;
   const canShowScene = scanEnabled || !!vehicle?.photo;
   const showScene = phase === 'live' && canShowScene && !showVideo;
   const liveVideo = scanEnabled && phase === 'live' && !showScene;
@@ -162,7 +164,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
     ? rangeFromBox(liveGround, trialTarget, detectedFrame) : null;
   const trialRed = !!(moving && trialRange && trialRange.cameraMeters <= ROAD_RED_METERS);
   const redZone = estimatedMount ? trialRed : moving && !!forward?.red;
-  const triggerTone = redZone && (estimatedMount ? !!forwardCue && forwardCue.seconds <= 6
+  const triggerTone = redZone && (estimatedMount ? !!alertCue && alertCue.seconds <= 6
     : !!forward?.enteringRed && !!forward.closingOnPath);
   const warningKind = redZone ? 'red-zone' : departure ? 'departure' : crowded ? 'crowd' : null;
   useEffect(() => {
@@ -405,7 +407,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
         </summary>
         <div className="journey-camera-settings rounded-xl border border-cyan-300/25 bg-slate-950/95 p-3 text-xs text-slate-200 shadow-xl">
-          {memoryUser && !laptopCamera && <RoadMemory tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
+          {memoryUser && !laptopCamera && <RoadMemory onStatus={setMemoryStatus} tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
           <p className="font-semibold">{t("Thông số luồng camera", "Camera stream format")}</p>
           <p className="mt-2" data-testid="camera-track-format">
             {cameraFormat?.width && cameraFormat.height ? cameraFormat.width + ' × ' + cameraFormat.height : t("Độ phân giải chưa báo", "Resolution unavailable")}
@@ -494,7 +496,11 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
               const { label, x, y, width, height } = object;
               const target = !!forwardCue && forwardTarget === object;
               const metrics = estimate ? (estimatedMount ? t('Cam thử ≈ ', 'Trial cam ≈ ') : 'Cam ≈ ') + measurementFormat.format(estimate.cameraMeters) + ' m' : '';
-              const contact = target ? (estimatedMount ? t('TTC thử ≈ ', 'Trial TTC ≈ ') : 'TTC ≈ ') + measurementFormat.format(forwardCue.seconds) + ' s' : 'TTC —';
+              const contact = target ? (estimatedMount ? t('TTC thử ≈ ', 'Trial TTC ≈ ') : 'TTC ≈ ') + measurementFormat.format(forwardCue.seconds) + ' s' : group !== 'vehicles' ? 'TTC —' :
+                ({ calibration: 'TTC · Cam', vehicle: 'TTC · Xe', camera: 'TTC · Cam', gps: 'TTC · GPS',
+                  slow: 'TTC · <5 km/h', heading: t('TTC · Hướng', 'TTC · Heading'), target: t('TTC · Chờ xe', 'TTC · No track'),
+                  tracking: t('TTC · Đang đo', 'TTC · Tracking'), closing: t('TTC · Chờ áp sát', 'TTC · No trend'),
+                  ready: 'TTC —' })[readiness];
               const displayBand = band ?? trialBand;
               const borderColor = displayBand === 'red' ? '#ff515d' : displayBand === 'yellow' ? '#ffdc4e' : roadGroups[group].color;
               const badgeWidth = contact.length * scanFontSize * .54 + 12;
@@ -526,6 +532,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
               </g>;
             })}
           </svg>}
+          {liveVideo && memoryStatus && <span role="status" className="pointer-events-none absolute bottom-10 left-1 z-10 max-w-[95%] rounded bg-slate-950/90 px-2 py-1 text-xs text-cyan-100">{memoryStatus}</span>}
           {liveVideo && cameraSign && <p className="road-preview-sign" data-testid="road-camera-sign">Camera · {cameraSign}</p>}
           {liveVideo && <div className="road-preview-info">
             <span aria-label={t("Tốc độ hành trình", "Trip speed")} data-testid="road-camera-speed">{speedText} km/h</span>

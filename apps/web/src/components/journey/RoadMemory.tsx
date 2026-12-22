@@ -1,3 +1,4 @@
+import { findJunction, junctionTracker } from '@/services/roadJunction';
 import { apiClient } from '@/lib/apiClient';
 import { getToken } from '@/services/authService';
 import { maskFrom, sendRoad, states, syncRoad, type Pin } from '@/services/roadCloud';
@@ -108,12 +109,14 @@ export function RoadPins({ uid, tripId, motion }: { uid: string; tripId: string;
 type Frame = { at: number; objects: RoadObject[]; width: number; height: number };
 const button = 'rounded-md border border-cyan-300/40 px-2 py-2 text-cyan-100';
 export function RoadMemory({
+  onStatus,
   tripId,
   uid,
   motion,
   frame,
   video,
 }: {
+  onStatus: (text: string) => void;
   uid: string;
   motion: MotionSample | null;
   frame: Frame | null;
@@ -130,6 +133,14 @@ export function RoadMemory({
   const [preview, show] = useState<string>();
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const latest = useRef({motion, frame});
+  latest.current = {motion, frame};
+  const [feedback, signal] = useState('');
+  useEffect(() => {
+    onStatus(enabled ? feedback || 'Đang ghi mốc' : 'Ghi mốc tắt');
+    const id = setTimeout(() => signal(''), 3200);
+    return () => { clearTimeout(id); onStatus(''); };
+  }, [enabled, feedback, onStatus]);
   const scan = useMemo(() => (enabled ? detector() : null), [enabled]);
   const seenFrame = useRef<number | undefined>(undefined);
   const last = useRef(-Infinity);
@@ -150,10 +161,22 @@ export function RoadMemory({
         if (change) window.dispatchEvent(new Event('road-memory'));
       } catch {
         say('Không mở được kho hoặc thiết bị đã đầy.');
+        signal('Không lưu được mốc');
       }
     },
     [uid],
   );
+  const save = useCallback(async (kind: 'stop' | 'light' | 'tjunction', spot: NonNullable<ReturnType<typeof locate>>, image?: string) => {
+    const shared = share && tripId ? { ...spot, kind, mask: await maskFrom(image), id: crypto.randomUUID(), state: 'waiting' as const } : undefined;
+    await edit((b) => {
+      const result = record(b, spot, kind, image, shared);
+      const message = labels[kind] + ' · ' + (result === 'saved' ? 'Đã lưu trên máy' : messages[result]);
+      signal(message);
+      return message;
+    });
+    if (shared) window.dispatchEvent(new Event('road-upload'));
+  }, [share, tripId, edit]);
+
   useEffect(() => {
     if (!scan || !frame || document.hidden || performance.now() - frame.at > 850 || frame.at - last.current < 6000)
       return;
@@ -163,20 +186,43 @@ export function RoadMemory({
     if (!box) return;
     const spot = locate(motion, Date.now());
     const v = video.current;
-    if (!spot || !v || v.videoWidth !== frame.width || v.videoHeight !== frame.height) return;
+    if (!spot) { signal('Đã thấy biển hoặc đèn · Chờ GPS và hướng'); return; }
+    if (!v || v.videoWidth !== frame.width || v.videoHeight !== frame.height) return;
     last.current = frame.at;
-    const image = proof(v, box, frame.objects);
-    const kind = box.kind === 'stop sign' ? 'stop' : 'light';
-    if (!share || !tripId) void edit((b) => messages[record(b, spot, kind, image)]);
-    else
-      void maskFrom(image).then(async (mask) => {
-        await edit(
-          (b) =>
-            messages[record(b, spot, kind, image, { ...spot, kind, mask, id: crypto.randomUUID(), state: 'waiting' })],
-        );
-        window.dispatchEvent(new Event('road-upload'));
-      });
-  }, [scan, frame, video, edit, motion, share, tripId]);
+    void save(box.kind === 'stop sign' ? 'stop' : 'light', spot, proof(v, box, frame.objects));
+  }, [scan, frame, video, motion, save]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    if (!ctx) return;
+    const track = junctionTracker();
+    let time = -1, savedAt = -Infinity;
+    const id = setInterval(() => {
+      const v = video.current, now = performance.now();
+      const {motion, frame} = latest.current;
+      if (!v || !frame || now-frame.at > 850 || document.hidden || v.paused || v.readyState < 2 ||
+          v.currentTime === time || v.videoWidth !== frame.width || v.videoHeight !== frame.height ||
+          now-savedAt < 6000) return;
+      time = v.currentTime;
+      const scale = Math.min(1,640/frame.width,1280/frame.height);
+      const w = Math.round(frame.width*scale), h = Math.round(frame.height*scale*.75);
+      if (canvas.width !== w || canvas.height !== h) {canvas.width=w;canvas.height=h;track(null,now);}
+      try {
+        ctx.drawImage(v,0,0,w,frame.height*scale);
+        const found = findJunction(ctx.getImageData(0,0,w,h).data,w,h);
+        const confirmed = track(found,now);
+        if (!found || !confirmed) return;
+        const spot = locate(motion,Date.now());
+        if (!spot) {signal('Biển chữ T · Chờ GPS và hướng');return;}
+        savedAt=now;
+        const box = {kind:'tjunction' as const,x:found.x/scale,y:found.y/scale,width:found.width/scale,height:found.height/scale};
+        void save('tjunction',spot,proof(v,box,frame.objects));
+      } catch { track(null,now); signal('Không đọc được ảnh biển chữ T'); }
+    },160);
+    return () => { clearInterval(id);canvas.width=canvas.height=0; };
+  }, [enabled,save,video]);
   useEffect(() => {
     if (!tripId || !nearby) return;
     const toggle = (enabled: boolean) =>
@@ -263,7 +309,7 @@ export function RoadMemory({
               setShare(false);
             }}
           />
-          Ghi GPS và ảnh lọc màu của biển STOP, đèn giao thông trong chuyến này
+          Ghi GPS và ảnh lọc màu của biển STOP, đèn giao thông và biển chữ T (thử nghiệm) trong chuyến này
         </label>
         {tripId && (
           <div className="space-y-2">
