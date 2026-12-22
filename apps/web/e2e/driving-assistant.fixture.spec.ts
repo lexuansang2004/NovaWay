@@ -295,7 +295,7 @@ test('Nano follows two spoken questions after the panel closes, says goodbye, an
   await reply({ wake: true });
   await expect.poll(speak).toEqual(['Nano đây, bạn cần giúp đỡ gì?']);
   await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nói');
-  const kitten = page.getByTestId('nano-indicator').locator('img');
+  const kitten = page.getByTestId('nano-indicator').locator('.nano-frames');
   await expect(kitten).toBeVisible();
   await expect.poll(() => kitten.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect.poll(() => page.getByTestId('nano-indicator').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -459,4 +459,30 @@ test('Nano preview uses the packaged MP3 or falls back when Web Audio is unavail
   await expect.poll(() => page.evaluate(() => Number(document.documentElement.dataset.nanoClip))).toBeGreaterThan(1);
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.nanoEnded)).toBe('true');
   expect(app.errors).toEqual([]);
+});
+
+test('Nano understands informal questions locally and animates only with motion enabled', async ({page})=>{
+  const app = await fixture(page,{vehiclePhoto:true});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const panel = await openAssistant(page);
+  const pet = panel.getByRole('button',{name:'Đổi động tác của mèo Nano'});
+  const frames = pet.locator('.nano-frames');
+  for (const motion of ['wave','run','jump']) {
+    await expect(frames).toHaveCSS('animation-name','nano-'+motion);
+    if (motion !== 'jump') await pet.click();
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(frames).toBeHidden();
+  await expect(pet.locator('.nano-still')).toHaveCSS('opacity','1');
+  const send=async(text:string)=>{
+    await panel.getByLabel('Hỏi về chuyến đi').fill(text);
+    await panel.getByRole('button',{name:'Hỏi',exact:true}).click();
+  };
+  await send('Nano ơi mình đang lái chiếc xe nào vậy?');
+  await expect(result(page)).toContainText('Xe mẫu QA');
+  await send('Đọc lại một lần nữa nhé');
+  await expect(result(page)).toContainText('Xe mẫu QA');
+  await send('Mình cần biển số xe của người khác');
+  await expect(result(page)).toContainText('thông tin cá nhân');
+  expect(app.requests).toEqual([]);
 });

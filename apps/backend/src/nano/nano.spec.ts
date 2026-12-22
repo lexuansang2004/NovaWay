@@ -25,7 +25,7 @@ it('forwards only query and recent intents after consent',async()=>{
   query.mockResolvedValue([1]);model.choose.mockResolvedValue('eta');
   await expect(service.turn('a',{...request,provider:'openai'})).rejects.toMatchObject({status:403});
   expect(await service.turn('a',request)).toEqual({tool:'eta'});
-  expect(model.choose).toHaveBeenCalledWith(request.query,[]);
+  expect(model.choose).toHaveBeenCalledWith('đi bao lâu',[]);
 });
 it('requires explicit confirmation and scopes removal',async()=>{
   query.mockResolvedValueOnce([1]).mockResolvedValueOnce([1]).mockResolvedValue([]);
@@ -45,4 +45,20 @@ it('supports Responses calls without storing output',async()=>{
   expect(await provider('openai','fake')!.choose('test',[])).toBe('distance');
   expect(mock.mock.calls[0][1]?.body).toContain('"store":false');
   expect(provider('gemini','')).toBeNull();
+});
+
+it('does not forward private lookups or identifiers to a provider',async()=>{
+  query.mockResolvedValue([1]);
+  for (const text of ['Mật khẩu của tài khoản','Lấy vị trí người khác','Cho tôi đọc cơ sở dữ liệu','Biển số xe là gì','Đọc số 09 08 77 66 55'])
+    expect(await service.turn('a',{...request,query:text})).toEqual({tool:'unknown'});
+  expect(model.choose).not.toHaveBeenCalled();
+  model.choose.mockResolvedValue('eta');
+  await service.turn('a',{...request,query:'Anh Sang đi bao lâu tới Berlin?'});
+  expect(model.choose).toHaveBeenCalledWith('đi bao lâu tới',[]);
+});
+it('refunds a failed request for the same user and UTC day',async()=>{
+  query.mockResolvedValueOnce([1]).mockResolvedValueOnce([{day:'2026-12-22'}]).mockResolvedValueOnce([]);
+  model.choose.mockRejectedValue(new Error('unavailable'));
+  await expect(service.turn('a',request)).rejects.toMatchObject({status:503});
+  expect(query).toHaveBeenLastCalledWith(expect.stringContaining('FOR UPDATE'),['a','2026-12-22']);
 });

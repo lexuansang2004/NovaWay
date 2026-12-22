@@ -1,5 +1,5 @@
 import { NANO_GREETING } from '@/services/nanoConversation';
-import nanoKitten from './nano-kitten.png';
+import { NanoPet } from './NanoPet';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Mic, Volume2 } from 'lucide-react';
 import { journeySecondary } from '@/components/JourneyCard';
@@ -239,8 +239,8 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
   return <div className="space-y-3 border-t border-cyan-300/15 p-3" data-testid="driving-assistant">
     <p className="text-xs text-slate-300">Khi bật giọng chỉ đường, NovaWay tự đọc tóm tắt tuyến. Dùng các câu hỏi dưới đây khi đã dừng xe.</p>
     <div className="flex items-center gap-3">
-      <img src={nanoKitten} alt="Mèo Nano" className="size-16 shrink-0 object-contain" draggable={false} />
-      <div><strong className="text-cyan-100">Nano</strong><p className="text-xs text-slate-300">Trợ lý chuyến đi</p></div>
+      <NanoPet />
+      <div><strong className="text-cyan-100">Nano</strong><p className="text-xs text-slate-300">Trợ lý chuyến đi · Chạm mèo để đổi động tác</p></div>
     </div>
     {!nanoActive && voice.enabled && voice.available && <button type="button" className={journeySecondary + ' px-3 text-xs'}
       onClick={() => { endRecording(); voice.speakAssistant(NANO_GREETING, Date.now() + 4000, () => !document.hidden); }}>
@@ -253,7 +253,7 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
           if (nanoActive) nano.stop();
           else { endRecording(); setConsent(false); void nano.enable(); }
         }}><Mic aria-hidden="true" className="size-4" />{nanoActive ? 'Tắt Hey Nano' : 'Bật Hey Nano'}</button>
-      <p className="text-xs text-slate-300">Nhận dạng trên thiết bị trong chuyến đang mở. Khi bật AI, câu chưa hiểu sẽ được gửi dưới dạng chữ.</p>
+      <p className="text-xs text-slate-300">Nhận dạng trên thiết bị trong chuyến đang mở. Khi bật AI, Nano chỉ gửi từ khóa đã lọc và chủ đề gần đây cho câu chưa hiểu.</p>
       <p role="status" className="flex items-center gap-2 text-xs text-cyan-100">
         {nano.message || nanoLabel[nano.phase]}
       </p>
@@ -327,7 +327,7 @@ function NanoSettings({brain}:{brain:NanoBrain}) {
     {!brain.preferences ? <button type="button" className={journeySecondary} disabled={busy} onClick={()=>void load()}>Xem cài đặt Nano</button> :
       <div className="space-y-2">
         {brain.provider ? <>
-          <p className="text-xs">Khi bật, câu hỏi chưa hiểu (kể cả lời nói chuyển thành chữ) và tối đa 4 chủ đề gần nhất được gửi tới {brain.provider==='gemini'?'Google Gemini':'OpenAI'}. Không đọc thông tin riêng tư. Tự tắt khi rời chuyến hoặc ẩn ứng dụng.</p>
+          <p className="text-xs">Khi bật, chỉ các từ khóa đã lọc của câu chưa hiểu và tối đa 4 chủ đề gần nhất được gửi tới {brain.provider==='gemini'?'Google Gemini':'OpenAI'}. Không đọc thông tin riêng tư. Tự tắt khi rời chuyến hoặc ẩn ứng dụng.</p>
           <button className={journeySecondary} type="button" aria-pressed={brain.enabled} onClick={()=>brain.toggle()}>{brain.enabled?'Tắt AI trực tuyến':'Đồng ý bật AI trực tuyến'}</button>
         </> : <p>Hiện chỉ có xử lý tại máy.</p>}
         <p>{settingsText(brain.preferences)}</p>

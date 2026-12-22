@@ -43,7 +43,7 @@ export function provider(name?: string, key?: string): NanoProvider | null {
         tool_choice:'required',parallel_tool_calls:false,
       };
       const response = await fetch(url, {
-        method:'POST', redirect:'error', signal:AbortSignal.timeout(4500),
+        method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
         headers:{'Content-Type':'application/json', [gemini?'x-goog-api-key':'Authorization']:gemini?key:'Bearer '+key},
         body:JSON.stringify(body),
       });

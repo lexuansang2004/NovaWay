@@ -614,3 +614,5 @@ this step's approval.
 | NANO-V | feat/nano-natural-voice | Giọng Việt Nano theo ngữ cảnh | npm run lint/test/build | feat(nano): play natural Vietnamese voice with local fallback |
 
 | NANO-G | fix/nano-voice-gateway | Phục vụ đúng gói âm thanh tĩnh qua Railway | node --test scripts/railway-private/server.test.cjs và npm run lint/test/build | fix(nano): allow fixed voice pack through Railway gateway |
+
+| NANO-C | feat/nano-conversation | Hội thoại Nano theo ngữ cảnh, giới hạn dữ liệu và phản hồi mèo | npm run lint/test/build | feat(nano): understand Vietnamese trip questions with scoped data and animated feedback |
