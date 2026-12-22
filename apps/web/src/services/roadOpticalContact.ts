@@ -93,3 +93,17 @@ export function opticalForwardReading(samples: OpticalSample[]) {
   if (varianceY <= 0 || 1 - residual / varianceY < .8 || seconds <= 0 || seconds > 30) return null;
   return { object: last.object, contact: { seconds } };
 }
+
+// Display only. A target may start closing after a period of constant range.
+// Require a consistent recent trend on the same track, never extrapolate a lost box.
+export function recentOpticalReading(samples: OpticalSample[]) {
+  if (samples.length < 4) return null;
+  for (const size of [4, 3]) {
+    const tail = samples.slice(-size);
+    if (tail.some((s, i) => i > 0 && (s.object.width <= tail[i-1].object.width ||
+        s.object.height <= tail[i-1].object.height))) continue;
+    const reading = opticalForwardReading(tail);
+    if (reading) return reading;
+  }
+  return null;
+}

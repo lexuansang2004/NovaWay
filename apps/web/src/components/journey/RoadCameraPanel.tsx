@@ -137,10 +137,11 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
   const forwardProfile = useMemo(() => localProfile ? { geometry_confirmed: true, width_mm: localProfile.vehicleWidth * 1000 }
     : !profile && preset ? { geometry_confirmed: true, width_mm: preset.vehicleWidth * 1000 }
       : vehicle?.road_profile, [localProfile, profile, preset, vehicle?.road_profile]);
-  const { forward, optical, readiness, stopped, moving, lead } = useRoadForwardCue(scan.frame, liveGround, forwardProfile, motion,
+  const { forward, optical, recent, readiness, stopped, moving, lead } = useRoadForwardCue(scan.frame, liveGround, forwardProfile, motion,
     Date.now(), compass.orientation, heading?.degrees ?? null);
-  const forwardCue = forward?.contact ?? optical?.contact;
-  const forwardTarget = forward?.contact ? forward.object : optical?.object;
+  const alertCue = forward?.contact ?? optical?.contact;
+  const forwardCue = alertCue ?? recent?.contact;
+  const forwardTarget = forward?.contact ? forward.object : optical?.object ?? recent?.object;
   const canShowScene = scanEnabled || !!vehicle?.photo;
   const showScene = phase === 'live' && canShowScene && !showVideo;
   const liveVideo = scanEnabled && phase === 'live' && !showScene;
@@ -162,7 +163,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
     ? rangeFromBox(liveGround, trialTarget, detectedFrame) : null;
   const trialRed = !!(moving && trialRange && trialRange.cameraMeters <= ROAD_RED_METERS);
   const redZone = estimatedMount ? trialRed : moving && !!forward?.red;
-  const triggerTone = redZone && (estimatedMount ? !!forwardCue && forwardCue.seconds <= 6
+  const triggerTone = redZone && (estimatedMount ? !!alertCue && alertCue.seconds <= 6
     : !!forward?.enteringRed && !!forward.closingOnPath);
   const warningKind = redZone ? 'red-zone' : departure ? 'departure' : crowded ? 'crowd' : null;
   useEffect(() => {
@@ -494,7 +495,11 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
               const { label, x, y, width, height } = object;
               const target = !!forwardCue && forwardTarget === object;
               const metrics = estimate ? (estimatedMount ? t('Cam thử ≈ ', 'Trial cam ≈ ') : 'Cam ≈ ') + measurementFormat.format(estimate.cameraMeters) + ' m' : '';
-              const contact = target ? (estimatedMount ? t('TTC thử ≈ ', 'Trial TTC ≈ ') : 'TTC ≈ ') + measurementFormat.format(forwardCue.seconds) + ' s' : 'TTC —';
+              const contact = target ? (estimatedMount ? t('TTC thử ≈ ', 'Trial TTC ≈ ') : 'TTC ≈ ') + measurementFormat.format(forwardCue.seconds) + ' s' : group !== 'vehicles' ? 'TTC —' :
+                ({ calibration: 'TTC · Cam', vehicle: 'TTC · Xe', camera: 'TTC · Cam', gps: 'TTC · GPS',
+                  slow: 'TTC · <5 km/h', heading: t('TTC · Hướng', 'TTC · Heading'), target: t('TTC · Chờ xe', 'TTC · No track'),
+                  tracking: t('TTC · Đang đo', 'TTC · Tracking'), closing: t('TTC · Chờ áp sát', 'TTC · No trend'),
+                  ready: 'TTC —' })[readiness];
               const displayBand = band ?? trialBand;
               const borderColor = displayBand === 'red' ? '#ff515d' : displayBand === 'yellow' ? '#ffdc4e' : roadGroups[group].color;
               const badgeWidth = contact.length * scanFontSize * .54 + 12;

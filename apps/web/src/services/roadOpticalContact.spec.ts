@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceOpticalTrack, opticalForwardReading } from './roadOpticalContact';
+import { advanceOpticalTrack, opticalForwardReading, recentOpticalReading } from './roadOpticalContact';
 import type { RoadObject } from './roadObjectDetector';
 
 const orientation = { beta: 80, gamma: 0, at: 1000, heading: null };
@@ -42,4 +42,13 @@ describe('trial optical time to contact', () => {
     expect(advanceOpticalTrack(history, replacement, 0, orientation)).toHaveLength(0);
     expect(advanceOpticalTrack(history, null, 0, orientation)).toHaveLength(0);
   });
+});
+
+it('recovers when a lead vehicle starts closing after an irregular interval', () => {
+  const track = run([8, 9, 10, 9, 8]);
+  expect(opticalForwardReading(track)).toBeNull();
+  expect(recentOpticalReading(track)?.contact.seconds).toBeCloseTo(4);
+  for (const seq of [[10, 8, 12, 8, 10], [10, 10, 10, 10], [8, 9, 10, 11]]) {
+    expect(recentOpticalReading(run(seq))).toBeNull();
+  }
 });
