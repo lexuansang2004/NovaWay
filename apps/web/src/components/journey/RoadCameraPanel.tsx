@@ -1,4 +1,4 @@
-import nanoKitten from './nano-kitten.png';
+import { NanoPet } from './NanoPet';
 import {RoadMemory} from './RoadMemory';
 import { useRoadForwardCue } from '@/services/useRoadForwardCue';
 import { useLocale } from '@/contexts/locale';
@@ -391,7 +391,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
           data-testid="nano-standby" className="absolute -left-2.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-emerald-300" />}
         {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
           className="flex min-w-0 items-center gap-1 text-cyan-200">
-          <img src={nanoKitten} alt="" className="size-10 shrink-0 object-contain" draggable={false} />
+          <NanoPet move={nanoStatus === 'Đang nghe câu hỏi' ? 'run' : 'wave'} />
           <span className="min-w-0 text-xs leading-tight sm:text-sm">{nanoStatus === 'Đang nghe câu hỏi' ? t('Nano · Đang nghe', 'Nano · Listening') : t('Nano · Đang nói', 'Nano · Speaking')}</span>
         </span>}
       </h2>

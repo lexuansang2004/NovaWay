@@ -1,3 +1,4 @@
+import { privateNanoRequest } from "@novaway/shared-types";
 import type { JourneyVehiclePhoto } from '@novaway/shared-types';
 import type { MotionSample } from './deviceMotion';
 import type { HereSpeedContext } from './hereRouteSpeed';
@@ -159,7 +160,7 @@ export function respondToDriver(intent: DrivingIntent, context: ReturnType<typeo
   if (intent === 'vehicle' && vehicle) {
     const kind = vehicle.value.type === 'car' ? 'Ô tô' : vehicle.value.type === 'motorbike' ? 'Xe máy' : null;
     const model = vehicle.value.name ?? vehicle.value.profile?.variant ?? '';
-    const name = model.replace(/[^\p{L}\p{N} -]/gu, ' ').trim().split(/\s+/).slice(0, 12).join(' ');
+    const name = privateNanoRequest(model) || /[A-Za-z]\s*[-.]?\s*\d{3,}/.test(model) ? '' : model.replace(/[^\p{L}\p{N} -]/gu, ' ').trim().split(/\s+/).slice(0, 12).join(' ');
     if (kind || name) return answer('Xe đang dùng: ' + [kind, name].filter(Boolean).join(' · ') + '.', vehicle);
   }
   if (intent === 'safety' && safetyEvents) return answer(

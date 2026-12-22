@@ -1,0 +1,46 @@
+.nano-pet {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nano-still { width: 100%; height: 100%; object-fit: contain; }
+.nano-frames { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .nano-ready .nano-still { opacity: 0; }
+  .nano-ready .nano-frames {
+    position: absolute;
+    display: block;
+    top: 0;
+    left: 0;
+    width: 300%;
+    height: 300%;
+    max-width: none;
+    animation: nano-wave 780ms steps(1,end) 2;
+  }
+  .nano-pet-run.nano-ready .nano-frames {
+    transform: translate(-33.333%, -31.6%);
+    animation: nano-run 410ms steps(1,end) 3;
+  }
+  .nano-pet-jump.nano-ready .nano-frames {
+    transform: translate(0,-63.6%);
+    animation: nano-jump 820ms steps(1,end) 2;
+  }
+}
+@keyframes nano-wave {
+  0%, 90% { transform: translateX(0); }
+  20%, 70% { transform: translateX(-33.333%); }
+  42% { transform: translateX(-66.666%); }
+}
+@keyframes nano-run {
+  0% { transform: translate(0,-31.6%); }
+  33% { transform: translate(-33.333%,-31.6%); }
+  66% { transform: translate(-66.666%,-31.6%); }
+}
+@keyframes nano-jump {
+  0%, 84% { transform: translate(0,-63.6%); }
+  22%, 65% { transform: translate(-33.333%,-63.6%); }
+  37% { transform: translate(-66.666%,-63.6%); }
+}

@@ -1,4 +1,6 @@
-import { apiClient } from '@/lib/apiClient';
+import { nanoProviderInput, nanoWords, privateNanoRequest } from '@novaway/shared-types';
+import { classifyNano } from './nanoLanguage';
+import { ApiError, apiClient } from '@/lib/apiClient';
 import { getToken } from './authService';
 import { parseDrivingIntent, type DrivingIntent, type AssistantAnswer } from './drivingAssistant';
 
@@ -78,7 +80,7 @@ export class NanoBrain {
     const token = getToken(),
       tripId = this.scope?.split(':')[1];
     const current = () => !!this.scope && !!token && token === getToken() && !document.hidden && !task.signal.aborted;
-    const timeout = setTimeout(() => task.abort(), 6000);
+    const timeout = setTimeout(() => task.abort(), 12000);
     return { token, tripId, current, control: { signal: task.signal }, finish: () => clearTimeout(timeout) };
   }
   async settings(change?: Change) {
@@ -114,33 +116,46 @@ export class NanoBrain {
   }
   async resolve(query: string, ask: (intent: DrivingIntent) => AssistantAnswer): Promise<Decision> {
     this.turn?.abort();
+    if (privateNanoRequest(query)) return message('Mình không thể đọc thông tin cá nhân hoặc dữ liệu riêng. Bạn có thể hỏi về chuyến đi hiện tại.', 'UNKNOWN');
     const intent = parseDrivingIntent(query);
     let tool: string = intent;
     if (intent === 'unrecognized') {
-      if (/^(?:nhắc lại|nói lại|đọc lại)[.!?]*$/iu.test(query.trim())) tool = 'repeat';
-      else if (this.enabled && this.provider) {
-        if (/@|\d{4,}|\d+[.,]\d{3}|https?:|[A-Za-z0-9_-]{24,}/i.test(query))
-          return message('Hãy hỏi lại mà không kèm thông tin cá nhân.', 'UNKNOWN');
+      const words = nanoWords(query);
+      const last = this.history.at(-1);
+      if (/^(?:con |the )?(?:bay gio|luc nay|gio)(?: thi)? sao$/.test(words) && last) tool = last;
+      else if (last === 'distance' && /^(?:con |the )?(?:thoi gian|bao lau)(?: thi sao)?$/.test(words)) tool = 'eta';
+      else if (last === 'speed' && /^(?:con |the )?(?:gioi han|toi da)(?: thi sao)?$/.test(words)) tool = 'limit';
+      else tool = classifyNano(query) ?? 'unrecognized';
+      if (tool === 'other') return message('Mình chưa xác định được thông tin đó. Bạn muốn biết tốc độ, hướng rẽ hay còn bao lâu nữa tới nơi?', 'UNKNOWN');
+      const safe = nanoProviderInput(query);
+      if (tool === 'unrecognized' && safe && this.enabled && this.provider) {
         const { token, tripId, current, control, finish } = this.session();
         this.turn = this.task;
         try {
           if (!token || !current()) return message('Phiên đã đóng.', 'UNKNOWN');
           const result = await apiClient.post<{ tool: string }>(
             '/nano/turn',
-            { tripId, query, provider: this.provider, history: this.history, consent: true },
+            { tripId, query: safe, provider: this.provider, history: this.history, consent: true },
             token,
             control,
           );
           if (!current()) return message('Phiên đã đóng.', 'UNKNOWN');
           tool = result.tool;
-        } catch {
-          return message('AI chưa sẵn sàng. Bạn vẫn có thể hỏi “Còn bao xa” hoặc “Tốc độ hiện tại”.', 'UNKNOWN');
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 429)
+            return message('Hôm nay mình đã hết lượt AI trực tuyến. Mình vẫn có thể xem đường đi và tốc độ cho bạn.', 'UNKNOWN');
+          if (error instanceof ApiError && [401,403].includes(error.status))
+            return message('Mình không xác nhận được phiên chuyến đi. Bạn kiểm tra lại khi đã dừng xe nhé.', 'UNKNOWN');
+          return message('Mình chưa kết nối được với AI trực tuyến. Bạn đang hỏi về đường đi hay thời gian tới nơi?', 'UNKNOWN');
         } finally {
           finish();
         }
       }
     }
-    if (tool === 'repeat') tool = this.history.at(-1) ?? 'unknown';
+    if (tool === 'repeat') {
+      if (!this.history.length) return message('Bạn muốn mình nhắc lại thông tin nào của chuyến đi?', 'UNKNOWN');
+      tool = this.history[this.history.length - 1];
+    }
     if (tool === 'preferences' && this.preferences) return message(settingsText(this.preferences));
     if (tool === 'major' || tool === 'brief' || tool === 'normal') {
       this.proposed = tool;
@@ -149,7 +164,8 @@ export class NanoBrain {
     }
     if (Object.hasOwn(replies, tool)) return message(replies[tool as keyof typeof replies]);
     const chosen = allowed.find((x) => x === tool);
-    if (!chosen && intent === 'unrecognized') return message(replies.help, 'UNKNOWN');
+    if (!chosen && intent === 'unrecognized')
+      return message('Mình chưa hiểu rõ ý bạn. Bạn muốn hỏi đường còn xa hay mất bao lâu nữa?', 'UNKNOWN');
     const selected = chosen ?? intent;
     this.remember(selected);
     return { intent: selected, answer: concise(ask(selected), !!this.preferences?.brief) };

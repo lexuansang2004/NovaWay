@@ -1,3 +1,4 @@
+import { nanoProviderInput } from '@novaway/shared-types';
 import voice from './voice-v13.json';
 import { Body, Controller, ForbiddenException, Get, Header, HttpCode, HttpException, Inject,
   Injectable, Module, Post, Put, Req, ServiceUnavailableException, UseGuards } from '@nestjs/common';
@@ -35,14 +36,25 @@ export class NanoService {
     if (!dto.consent || this.model?.name !== dto.provider) throw new ForbiddenException();
     if (!this.model) throw new ServiceUnavailableException();
     await this.active(uid,dto.tripId);
-    if (/@|\d{4,}|\d+[.,]\d{3}|https?:|[A-Za-z0-9_-]{24,}/i.test(dto.query)) return {tool:'unknown'};
-    const quota = await this.db.query<unknown[]>(`INSERT INTO nano_usage AS u VALUES ($1,(now() at time zone 'UTC')::date,1)
+    const safe = nanoProviderInput(dto.query);
+    if (!safe) return {tool:'unknown'};
+    const quota = await this.db.query<{day:string}[]>(`INSERT INTO nano_usage AS u VALUES ($1,(now() at time zone 'UTC')::date,1)
       ON CONFLICT (user_id) DO UPDATE SET day=excluded.day,
         calls=CASE WHEN u.day=excluded.day THEN u.calls+1 ELSE 1 END
-      WHERE u.day<>excluded.day OR u.calls<30 RETURNING calls`,[uid]);
+      WHERE u.day<>excluded.day OR u.calls<30 RETURNING day::text AS day`,[uid]);
     if (!quota.length) throw new HttpException('Nano daily limit',429);
-    try { return {tool:await this.model.choose(dto.query,dto.history)}; }
-    catch { throw new ServiceUnavailableException(); }
+    try { return {tool:await this.model.choose(safe,dto.history)}; }
+    catch {
+      // Lock the reservation for its original UTC day. The schema disallows a zero count.
+      await this.db.query(`WITH held AS MATERIALIZED (
+        SELECT user_id,calls FROM nano_usage WHERE user_id=$1 AND day=$2::date FOR UPDATE
+      ), cleared AS (
+        DELETE FROM nano_usage n USING held h WHERE n.user_id=h.user_id AND h.calls=1
+      )
+      UPDATE nano_usage n SET calls=h.calls-1 FROM held h WHERE n.user_id=h.user_id AND h.calls>1`,
+      [uid,quota[0].day]);
+      throw new ServiceUnavailableException();
+    }
   }
   async preferences(uid:string, dto:TripDto, write?:PreferenceDto):Promise<Settings> {
     await this.active(uid,dto.tripId);
