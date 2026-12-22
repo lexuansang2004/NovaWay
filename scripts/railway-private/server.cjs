@@ -99,7 +99,8 @@ function makeServer(origin, key, here, backendReady, apiPort = backendPort) {
         if (/^\/api\/(?:health|metrics)(?:\/|$)/.test(route)) return send(res, 404);
         const login = req.method === 'POST' && route === '/api/auth/login';
         const register = req.method === 'POST' && route === '/api/auth/register';
-        if (!login && !register && !/^Bearer [A-Za-z0-9_.-]+$/.test(req.headers.authorization || '')) return send(res, 401);
+        const voicePack = req.method === 'GET' && req.url === '/api/nano/voice-v13';
+        if (!login && !register && !voicePack && !/^Bearer [A-Za-z0-9_.-]+$/.test(req.headers.authorization || '')) return send(res, 401);
         return proxy(req, res, apiPort, ['content-type', 'content-length', 'authorization', 'origin', 'accept'],
           login ? () => { const expires = now() + lifetime; return cookie(expires + '.' + signature(expires), lifetime); } : undefined);
       }
