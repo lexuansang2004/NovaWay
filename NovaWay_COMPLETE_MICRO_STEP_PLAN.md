@@ -612,3 +612,5 @@ this step's approval.
 | NANO-T | fix/nano-turn-deadline | Một đáp án mỗi câu, gợi ý trong 10 giây | npm run lint/test/build | fix(nano): bound follow-up prompts to one ten-second turn |
 
 | NANO-V | feat/nano-natural-voice | Giọng Việt Nano theo ngữ cảnh | npm run lint/test/build | feat(nano): play natural Vietnamese voice with local fallback |
+
+| NANO-G | fix/nano-voice-gateway | Phục vụ đúng gói âm thanh tĩnh qua Railway | node --test scripts/railway-private/server.test.cjs và npm run lint/test/build | fix(nano): allow fixed voice pack through Railway gateway |

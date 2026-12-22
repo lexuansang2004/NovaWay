@@ -13,6 +13,10 @@ test('public sign-in replaces the access code and authenticates HERE and private
     lastClientIp = req.headers['x-forwarded-for'];
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (req.url === '/api/nano/voice-v13') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end('{"clips":{}}');
+    }
     const success = req.url === '/api/auth/login' ? body === 'valid-test-credentials'
       : req.headers.authorization === 'Bearer test-token';
     res.writeHead(success ? 200 : 401);
@@ -42,6 +46,13 @@ test('public sign-in replaces the access code and authenticates HERE and private
   }
   assert.equal((await request('/health', { headers: { Host: 'healthcheck.railway.app' } })).statusCode, 200);
   assert.equal((await request('/health', { headers: { Host: 'foreign.test' } })).statusCode, 403);
+  const pack = await request('/api/nano/voice-v13');
+  assert.equal(pack.statusCode, 200);
+  assert.equal(pack.headers['content-type'], 'application/json');
+  assert.equal((await request('/api/nano/voice-v13', {method:'POST'})).statusCode, 401);
+  assert.equal((await request('/api/nano/voice-v13?x=1')).statusCode, 401);
+  assert.equal((await request('/api/nano/preferences')).statusCode, 401);
+  assert.equal((await request('/api/nano/turn', {method:'POST'})).statusCode, 401);
   assert.equal((await request('/api/vehicles')).statusCode, 401);
   assert.equal((await request('/api/vehicles', { headers: { Authorization: 'Bearer test-token' } })).statusCode, 200);
   assert.equal((await request('/api/metrics', { headers: { Authorization: 'Bearer test-token' } })).statusCode, 404);
