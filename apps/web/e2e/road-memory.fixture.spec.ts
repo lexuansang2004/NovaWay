@@ -38,11 +38,7 @@ test('road memory filters observations, persists only masked evidence and isolat
       states.push(m.record(book, p, 'stop', image));
       book.sources.osm = fixture('osm');
       book.sources.mapillary = fixture('mapillary');
-      states.push(
-        m.compare(book, p, 'stop', now),
-        m.record(book, p, 'stop', image),
-        m.record(book, p, 'stop', image),
-      );
+      states.push(m.compare(book, p, 'stop', now), m.record(book, p, 'stop', image), m.record(book, p, 'stop', image));
       m.record(book, { ...p, at: now + 61000 }, 'stop', image);
       m.record(book, { ...p, heading: 180 }, 'stop');
       m.record(book, { ...p, at: now - 7200001 }, 'flood');
@@ -168,4 +164,44 @@ test('shares only opted-in evidence and recovers from a network failure', async 
   expect(events[0]).toMatchObject({ kind: 'light', consent: true });
   expect(events[0]).not.toHaveProperty('image');
   expect(result).toEqual(['waiting', 'review', true]);
+});
+
+test('account consensus refreshes on verification and loss of a vote', async ({ page }) => {
+  await page.goto('/');
+  let polls = 0;
+  await page.route('**/road-memory/status', (route) =>
+    route.fulfill({
+      json: {
+        state: ++polls === 1 ? 'approved' : 'review',
+        votes: polls === 1 ? 3 : 2,
+        required: 3,
+        trust: 80,
+        osm: 'miss',
+        mapillary: 'miss',
+      },
+    }),
+  );
+  const history = await page.evaluate(async () => {
+    const load = (url: string) => import(/* @vite-ignore */ url);
+    const { syncRoad } = await load('/src/services/roadCloud.ts');
+    const { record, transact } = await load('/src/services/roadMemory.ts');
+    sessionStorage.setItem('novaway_web_token', 'fixture');
+    const uid = 'consensus',
+      tripId = crypto.randomUUID();
+    const spot = { lat: 10.77, lng: 106.69, heading: 60, accuracy: 7, at: Date.now() };
+    await transact(uid, (b: unknown) =>
+      record(b, spot, 'stop', undefined, { ...spot, id: crypto.randomUUID(), kind: 'stop', state: 'review' }),
+    );
+    const result = [];
+    for (let i = 0; i < 2; i++) {
+      await syncRoad(uid, tripId, new AbortController().signal);
+      const { state, votes, required, trust } = (await transact(uid)).marks[0].shared[0];
+      result.push([state, votes, required, trust]);
+    }
+    return result;
+  });
+  expect(history).toEqual([
+    ['approved', 3, 3, 80],
+    ['review', 2, 3, 80],
+  ]);
 });

@@ -87,7 +87,7 @@ export function RoadPins({ uid, tripId, motion }: { uid: string; tripId: string;
       {pins.map((p) => (
         <Marker key={p.id} longitude={p.lng} latitude={p.lat} anchor="bottom">
           <span className="pointer-events-none rounded bg-teal-900 px-1 text-xs text-white">
-            NovaWay · {labels[p.kind]}
+            ✓ {labels[p.kind]} · Đã xác thực
           </span>
         </Marker>
       ))}
@@ -172,9 +172,7 @@ export function RoadMemory({
       void maskFrom(image).then(async (mask) => {
         await edit(
           (b) =>
-            messages[
-              record(b, spot, kind, image, { ...spot, kind, mask, id: crypto.randomUUID(), state: 'waiting' })
-            ],
+            messages[record(b, spot, kind, image, { ...spot, kind, mask, id: crypto.randomUUID(), state: 'waiting' })],
         );
         window.dispatchEvent(new Event('road-upload'));
       });
@@ -271,13 +269,13 @@ export function RoadMemory({
           <div className="space-y-2">
             <label className="flex gap-2">
               <input type="checkbox" checked={nearby} onChange={(e) => setNearby(e.target.checked)} />
-              Gửi vị trí đến NovaWay để xem mốc đã duyệt trong 1 km
+              Gửi vị trí đến NovaWay để xem mốc đã xác thực trong 1 km
             </label>
             {enabled && (
               <label className="flex gap-2">
                 <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
                 Đóng góp GPS, thời điểm, hướng và ảnh lọc màu cho NovaWay, gồm lượt chờ gửi trong 24 giờ. Vùng lân cận
-                được đối chiếu với OpenStreetMap và Mapillary. Mốc đã duyệt sẽ hiện cho người khác trong tối đa 180
+                được đối chiếu với OpenStreetMap và Mapillary. Mốc đã xác thực sẽ hiện cho người khác trong tối đa 180
                 ngày.
               </label>
             )}
@@ -289,6 +287,11 @@ export function RoadMemory({
               · Mapillary
             </p>
             <p role="status">{warning}</p>
+            <p>
+              Mốc mới chỉ hiện công khai khi có 4 tài khoản ghi nhận cùng loại trong 25 m, cùng hướng (±30°). Nếu người
+              ghi nhận đầu tiên đạt 80 điểm uy tín, cần 3 tài khoản. Mỗi tài khoản chỉ tính một lần. Uy tín tăng 10 điểm
+              mỗi mốc đủ 4 tài khoản, giảm 10 điểm mỗi lượt bị từ chối. Chỉ tính dữ liệu còn hiệu lực.
+            </p>
             {stopped && <Reviewer />}
           </div>
         )}
@@ -333,15 +336,25 @@ export function RoadMemory({
             </details>
             <p>{book.marks.length} mốc · Tọa độ nơi quan sát</p>
             {book.marks.map((m) => {
+              const latest = m.shared?.at(-1);
               const status = compare(book, m, m.kind, Date.now());
               return (
                 <section key={m.id} className="space-y-1 border-t border-white/20 py-2">
                   {m.shared?.length ? (
                     <div>
+                      <p>Kho chung · {states[m.shared.at(-1)!.state]}</p>
                       <p>
-                        Kho chung · {states[m.shared.at(-1)!.state]} · {m.shared.length} lượt
-                      </p>
-                      <p>
+                        {latest?.required && latest.required > 1 ? (
+                          <>
+                            Đồng thuận {latest.votes}/{latest.required} tài khoản ·{' '}
+                          </>
+                        ) : null}
+                        {latest?.trust != null ? (
+                          <>
+                            Uy tín của bạn {latest.trust}/100
+                            <br />
+                          </>
+                        ) : null}
                         OSM · {checkText(m.shared.at(-1)?.osm)} / Mapillary · {checkText(m.shared.at(-1)?.mapillary)}
                       </p>
                       <button disabled={syncing} type="button" className={button} onClick={() => void withdraw(m)}>
@@ -462,7 +475,7 @@ function Reviewer() {
       const rows = await apiClient.get<ReviewItem[]>('/road-memory/queue', token);
       if (getToken() !== token) return;
       setList(rows);
-      setMsg(rows.length ? 'Chỉ duyệt khi đã kiểm chứng ngoài thực địa.' : 'Không còn mốc chờ duyệt.');
+      setMsg(rows.length ? 'Chỉ loại quan sát đã kiểm tra và xác định sai.' : 'Không có quan sát cần rà soát.');
     } catch {
       setList([]);
       setMsg('Không thể truy cập hàng duyệt. Cần quyền kiểm duyệt NovaWay.');
@@ -497,9 +510,6 @@ function Reviewer() {
               />
             </svg>
           )}
-          <button className={button} type="button" disabled={busy} onClick={() => void refresh(m, true)}>
-            Đã xác minh, công bố
-          </button>
           <button className={button} type="button" disabled={busy} onClick={() => void refresh(m, false)}>
             Từ chối
           </button>
