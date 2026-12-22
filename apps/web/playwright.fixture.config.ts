@@ -35,6 +35,7 @@ const suites = [
   'journey-privacy.fixture.spec.ts',
   ...(process.env.NOVAWAY_FIXTURE_FRIENDS === 'true' ? ['friends-vehicle-profile.fixture.spec.ts'] : []),
   'road-camera.fixture.spec.ts',
+  'road-memory.fixture.spec.ts',
   'road-camera-portrait.fixture.spec.ts',
   'radar-simulator.fixture.spec.ts',
   'radar-journey-hud.fixture.spec.ts',

@@ -241,7 +241,7 @@ test('portrait 720 × 1280 calibration recovers known ground distance and TTC af
   await sceneState(page, { kmh: 2.8 });
   await expect(readiness).toHaveAttribute('data-state', 'slow');
   await expect(camera.getByTestId('road-camera-speed')).toHaveText('2,8 km/h');
-  await expect(overlay.getByTestId('road-ttc-badge')).toHaveText('TTC —');
+  await expect(overlay.getByTestId('road-ttc-badge')).toHaveText('TTC · <5 km/h');
   await sceneState(page, { kmh: 7.2, approach: true });
   const ttcBadge = overlay.getByTestId('road-ttc-badge');
   await expect.poll(() => page.evaluate(() => {
@@ -254,7 +254,7 @@ test('portrait 720 × 1280 calibration recovers known ground distance and TTC af
   await camera.screenshot({ path: info.outputPath('portrait-ttc.png') });
 
   await sceneState(page, { beta: 96 });
-  await expect(ttcBadge).toHaveText('TTC —');
+  await expect(ttcBadge).toHaveText('TTC · Cam');
   await expect(overlay).not.toContainText('Cam ≈');
   await expect(camera.getByTestId('road-mount-estimated')).toHaveCount(0);
   await page.reload();

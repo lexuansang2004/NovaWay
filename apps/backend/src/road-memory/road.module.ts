@@ -27,7 +27,7 @@ class Area {
 }
 class Observation extends Area {
   @IsUUID() id!: string;
-  @IsIn(['stop', 'light']) kind!: Kind;
+  @IsIn(['stop', 'light', 'tjunction']) kind!: Kind;
   @IsNumber() @Min(0) @Max(359.99999999) heading!: number;
   @IsNumber() @Min(0) @Max(15) accuracy!: number;
   @IsInt() at!: number;

@@ -94,6 +94,7 @@ test('camera control records three frames and previews the mask for three second
       root.render(
         React.createElement(RoadMemory, {
           uid: 'road-test',
+          onStatus: (text: string) => { document.body.dataset.memoryStatus = text; },
           video,
           motion: {
             fix: { latitude: 10.8, longitude: 106.6, accuracy: 5, timestamp: Date.now() },
@@ -119,6 +120,7 @@ test('camera control records three frames and previews the mask for three second
     await page.evaluate(() => window.dispatchEvent(new Event('test-scan')));
     await page.waitForTimeout(160);
   }
+  await expect(page.locator('body')).toHaveAttribute('data-memory-status', /Đã lưu trên máy/);
   await page.getByText('Xác nhận và hiện trên bản đồ').click();
   await expect(page.getByText('Ẩn mốc')).toBeVisible();
   await page.getByText('Xem ảnh 3 giây').click();

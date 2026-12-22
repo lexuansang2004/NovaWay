@@ -1,6 +1,6 @@
 import type { MotionSample } from './deviceMotion';
 import type { RoadObject } from './roadObjectDetector';
-export const labels = { stop: 'Biển STOP', light: 'Đèn giao thông', pothole: 'Ổ gà', flood: 'Ngập nước' };
+export const labels = { tjunction: 'Biển giao chữ T', stop: 'Biển STOP', light: 'Đèn giao thông', pothole: 'Ổ gà', flood: 'Ngập nước' };
 export type Kind = keyof typeof labels;
 type Point = { lat: number; lng: number };
 export type Spot = Point & { heading: number | null; at: number; accuracy: number };
@@ -12,7 +12,7 @@ export type Contribution = Spot & {
   required?: number | null;
   trust?: number;
   id: string;
-  kind: 'stop' | 'light';
+  kind: 'stop' | 'light' | 'tjunction';
   mask?: string;
   state: 'waiting' | 'pending' | 'approved' | 'known' | 'rejected' | 'review' | 'expired';
   osm?: string;
@@ -29,7 +29,7 @@ export type Mark = Spot & {
 };
 export type Book = { marks: Mark[]; sources: Partial<Record<Source, ExtractData>> };
 const hour = 3600000;
-const ttl = { stop: 4320, light: 4320, pothole: 168, flood: 2 };
+const ttl = { tjunction: 4320, stop: 4320, light: 4320, pothole: 168, flood: 2 };
 export function locate(m: MotionSample | null, now: number, manual = false): Spot | null {
   if (!m || m.discontinuity) return null;
   const { latitude: lat, longitude: lng, accuracy, timestamp: at } = m.fix,
@@ -82,7 +82,8 @@ export function parseExtract(text: string, source: Source, now: number): Extract
       p = f.properties;
     const kind =
       p.kind ??
-      (p.highway === 'stop' || p.traffic_sign === 'stop' || p.value === 'regulatory--stop--g1'
+      (/^(?:VN:)?W\.?205d$/i.test(p.traffic_sign) || /^warning--t-(?:intersection|junction|roads?)(?:--|$)/.test(p.value)
+        ? 'tjunction' : p.highway === 'stop' || p.traffic_sign === 'stop' || p.value === 'regulatory--stop--g1'
         ? 'stop'
         : p.highway === 'traffic_signals' || p.value === 'object--traffic-light'
           ? 'light'
@@ -206,7 +207,7 @@ export function detector() {
   };
 }
 // Only render the illuminated/red pattern. No camera frame, metadata or original crop in storage.
-export function proof(v: HTMLVideoElement, b: RoadObject, objects: RoadObject[]) {
+export function proof(v: HTMLVideoElement, b: RoadObject | (Pick<RoadObject, 'x'|'y'|'width'|'height'> & {kind: 'tjunction'}), objects: RoadObject[]) {
   if (
     objects.some(
       (o) => o !== b && o.x < b.x + b.width && b.x < o.x + o.width && o.y < b.y + b.height && b.y < o.y + o.height,
@@ -223,11 +224,12 @@ export function proof(v: HTMLVideoElement, b: RoadObject, objects: RoadObject[])
     for (let i = 0; i < data.data.length; i += 4) {
       const [r, green, blue] = data.data.subarray(i, i + 3);
       const red = r > 95 && r > green * 1.45 && r > blue * 1.35;
+      const amber = b.kind === 'tjunction' && r > 85 && green > 57 && r > blue * 1.35 && green > blue * 1.19 && r > green;
       const signal =
         b.kind === 'traffic light' &&
         ((green > 140 && green > r * 1.4 && green > blue * 1.25) || (r > 160 && green > 115 && blue < 70));
-      if (red || signal) colored++;
-      data.data.set(red || signal ? [255, 255, 255, 255] : [10, 26, 44, 255], i);
+      if (red || amber || signal) colored++;
+      data.data.set(red || amber || signal ? [255, 255, 255, 255] : [10, 26, 44, 255], i);
     }
     g.putImageData(data, 0, 0);
     if (colored >= 24 && colored < 2200) return c.toDataURL('image/png');

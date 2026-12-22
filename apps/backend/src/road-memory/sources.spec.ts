@@ -45,3 +45,14 @@ describe('road sources', () => {
     ).toBe('review');
   });
 });
+
+it('separates a T junction from a stop sign in the two provider adapters', async () => {
+  const mock = jest.spyOn(global,'fetch')
+    .mockResolvedValueOnce(reply({elements:[{type:'node',lat:p.lat,lon:p.lng,tags:{traffic_sign:'VN:W.205d'}}]}))
+    .mockResolvedValueOnce(reply({data:[{geometry:{type:'Point',coordinates:[p.lng,p.lat]},object_value:'warning--t-intersection--g1'}]}));
+  try {
+    const catalog=new Catalog(overpass('https://example.org'),mapillary('test'));
+    expect(await catalog.check({...p,kind:'tjunction'})).toMatchObject({osm:'hit',mapillary:'hit'});
+    expect(await catalog.check(p)).toMatchObject({osm:'miss',mapillary:'miss'});
+  } finally {mock.mockRestore();}
+});

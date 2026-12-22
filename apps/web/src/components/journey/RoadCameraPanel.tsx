@@ -97,6 +97,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
   const pending = useRef(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [cameraFormat, setCameraFormat] = useState<MediaTrackSettings | null>(null);
+  const [memoryStatus, setMemoryStatus] = useState('');
   const [notice, setNotice] = useState('');
   const [reference, setReference] = useState('1');
   const [observation, setObservation] = useState<MarkerObservation | null>(null);
@@ -406,7 +407,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
         </summary>
         <div className="journey-camera-settings rounded-xl border border-cyan-300/25 bg-slate-950/95 p-3 text-xs text-slate-200 shadow-xl">
-          {memoryUser && !laptopCamera && <RoadMemory tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
+          {memoryUser && !laptopCamera && <RoadMemory onStatus={setMemoryStatus} tripId={memoryTrip} key={memoryUser} uid={memoryUser} motion={motion} video={video} frame={detectedFrame} />}
           <p className="font-semibold">{t("Thông số luồng camera", "Camera stream format")}</p>
           <p className="mt-2" data-testid="camera-track-format">
             {cameraFormat?.width && cameraFormat.height ? cameraFormat.width + ' × ' + cameraFormat.height : t("Độ phân giải chưa báo", "Resolution unavailable")}
@@ -531,6 +532,7 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
               </g>;
             })}
           </svg>}
+          {liveVideo && memoryStatus && <span role="status" className="pointer-events-none absolute bottom-10 left-1 z-10 max-w-[95%] rounded bg-slate-950/90 px-2 py-1 text-xs text-cyan-100">{memoryStatus}</span>}
           {liveVideo && cameraSign && <p className="road-preview-sign" data-testid="road-camera-sign">Camera · {cameraSign}</p>}
           {liveVideo && <div className="road-preview-info">
             <span aria-label={t("Tốc độ hành trình", "Trip speed")} data-testid="road-camera-speed">{speedText} km/h</span>

@@ -1,5 +1,5 @@
 export type Point = { lat: number; lng: number };
-export type Kind = 'stop' | 'light';
+export type Kind = 'stop' | 'light' | 'tjunction';
 export type Reading = Point & { kind: Kind };
 export type Check = 'hit' | 'miss' | 'unknown';
 export type Source = (bbox: string) => Promise<Reading[]>;
@@ -30,6 +30,8 @@ export function overpass(endpoint: string): Source {
     const rows: Reading[] = [];
     for (const item of result.elements) {
       if (item.type !== 'node' || !item.tags) throw Error();
+      if (/(^|[;,])(?:VN:)?W\.?205d($|[;,])/i.test(item.tags.traffic_sign ?? ''))
+        rows.push(point(item.lat, item.lon, 'tjunction'));
       if (item.tags.highway === 'traffic_signals') rows.push(point(item.lat, item.lon, 'light'));
       if (
         item.tags.highway === 'stop' ||
@@ -54,6 +56,7 @@ export function mapillary(token?: string): Source {
     for (const item of result.data) {
       if (typeof item.object_value !== 'string' || item.geometry?.type !== 'Point') throw Error();
       const [lng, lat] = item.geometry.coordinates;
+      if (/^warning--t-(?:intersection|junction|roads?)(?:--|$)/.test(item.object_value)) rows.push(point(lat, lng, 'tjunction'));
       if (/^regulatory--stop(?:--|$)/.test(item.object_value)) rows.push(point(lat, lng, 'stop'));
       if (/(?:^|--)traffic-light(?:--|$)/.test(item.object_value)) rows.push(point(lat, lng, 'light'));
     }
