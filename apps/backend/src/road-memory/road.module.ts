@@ -86,6 +86,10 @@ export class RoadService {
       const pending = await this.db.query<{ id: string; user_id: string }[]>(
         `SELECT id,user_id FROM road_observations WHERE state='pending' AND retry_at<=now() ORDER BY retry_at LIMIT 4`,
       );
+      const ungrouped = await this.db.query<{ id: string; user_id: string }[]>(
+        "SELECT id,user_id FROM road_observations WHERE state='review' AND landmark_id IS NULL AND expires_at>now() AND osm='miss' AND mapillary='miss' ORDER BY created_at LIMIT 25",
+      );
+      for (const o of ungrouped) await this.group(o.user_id, o.id);
       for (const o of pending) await this.resolve(o.user_id, o.id);
     } finally {
       this.running = false;
@@ -104,10 +108,10 @@ export class RoadService {
   }
   private async active(uid: string, tripId: string) {
     this.enabled();
-    const rows = await this.db.query<unknown[]>(
-      "SELECT 1 FROM trips WHERE id=$1 AND user_id=$2 AND status='active'",
-      [tripId, uid],
-    );
+    const rows = await this.db.query<unknown[]>("SELECT 1 FROM trips WHERE id=$1 AND user_id=$2 AND status='active'", [
+      tripId,
+      uid,
+    ]);
     if (!rows.length) throw new ForbiddenException();
   }
   async observe(uid: string, o: Observation) {
@@ -132,7 +136,7 @@ export class RoadService {
         [o.lng, o.lat, uid, o.id, o.kind, o.heading, o.accuracy, o.at, mask],
       );
     });
-    return prior ?? this.resolve(uid, o.id);
+    return prior ? this.status(uid, o.id) : this.resolve(uid, o.id);
   }
   private async resolve(uid: string, id: string) {
     const [o] = await this.db.query(
@@ -147,12 +151,44 @@ export class RoadService {
         [uid, id, r.osm, r.mapillary, r.state],
       );
     }
+    if (o) await this.group(uid, id);
     return this.status(uid, id);
+  }
+  private async group(uid: string, id: string) {
+    await this.db.transaction(async (db) => {
+      await db.query("SELECT pg_advisory_xact_lock(hashtext('novaway-road-review'))");
+      const [o] = await db.query(
+        `SELECT kind,heading,${coords} FROM road_observations WHERE user_id=$1 AND id=$2 AND state='review' AND osm='miss' AND mapillary='miss' AND landmark_id IS NULL AND ${active} FOR UPDATE`,
+        [uid, id],
+      );
+      if (!o) return;
+      const args = [o.lng, o.lat, o.kind, o.heading];
+      const [existing] = await db.query(
+        `SELECT l.id FROM road_landmarks l JOIN road_consensus c ON c.landmark=l.id
+       WHERE c.required>1 AND l.kind=$3 AND ST_DWithin(l.position,${point},25)
+       AND cos(radians(l.heading-$4))>=cos(radians(30.0))
+       ORDER BY ST_Distance(l.position,${point}),l.id LIMIT 1 FOR UPDATE OF l`,
+        args,
+      );
+      const landmark =
+        existing?.id ??
+        (
+          await db.query(
+            `INSERT INTO road_landmarks(position,kind,heading,trusted_origin)
+       VALUES(${point},$3,$4,(SELECT user_id FROM road_trust WHERE user_id=$5 AND score>=80)) RETURNING id`,
+            [...args, uid],
+          )
+        )[0].id;
+      await db.query('UPDATE road_observations SET landmark_id=$3 WHERE user_id=$1 AND id=$2', [uid, id, landmark]);
+    });
   }
   async status(uid: string, id: string) {
     this.enabled();
     const [row] = await this.db.query(
-      `SELECT ${fields} FROM road_observations WHERE user_id=$1 AND id=$2 AND ${active}`,
+      `SELECT o.id,o.osm,o.mapillary,CASE WHEN o.state='review' AND c.votes>=c.required THEN 'approved' ELSE o.state END AS state,
+       c.votes,c.required,coalesce(t.score,0) AS trust FROM road_observations o
+       LEFT JOIN road_consensus c ON c.landmark=o.landmark_id LEFT JOIN road_trust t ON t.user_id=o.user_id
+       WHERE o.user_id=$1 AND o.id=$2 AND o.expires_at>now()`,
       [uid, id],
     );
     if (!row) return { id, state: 'expired' };
@@ -162,7 +198,7 @@ export class RoadService {
     await this.active(uid, p.tripId);
     return this.db.query(
       `SELECT id,kind,heading,${coords} FROM road_landmarks l WHERE ST_DWithin(l.position,${point},1000)
- AND EXISTS(SELECT 1 FROM road_observations WHERE landmark_id=l.id AND state='approved' AND ${active})
+ AND EXISTS(SELECT 1 FROM road_consensus WHERE landmark=l.id AND votes>=required)
  ORDER BY ST_Distance(position,${point}) LIMIT 100`,
       [p.lng, p.lat],
     );
@@ -177,36 +213,14 @@ export class RoadService {
   async review(uid: string, r: Review) {
     this.reviewer(uid);
     if (r.owner === uid) throw new ForbiddenException();
-    return this.db.transaction(async (db) => {
-      await db.query("SELECT pg_advisory_xact_lock(hashtext('novaway-road-review'))");
-      const [o] = await db.query(
-        `SELECT kind,heading,${coords} FROM road_observations WHERE user_id=$1 AND id=$2 AND state='review' AND ${active} FOR UPDATE`,
-        [r.owner, r.id],
-      );
-      if (!o) throw new NotFoundException();
-      let landmark = null;
-      if (r.approve) {
-        const args = [o.lng, o.lat, o.kind, o.heading];
-        const [existing] = await db.query(
-          `SELECT id FROM road_landmarks WHERE kind=$3 AND ST_DWithin(position,${point},25) AND cos(radians(heading-$4))>=cos(radians(30.0)) ORDER BY ST_Distance(position,${point}) LIMIT 1 FOR UPDATE`,
-          args,
-        );
-        landmark =
-          existing?.id ??
-          (
-            await db.query(
-              `INSERT INTO road_landmarks(position,kind,heading) VALUES(${point},$3,$4) RETURNING id`,
-              args,
-            )
-          )[0].id;
-      }
-      const state = r.approve ? 'approved' : 'rejected';
-      await db.query(
-        "UPDATE road_observations SET state=$3,landmark_id=$4,mask=CASE WHEN $3='rejected' THEN NULL ELSE mask END WHERE user_id=$1 AND id=$2",
-        [r.owner, r.id, state, landmark],
-      );
-      return { id: r.id, state };
-    });
+    if (r.approve) throw new ForbiddenException();
+    const rows = await this.db.query(
+      `WITH rejected AS (UPDATE road_observations SET state='rejected',mask=NULL,landmark_id=NULL
+      WHERE user_id=$1 AND id=$2 AND state='review' AND ${active} RETURNING id) SELECT id FROM rejected`,
+      [r.owner, r.id],
+    );
+    if (!rows.length) throw new NotFoundException();
+    return { id: r.id, state: 'rejected' };
   }
   async withdraw(uid: string, id: string) {
     this.enabled();

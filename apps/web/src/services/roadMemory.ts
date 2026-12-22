@@ -8,6 +8,9 @@ export type Source = 'osm' | 'mapillary';
 type ExtractData = { bbox: number[]; date: number; points: (Point & { kind: Kind })[] };
 export type Contribution = Spot & {
   checked?: number;
+  votes?: number | null;
+  required?: number | null;
+  trust?: number;
   id: string;
   kind: 'stop' | 'light';
   mask?: string;

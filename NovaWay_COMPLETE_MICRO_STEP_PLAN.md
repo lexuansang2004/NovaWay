@@ -602,3 +602,4 @@ this step's approval.
 |---|---|---|---|---|
 | N8D | docs/nano-local-vi | Quyền micro và nhận dạng cục bộ | git diff --check | docs(nano): specify local Vietnamese voice fallback |
 | N8 | feat/nano-local-vi | Phiên thoại Nano trên thiết bị thiếu vi-VN | lint test build, fixture, bàn giao iOS riêng | feat(nano): expose microphone permission and support offline Vietnamese decoding |
+| SIGN-N | feat/sign-consensus | Đồng thuận theo tài khoản cho mốc camera | npm run lint/test/build, PostGIS và trình duyệt | feat(sign): verify camera landmarks by independent account consensus |

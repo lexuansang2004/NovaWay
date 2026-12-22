@@ -5,10 +5,10 @@ export type Pin = Pick<Contribution, 'id' | 'kind' | 'lat' | 'lng' | 'heading'>;
 export const states = {
   waiting: 'Chờ gửi',
   pending: 'Chờ nguồn',
-  approved: 'Đã duyệt',
+  approved: 'Đã xác thực',
   known: 'Đã có',
   rejected: 'Từ chối',
-  review: 'Chờ duyệt',
+  review: 'Chờ xác thực',
   expired: 'Hết hạn',
 };
 export async function maskFrom(image?: string) {
@@ -44,13 +44,13 @@ export async function syncRoad(uid: string, tripId: string, signal: AbortSignal)
   const current = all(await transact(uid));
   const queue = current.filter((c) => c.state === 'waiting').slice(0, 5);
   const updates = current
-    .filter((c) => c.state === 'pending' || c.state === 'review')
+    .filter((c) => c.state === 'pending' || c.state === 'review' || c.state === 'approved')
     .sort((a, b) => (a.checked ?? 0) - (b.checked ?? 0))
     .slice(0, 5);
   for (const item of [...queue, ...updates]) {
     if (signal.aborted || document.hidden || !navigator.onLine) return;
     const { id, at, lat, lng, heading, kind, accuracy, mask } = item;
-    const res: Pick<Contribution, 'state' | 'osm' | 'mapillary'> =
+    const res: Pick<Contribution, 'state' | 'osm' | 'mapillary' | 'trust' | 'required' | 'votes'> =
       item.state === 'waiting'
         ? at < Date.now() - 86400000
           ? { state: 'expired' }
@@ -65,6 +65,9 @@ export async function syncRoad(uid: string, tripId: string, signal: AbortSignal)
       if (c) {
         c.checked = Date.now();
         c.state = res.state;
+        c.trust = res.trust;
+        c.votes = res.votes;
+        c.required = res.required;
         c.osm = res.osm;
         c.mapillary = res.mapillary;
         delete c.mask;
