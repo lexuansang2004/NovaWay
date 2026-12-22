@@ -412,3 +412,5 @@ NANO-V · [Giọng Việt, API gói âm thanh, kiểm thử và dự phòng](web
 NANO-G · Cổng Railway chỉ cho tải công khai GET /api/nano/voice-v13 đúng đường dẫn của bộ âm thanh cố định. Mọi API tương tác, bộ nhớ Nano vẫn cần đăng nhập. Xác nhận bằng kiểm thử cổng và so khớp nội dung sau triển khai.
 
 NANO-C · [Hội thoại tiếng Việt giới hạn trong chuyến đi](web/NANO_HANDS_FREE.md#nano-c).
+
+NANO-R · [Nhận câu hỏi đã thu và phục hồi lượt thoại](web/NANO_HANDS_FREE.md#nano-r).

@@ -43,3 +43,27 @@ it('stops capture at 10 seconds while allowing local decoding to finish', async 
   await vi.advanceTimersByTimeAsync(1000);
   expect(await input).toEqual({question:'Còn bao xa',captured:true});
 });
+
+it('delivers a vehicle question captured before cutoff through the full conversation', async () => {
+  vi.useFakeTimers();
+  const actions:string[]=[];
+  const stop = new AbortController();
+  install(async ({action})=>{
+    actions.push(action);
+    if(action==='nano-status') return {nano:true,state:'available',localDecode:true};
+    if(action==='nano-wake') return {wake:true};
+    if(action==='nano-question') return new Promise(resolve=>setTimeout(()=>resolve({captured:true,transcript:'Xe mình đang dùng là gì?'}),11000));
+    return {};
+  });
+  await prepareNano();
+  const {runNanoConversation} = await import('./nanoConversation');
+  const answer = vi.fn(()=>({text:'Xe máy.'}));
+  const run=runNanoConversation({capture:captureNano, localDecode:true, setPhase:vi.fn(), answer,
+    say: async s=>{ if(s==='Xe máy.') stop.abort();return true; }},stop.signal);
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(actions).toContain('stop');
+  expect(actions).not.toContain('abort');
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(answer).toHaveBeenCalledWith('Xe mình đang dùng là gì?');
+  await run;
+});

@@ -46,3 +46,8 @@ describe('Vietnamese questions outside the training set',()=>{
       expect((await brain().resolve(q,ask)).intent).toBeUndefined();
   });
 });
+
+it.each(['Xe mình đang dùng là gì?', 'Phương tiện mình đang dùng là gì?'])('resolves locally even with cloud enabled: %s',async text=>{
+  const b=brain(); b.enabled=true;b.provider='gemini';
+  expect((await b.resolve(text,ask)).intent).toBe('vehicle');
+});

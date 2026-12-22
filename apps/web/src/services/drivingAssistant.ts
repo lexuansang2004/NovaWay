@@ -95,6 +95,7 @@ export function parseDrivingIntent(query: string): DrivingIntent {
     ['eta', /^(?:eta|con bao lau|bao lau (?:thi )?(?:den|toi)|thoi gian(?: con lai)?)$/],
     ['speed', /^(?:toc do(?: hien tai)?|dang di bao nhieu(?: km h)?|dang chay bao nhieu)$/],
     ['limit', /^(?:gioi han toc do|toc do (?:toi da|cho phep)|gioi han bao nhieu)$/],
+    ['vehicle', /^(?:xe|phuong tien) (?:minh|toi|anh|em|chung ta) (?:dang )?(?:dung|su dung|lai|di) (?:la )?(?:(?:xe|loai xe|phuong tien) )?(?:gi|nao)$/],
     ['vehicle', /^(?:xe dang dung|thong tin xe|xe gi|phuong tien(?: hien tai)?)$/],
     ['safety', /^(?:canh bao(?: an toan)?|co canh bao gi)$/],
     ['ttc', /^(?:ttc|thoi gian va cham|nguy co va cham)$/],

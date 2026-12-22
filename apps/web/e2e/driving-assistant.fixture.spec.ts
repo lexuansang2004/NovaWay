@@ -486,3 +486,48 @@ test('Nano understands informal questions locally and animates only with motion 
   await expect(result(page)).toContainText('thông tin cá nhân');
   expect(app.requests).toEqual([]);
 });
+
+test('build 8 delivers a late captured vehicle query, retries interruption, answers again and says goodbye',async ({page})=>{
+  test.setTimeout(60000);
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'AudioContext',{configurable:true,value:undefined});
+    let questions=0,wakes=0;
+    const pending=new Map<string,(value:object)=>void>();
+    Object.defineProperty(window,'webkit',{configurable:true,value:{messageHandlers:{novaWayAssistantSpeech:{
+      async postMessage({action,id}:{action:string;id:string}){
+        if(action==='nano-status') return {nano:true,localDecode:true,state:'available'};
+        if(action==='nano-wake' && ++wakes===1) return {wake:true};
+        if(action==='nano-question'){
+          questions++;
+          if(questions===2) return {error:'interrupted'};
+          if(questions===3) return {captured:true,transcript:'Phương tiện mình đang dùng là gì?'};
+        }
+        if(action==='stop'){
+          const done=pending.get(id);
+          if(questions===1) setTimeout(()=>done?.({captured:true,transcript:'Xe mình đang dùng là gì?'}),800);
+          else done?.({error:'no-speech'});
+          return {};
+        }
+        if(action==='abort'){ pending.get(id)?.({error:'aborted'});return {}; }
+        return new Promise<object>(resolve=>pending.set(id,resolve));
+      }
+    }}}});
+  });
+  const app=await fixture(page,{voice:'local',controlledSpeech:true,vehiclePhoto:true});
+  const panel=await openAssistant(page);
+  const speak=()=>page.evaluate(()=>(window as unknown as {__voiceProbe:{spoken:string[]}}).__voiceProbe.spoken);
+  const end=()=>page.evaluate(()=>(window as unknown as {__voiceProbe:{end():void}}).__voiceProbe.end());
+  await panel.getByRole('button',{name:'Bật Hey Nano',exact:true}).click();
+  await closeJourneyInformation(page);
+  await expect.poll(speak).toHaveLength(1);
+  await end();
+  await expect(page.getByTestId('nano-indicator')).toHaveText('Nano · Đang nghe');
+  await expect.poll(async()=>(await speak())[1],{timeout:15000}).toContain('Xe mẫu QA');
+  await end();
+  await expect.poll(async()=>(await speak())[2]).toContain('Xe mẫu QA');
+  await end();
+  await expect.poll(async()=>(await speak())[3],{timeout:13000}).toBe('Nếu không có gì, chúc bạn đi vui vẻ.');
+  await end();
+  await expect(page.getByTestId('nano-standby')).toBeVisible();
+  expect(app.requests).toEqual([]);
+});

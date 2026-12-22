@@ -4,11 +4,12 @@ export const NANO_QUESTION_MS = 10_000;
 export const NANO_GREETING = 'Nano đây, bạn cần giúp đỡ gì?';
 export const NANO_FAREWELL = 'Nếu không có gì, chúc bạn đi vui vẻ.';
 export const NANO_TIP = 'Bạn có thể hỏi còn bao xa.';
-export type NanoPhase = 'standby' | 'farewell' | 'speaking' | 'question';
+export type NanoPhase = 'standby' | 'farewell' | 'speaking' | 'question' | 'decoding' | 'waiting';
 
 type SpokenAnswer = { text: string; expires?: number; isCurrent?: () => boolean };
 export interface NanoConversationPort {
   suggest?: boolean;
+  localDecode?: boolean;
   capture(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput>;
   say(text: string, signal: AbortSignal, expires?: number, isCurrent?: () => boolean): Promise<boolean>;
   answer(query: string): SpokenAnswer | Promise<SpokenAnswer>;
@@ -49,9 +50,23 @@ async function waitForQuestion(port: NanoConversationPort, signal: AbortSignal,
     if (remaining <= 0) return 'silent';
     const untilTip = remaining - 6000;
     const duration = hint && untilTip > 0 ? untilTip : Math.min(remaining, NANO_QUESTION_MS);
-    const input = await bounded(remaining, signal, child => port.capture('question', child, duration));
-    if (signal.aborted || input === 'interrupted') return 'interrupted';
-    if (input === null || performance.now() >= deadline) return 'silent';
+    // Build 8 stops its mic at duration, then Whisper may take up to 11 seconds.
+    // Only a confirmed capture from this same operation may cross the deadline.
+    const decode = port.localDecode === true;
+    const notice = decode ? setTimeout(() => {
+      if (!signal.aborted) port.setPhase('decoding');
+    }, duration) : undefined;
+    const input = await bounded(decode ? duration + 11500 : remaining, signal,
+      child => port.capture('question', child, duration)).finally(() => clearTimeout(notice));
+    if (signal.aborted) return 'interrupted';
+    if (input === 'unavailable') return input;
+    if (input === null || (performance.now() >= deadline &&
+      !(decode && typeof input === 'object' && input.captured === true))) return 'silent';
+    if (input === 'interrupted' || input === 'busy' || input === 'retry') {
+      port.setPhase('waiting');
+      await wait(Math.min(250, deadline - performance.now()), signal);
+      continue;
+    }
     if (typeof input === 'object' && [lastSpoken, NANO_TIP, NANO_GREETING].some(s => normalized(input.question) === normalized(s))) {
       await wait(Math.min(150, deadline - performance.now()),signal);
       continue;
@@ -60,12 +75,12 @@ async function waitForQuestion(port: NanoConversationPort, signal: AbortSignal,
     if (hint && input === 'silent' && left <= 6000 && left > 3000) {
       hint = false;
       port.setPhase('speaking');
-      const played = await bounded(2200, signal, child => port.say(NANO_TIP, child, Date.now()+2200));
-      if (played === false || signal.aborted) return 'interrupted';
+      await bounded(2200, signal, child => port.say(NANO_TIP, child, Date.now()+2200));
+      if (signal.aborted) return 'interrupted';
       port.setPhase('question');
       continue;
     }
-    if (input !== 'silent' && input !== 'busy') return input;
+    if (input !== 'silent') return input;
     // iOS sometimes closes a silent task early. Keep the rest of the same window.
     const waitMs = Math.min(250, deadline - performance.now());
     if (waitMs <= 0) return 'silent';
@@ -75,18 +90,26 @@ async function waitForQuestion(port: NanoConversationPort, signal: AbortSignal,
 }
 
 export async function runNanoConversation(port: NanoConversationPort, signal: AbortSignal): Promise<'stopped' | 'unavailable'> {
+  let attempts = 0;
   while (!signal.aborted) {
     port.setPhase('standby');
     const wake = await port.capture('wake', signal);
     if (signal.aborted) break;
+    if (wake === 'retry') {
+      if (++attempts > 2) return 'unavailable';
+      port.setPhase('waiting');
+      await wait(500, signal);
+      continue;
+    }
+    attempts = 0;
     if (wake === 'unavailable') return 'unavailable';
     if (wake !== 'wake') { await wait(250, signal); continue; }
 
     port.setPhase('speaking');
     let lastSpoken = NANO_GREETING;
     let answers = 0;
-    let heard = await port.say(NANO_GREETING, signal);
-    while (heard && !signal.aborted) {
+    await port.say(NANO_GREETING, signal);
+    while (!signal.aborted) {
       const next = await waitForQuestion(port, signal, lastSpoken, answers === 1 && port.suggest === true);
       if (signal.aborted || next === 'interrupted') break;
       if (next === 'unavailable') return 'unavailable';
@@ -96,12 +119,19 @@ export async function runNanoConversation(port: NanoConversationPort, signal: Ab
         break;
       }
       if (typeof next !== 'object') break;
-      port.setPhase('speaking');
+      port.setPhase('decoding');
       const answer = await port.answer(next.question);
-      if (signal.aborted || (answer.isCurrent && !answer.isCurrent())) break;
+      if (signal.aborted) break;
+      if (answer.isCurrent && !answer.isCurrent()) {
+        port.setPhase('speaking');
+        lastSpoken = 'Tuyến vừa thay đổi. Bạn hỏi lại giúp mình nhé.';
+        await port.say(lastSpoken, signal);
+        continue;
+      }
+      port.setPhase('speaking');
       lastSpoken = answer.text;
       answers++;
-      heard = await port.say(answer.text, signal, answer.expires, answer.isCurrent);
+      await port.say(answer.text, signal, answer.expires, answer.isCurrent);
     }
     await wait(250, signal);
   }
