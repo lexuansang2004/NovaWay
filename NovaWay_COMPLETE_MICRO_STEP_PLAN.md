@@ -606,3 +606,5 @@ this step's approval.
 
 | CAM-R | fix/road-camera-tracking | TTC quang học và trạng thái theo dõi | npm run lint/test/build | fix(camera): recover optical tracking after transient noise |
 | SIGN-T | feat/road-t-junction | Nhận diện thử và lưu mốc biển chữ T | npm run lint/test/build, replay | feat(sign): record candidate T junction signs |
+
+| GPS-RT | test/gps-gap-reroute | Lệch đường sau mất GPS | Chrome fixture | test(gps): confirm recovery before counting off-route fixes |

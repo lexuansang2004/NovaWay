@@ -45,3 +45,5 @@ reverse 5s hold/DR/KF errors 50.0 100.0 100.09
 ```
 
 Không mô hình nào đạt đủ năm mốc. Không bật dự đoán. GPS-R giữ tiến độ khi chờ, thử nghiệm mô phỏng nhận lại sau 1 giây từ mẫu tốt đầu tiên, loại một điểm nhảy tới đích. Chưa có kết quả thực địa tại Việt Nam.
+
+GPS-RT. Sau 61 giây không có vị trí, mẫu đầu chỉ là ứng viên. Ba mẫu tiếp theo xác nhận và tích lũy bằng chứng lệch tuyến. Kiểm tra riêng từ chối hạn mức và lỗi tạm thời.
