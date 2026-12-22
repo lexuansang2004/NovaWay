@@ -616,3 +616,5 @@ this step's approval.
 | NANO-G | fix/nano-voice-gateway | Phục vụ đúng gói âm thanh tĩnh qua Railway | node --test scripts/railway-private/server.test.cjs và npm run lint/test/build | fix(nano): allow fixed voice pack through Railway gateway |
 
 | NANO-C | feat/nano-conversation | Hội thoại Nano theo ngữ cảnh, giới hạn dữ liệu và phản hồi mèo | npm run lint/test/build | feat(nano): understand Vietnamese trip questions with scoped data and animated feedback |
+
+| NANO-R | fix/nano-local-turns | Phản hồi xe và phục hồi lượt nghe trên build 8 | npm run lint/test/build | fix(nano): preserve captured questions and recover interrupted turns |

@@ -87,14 +87,14 @@ describe('Nano conversation', () => {
     expect(say).toHaveBeenCalledTimes(1);
   });
 
-  it('rearms without a farewell after another audio cue interrupts a question', async () => {
+  it('retries an interrupted question inside the same listening window', async () => {
     const stop = new AbortController();
     const capture = vi.fn<Capture>().mockResolvedValueOnce('wake').mockResolvedValueOnce('interrupted').mockResolvedValueOnce('unavailable');
     const say = vi.fn<Say>().mockResolvedValue(true);
     const run = runNanoConversation({ capture, say, setPhase: vi.fn(), answer: vi.fn() }, stop.signal);
     await vi.advanceTimersByTimeAsync(250);
     await expect(run).resolves.toBe('unavailable');
-    expect(capture.mock.calls.map(call => call[0])).toEqual(['wake', 'question', 'wake']);
+    expect(capture.mock.calls.map(call => call[0])).toEqual(['wake', 'question', 'question']);
     expect(say.mock.calls.map(call => call[0])).toEqual([NANO_GREETING]);
   });
 });
@@ -136,4 +136,37 @@ it('includes one spoken example in the same ten seconds even if the next capture
     expect(capture.mock.calls[3][1].aborted).toBe(true);
     await run;
   } finally { vi.useRealTimers(); }
+});
+
+describe('Nano recovers within the original window',()=>{
+  beforeEach(()=>vi.useFakeTimers());
+  afterEach(()=>vi.useRealTimers());
+  it('survives audio interruption and finishes the next idle window exactly once',async()=>{
+    const stop=new AbortController();
+    const capture=vi.fn<Capture>().mockResolvedValueOnce('wake').mockResolvedValueOnce('interrupted')
+      .mockResolvedValueOnce('retry').mockResolvedValueOnce({question:'Phương tiện mình đang dùng là gì?'})
+      .mockResolvedValueOnce('busy').mockImplementationOnce(()=>new Promise(()=>{}));
+    const say=vi.fn<Say>().mockImplementation(async text=>{
+      if(text===NANO_FAREWELL) stop.abort();
+      return text!==NANO_GREETING;
+    });
+    const run=runNanoConversation({capture,say,answer:()=>({text:'Xe máy.'}),setPhase:vi.fn()},stop.signal);
+    await vi.advanceTimersByTimeAsync(10499);
+    expect(capture.mock.calls[3][2]).toBe(9500);
+    expect(say.mock.calls.map(([s])=>s)).toEqual([NANO_GREETING,'Xe máy.']);
+    await vi.advanceTimersByTimeAsync(1);
+    await run;
+    expect(say.mock.calls.map(([s])=>s)).toEqual([NANO_GREETING,'Xe máy.',NANO_FAREWELL]);
+  });
+  it('rejects late unconfirmed text and bounds an unavailable wake recognizer',async()=>{
+    const capture=vi.fn<Capture>().mockResolvedValueOnce('wake')
+      .mockImplementationOnce(()=>new Promise(r=>setTimeout(()=>r({question:'xe gì'}),11000)))
+      .mockResolvedValue('retry');
+    const answer=vi.fn(),say=vi.fn<Say>().mockResolvedValue(true);
+    const run=runNanoConversation({capture,say,answer,setPhase:vi.fn(),localDecode:true},new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(13000);
+    expect(await run).toBe('unavailable');
+    expect(answer).not.toHaveBeenCalled();
+    expect(say.mock.calls.map(([s])=>s)).toEqual([NANO_GREETING,NANO_FAREWELL]);
+  });
 });

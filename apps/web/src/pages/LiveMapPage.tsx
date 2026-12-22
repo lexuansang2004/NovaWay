@@ -216,7 +216,7 @@ export default function LiveMapPage({ compact = false, onExpand, onFloat, onColl
         speed={cameraSpeed} vehicleId={trip.vehicle_id} vehicle={loadedVehicle?.value ?? null} motion={freshDevice}
         now={clockNow} onWarning={voice.updateCameraWarning} activateTone={voice.activateCameraTone}
         nanoStandby={nano.phase === 'standby'}
-        nanoStatus={nano.phase === 'speaking' || nano.phase === 'question' ? nanoLabel[nano.phase] : undefined} />}
+        nanoStatus={nano.phase === 'speaking' || nano.phase === 'question' || nano.phase === 'waiting' || nano.phase === 'decoding' ? nanoLabel[nano.phase] : undefined} />}
       {splitCockpit && <div className="journey-guidance-dock" ref={setGuidanceDock} />}
       <div className="journey-map-surface relative h-full min-h-0 min-w-0" data-testid="journey-map-pane">
       {compact && <header className="absolute inset-x-0 top-0 z-20 flex h-11 items-center border-b border-white/10 bg-slate-950 px-2 text-xs">

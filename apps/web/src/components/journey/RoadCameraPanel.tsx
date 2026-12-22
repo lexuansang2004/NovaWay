@@ -392,7 +392,10 @@ export function RoadCameraPanel({ memoryTrip, memoryUser, speed, vehicle, vehicl
         {nanoStatus && <span role="status" aria-label={nanoStatus} title={nanoStatus} data-testid="nano-indicator"
           className="flex min-w-0 items-center gap-1 text-cyan-200">
           <NanoPet move={nanoStatus === 'Đang nghe câu hỏi' ? 'run' : 'wave'} />
-          <span className="min-w-0 text-xs leading-tight sm:text-sm">{nanoStatus === 'Đang nghe câu hỏi' ? t('Nano · Đang nghe', 'Nano · Listening') : t('Nano · Đang nói', 'Nano · Speaking')}</span>
+          <span className="min-w-0 text-xs leading-tight sm:text-sm">{nanoStatus === 'Đang nghe câu hỏi' ? t('Nano · Đang nghe', 'Nano · Listening') :
+            nanoStatus === 'Đang xử lý' ? t('Nano · Xử lý', 'Nano · Processing') :
+            nanoStatus === 'Chờ micro' ? t('Nano · Chờ mic', 'Nano · Waiting') :
+            t('Nano · Đang nói', 'Nano · Speaking')}</span>
         </span>}
       </h2>
       {!acceptedTerms && phase === 'idle' ? <TermsLink from="trip" /> : <button type="button" className={journeySecondary + ' shrink-0 min-h-11 px-2! py-1! text-xs sm:text-sm'}

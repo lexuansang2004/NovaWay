@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { captureNano, hasNativeNano, prepareNano } from './assistantSpeechInput';
+import { captureNano, hasNativeNano, nanoUsesLocalDecoder, prepareNano } from './assistantSpeechInput';
 import { NanoBrain } from './nanoBrain';
 import { type AssistantAnswer, type DrivingIntent } from './drivingAssistant';
 import { runNanoConversation, type NanoConversationPort, type NanoPhase } from './nanoConversation';
@@ -68,8 +68,13 @@ export function useNano(scope: string | null, context: object,
       const interrupt = () => input.abort();
       const release = current.current.voice.listenAssistant(interrupt);
       if (!release) return 'busy';
+      if (mode === 'question') setPhase('question');
       lifecycle.addEventListener('abort', interrupt, { once: true });
-      try { return await captureNano(mode, input.signal, milliseconds); }
+      try {
+        const result = await captureNano(mode, input.signal, milliseconds);
+        if (owns() && result === 'retry') setMessage('Micro hoặc nhận dạng giọng nói đang bận. Nano đang thử lại.');
+        return result;
+      }
       finally { lifecycle.removeEventListener('abort', interrupt); release(); }
     };
 
@@ -80,8 +85,13 @@ export function useNano(scope: string | null, context: object,
       if (!current.current.voice.available) { close(errors['voice-unavailable']); return; }
       const result = await runNanoConversation({
         suggest: true,
+        localDecode: nanoUsesLocalDecoder(),
         capture,
-        say: (...args) => current.current.voice.speakNano(...args),
+        say: async (...args) => {
+          const ok = await current.current.voice.speakNano(...args);
+          if (owns()) setMessage(ok ? '' : 'Âm thanh bị ngắt. Nano sẽ tiếp tục nghe khi có thể.');
+          return ok;
+        },
         answer: async query => {
           const ownerContext=current.current.context;
           const {answer}=await brain.resolve(query,i=>current.current.ask(i));
@@ -99,5 +109,6 @@ export function useNano(scope: string | null, context: object,
 
 export const nanoLabel: Record<NanoPhase | 'off' | 'preparing', string> = {
   off: 'Nano đang tắt', preparing: 'Đang kiểm tra micro', standby: 'Đang chờ Hey Nano',
+  decoding: 'Đang xử lý', waiting: 'Chờ micro',
   farewell: 'Nano chào tạm biệt', speaking: 'Nano đang trả lời', question: 'Đang nghe câu hỏi',
 };

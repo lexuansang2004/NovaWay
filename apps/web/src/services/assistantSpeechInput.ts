@@ -49,6 +49,7 @@ async function nativeMessage(channel: NativeChannel, action: NativeAction, id?: 
 export const hasNativeNano = () => window.isSecureContext && !!nativeSpeechChannel();
 export type NanoCapability = 'available' | 'native-denied' | 'native-unavailable' | 'update-required' | 'check-failed';
 let localDecode = false;
+export const nanoUsesLocalDecoder = () => localDecode;
 export async function prepareNano(): Promise<NanoCapability> {
   const channel = hasNativeNano() && nativeSpeechChannel();
   if (!channel) return 'update-required';
@@ -64,7 +65,7 @@ export async function prepareNano(): Promise<NanoCapability> {
   return 'check-failed';
 }
 
-export type NanoInput = 'wake' | 'silent' | 'busy' | 'interrupted' | 'unavailable' | { question: string; captured?: boolean };
+export type NanoInput = 'wake' | 'silent' | 'busy' | 'retry' | 'interrupted' | 'unavailable' | { question: string; captured?: boolean };
 export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, milliseconds?: number): Promise<NanoInput> {
   const channel = nativeSpeechChannel();
   if (!channel || !window.isSecureContext) return Promise.resolve('unavailable');
@@ -98,6 +99,7 @@ export function captureNano(mode: 'wake' | 'question', signal: AbortSignal, mill
         finish({ question: reply.transcript.trim(), ...(decoding && reply.captured === true && { captured: true }) }); return;
       }
       if (reply.error === 'no-speech') finish('silent');
+      else if (reply.error === 'audio-capture' || reply.error === 'recognizer-unavailable') finish('retry');
       else if (reply.error === 'aborted' || reply.error === 'interrupted') finish('interrupted');
       else finish('unavailable');
     }, () => finish('unavailable'));
