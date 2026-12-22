@@ -1,3 +1,4 @@
+import { NANO_GREETING } from '@/services/nanoConversation';
 import nanoKitten from './nano-kitten.png';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Mic, Volume2 } from 'lucide-react';
@@ -241,6 +242,10 @@ function AssistantControls({ scope, now, voice, ask, welcomePlaying, nano }: Par
       <img src={nanoKitten} alt="Mèo Nano" className="size-16 shrink-0 object-contain" draggable={false} />
       <div><strong className="text-cyan-100">Nano</strong><p className="text-xs text-slate-300">Trợ lý chuyến đi</p></div>
     </div>
+    {!nanoActive && voice.enabled && voice.available && <button type="button" className={journeySecondary + ' px-3 text-xs'}
+      onClick={() => { endRecording(); voice.speakAssistant(NANO_GREETING, Date.now() + 4000, () => !document.hidden); }}>
+      Nghe thử giọng Nano
+    </button>}
     <NanoSettings brain={brain} />
     {nano.available && <div className="space-y-2 rounded-lg border border-cyan-300/20 bg-slate-950/70 p-3">
       <button type="button" className={journeySecondary + ' gap-2 px-3 text-xs'} aria-pressed={nanoActive}

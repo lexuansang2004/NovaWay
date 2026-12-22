@@ -1,3 +1,4 @@
+import voice from './voice-v13.json';
 import { Body, Controller, ForbiddenException, Get, Header, HttpCode, HttpException, Inject,
   Injectable, Module, Post, Put, Req, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -60,6 +61,14 @@ export class NanoService {
   }
 }
 
+// Public, fixed vocabulary. No driver data enters the voice endpoint.
+@Controller('nano')
+export class NanoVoiceController {
+  @Get('voice-v13')
+  @Header('Cache-Control','public, max-age=604800, immutable')
+  pack() { return voice; }
+}
+
 @Controller('nano') @UseGuards(JwtAuthGuard)
 export class NanoController {
   constructor(private service:NanoService) {}
@@ -71,7 +80,7 @@ export class NanoController {
   @Put('preferences') @noStore()
   save(@Req() req:Request,@Body() dto:PreferenceDto){return this.service.preferences(req.user.id,dto,dto);}
 }
-@Module({controllers:[NanoController],providers:[NanoService,{provide:adapter,inject:[ConfigService],useFactory:(config:ConfigService)=>{
+@Module({controllers:[NanoController,NanoVoiceController],providers:[NanoService,{provide:adapter,inject:[ConfigService],useFactory:(config:ConfigService)=>{
   const name=config.get<string>('NANO_PROVIDER');
   return provider(name,config.get<string>(name==='gemini'?'GEMINI_API_KEY':'OPENAI_API_KEY'));
 }}]})

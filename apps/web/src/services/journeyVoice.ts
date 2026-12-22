@@ -133,6 +133,7 @@ export function localSpeechPort(synth: SpeechSynthesis, create: (text: string) =
       const voice = localVietnameseVoice(synth); if (!voice || signal.aborted) { reject(Error('Local voice unavailable')); return; }
       const utterance = create(spokenVietnameseText(text).slice(0, 600)); utterance.voice = voice; utterance.lang = voice.lang;
       utterance.rate = kind === 'terrain' ? 1.05 : 0.95; utterance.pitch = kind === 'terrain' ? 1.08 : 1;
+      if (kind === 'nano' || kind === 'assistant') { utterance.rate = 1; utterance.pitch = 1.09; }
       let done = false;
       const finish = (error = false) => { if (done) return; done = true; clearTimeout(timer); signal.removeEventListener('abort', abort); utterance.onstart=null;utterance.onend = null; utterance.onerror = null; if (error) reject(Error('Speech interrupted')); else resolve(); };
       const abort = () => { synth.cancel(); finish(true); };

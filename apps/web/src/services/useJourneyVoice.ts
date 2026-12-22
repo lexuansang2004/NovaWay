@@ -1,3 +1,4 @@
+import { NanoVoice } from './nanoVoice';
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TerrainDemoCue } from './journeySafety';
 import type { useJourneyNavigation } from './useJourneyNavigation';
@@ -32,6 +33,8 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
   const [enabled, setEnabled] = useState(() => readVoicePreference(user)), [available, setAvailable] = useState(false);
   const [status, setStatus] = useState<'speaking' | 'ready' | 'unavailable' | 'error'>('ready'), [saved, setSaved] = useState(true);
   const controller = useRef<JourneyVoiceArbiter | null>(null), cues = useRef(new Set<string>());
+  const natural = useRef<NanoVoice | null>(null);
+  const unlockNano = useCallback(() => natural.current?.enable(), []);
   const assistantSequence = useRef(0);
   const lastSummary = useRef<{ user: string; tripId: string; route: NonNullable<Navigation['route']> } | null>(null);
   const [safetyPreference,setSafetyPreference]=useState(()=>readSafetyVoicePreference(user)),[safetySaved,setSafetySaved]=useState(true);
@@ -52,12 +55,18 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
     if (!tripId) { setAvailable(false); return; }
     const synth = window.speechSynthesis;
     const speech = synth ? localSpeechPort(synth) : null;
+    const voice = new NanoVoice();
+    natural.current = voice;
     const tone = new RoadCameraTone();
     cameraTone.current = tone;
     const arbiter = new JourneyVoiceArbiter({
       available: kind => kind === 'camera-tone' ? tone.available() : !!speech?.available(),
-      play: (text, kind, signal, onStart) => kind === 'camera-tone'
-        ? tone.play(signal, onStart) : speech?.play(text, kind, signal, onStart) ?? Promise.reject(Error('Voice unavailable')),
+      play: async (text, kind, signal, onStart) => {
+        if (kind === 'camera-tone') return tone.play(signal, onStart);
+        if ((kind === 'nano' || kind === 'assistant') && await voice.play(text, signal, onStart)) return;
+        if (signal.aborted || !speech) throw Error('Voice unavailable');
+        return speech.play(text, kind, signal, onStart);
+      },
     }, setStatus, Date.now, event => radarController.current?.observe(event));
     const radar = new RadarVoiceAdapter(arbiter, undefined, radarFrame); radarController.current = radar;
     const camera = new RoadCameraVoice(arbiter, () =>
@@ -77,7 +86,7 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
       if (arbiter.submit({ key: 'terrain:' + event.id, kind: 'terrain', text: terrainVoiceText[event.kind], expires: Math.min(event.expires, Date.now() + 15000), valid: () => latest.current.safetyPreference.enabled && latest.current.tripId === tripId && journeyIsVisible() })) warnings.add(event.id);
       if (warnings.size > 100) warnings.delete(warnings.values().next().value!);
     });
-    return () => { radar.close(); if(radarController.current===radar)radarController.current=null; signs.close();if(signController.current===signs)signController.current=null; arbiter.close(); tone.close(); if(cameraTone.current===tone)cameraTone.current=null; if(cameraVoice.current===camera)cameraVoice.current=null; for(const [token,hold] of welcomeLeases)if(hold?.owner===arbiter){hold.release();welcomeLeases.set(token,null);} if (controller.current === arbiter) controller.current = null; releaseTerrain(); visibility(); synth?.removeEventListener('voiceschanged', voiceChange); window.removeEventListener('storage', storage); };
+    return () => { radar.close(); if(radarController.current===radar)radarController.current=null; signs.close();if(signController.current===signs)signController.current=null; arbiter.close(); voice.close(); natural.current = null; tone.close(); if(cameraTone.current===tone)cameraTone.current=null; if(cameraVoice.current===camera)cameraVoice.current=null; for(const [token,hold] of welcomeLeases)if(hold?.owner===arbiter){hold.release();welcomeLeases.set(token,null);} if (controller.current === arbiter) controller.current = null; releaseTerrain(); visibility(); synth?.removeEventListener('voiceschanged', voiceChange); window.removeEventListener('storage', storage); };
   }, [user, tripId, terrain]);
   useLayoutEffect(() => {
     if (!safetyPreference.enabled) cameraVoice.current?.update(null);
@@ -197,6 +206,7 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
   const speakAssistant = useCallback((text: string, deadline: number, isCurrent: () => boolean) => {
     const current = latest.current.tripId;
     if (!current || !latest.current.enabled || text.trim().split(/\s+/).length >= 25) return false;
+    natural.current?.enable();
     window.speechSynthesis?.resume();
     return controller.current?.submit({
       key: 'assistant:' + ++assistantSequence.current, kind: 'assistant', text, guardLifecycle: true,
@@ -233,5 +243,5 @@ export function useJourneyVoice(user: string, tripId: string | undefined, nav: N
   const updateCameraWarning = useCallback((warning: RoadCameraWarning | null) => cameraVoice.current?.update(warning), []);
   const activateCameraTone = useCallback(() => cameraTone.current?.activate(), []);
   return { holdWelcome, enabled, available, status, saved, change, testVoice, stopTerrainDemo, safetyEnabled:safetyPreference.enabled,safetyMode:safetyPreference.mode,safetySaved,changeSafety,
-    speakAssistant, cancelAssistant, speakNano, interruptAssistantInput, listenAssistant, updateCameraWarning, activateCameraTone };
+    unlockNano, speakAssistant, cancelAssistant, speakNano, interruptAssistantInput, listenAssistant, updateCameraWarning, activateCameraTone };
 }
